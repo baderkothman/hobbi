@@ -1,0 +1,73 @@
+# Implementation Roadmap
+
+Status: **Phase 1 approved; Phase 2 complete (2026-12-23); Phase 3 next (M1).** Each milestone is a verifiable vertical slice, and only one is active at a time. A milestone is done when it meets the brief's Definition of Done (§11): business logic, database, authentication and authorization, validation, Swagger, tests, integration, synchronized contracts and migrations. Its results go into [TEST_RESULTS.md](TEST_RESULTS.md).
+
+**Approval gates:**
+
+- **G1.** Approve the Phase 1 documents and answer the **[schema]** questions in [DECISIONS.md](DECISIONS.md) (Q-01, Q-02, Q-06, Q-07, Q-18).
+- **G2.** After F0, approve the outcome of the spikes and the dependency list (D-016).
+- **G3.** Approve the MinIO compose service (D-007), or choose another storage setup for development.
+
+## Phase 2: Foundation
+
+### Status (2026-12-23)
+
+| ID | Status | Notes and deviations |
+|---|---|---|
+| F0 | ✅ Done | Results in [DECISIONS.md § F0 results](DECISIONS.md#f0-results-2026-12-23). Trial code deleted. |
+| F1 | ✅ Done | As planned. Error `type` URIs are relative (`/problems/<code>`). |
+| F2 | ✅ Done | `db:generate`, `db:check` and `db:migrate` exist. **`db:test:prepare` is replaced by automatic test setup:** the integration and e2e suites create `hobbi_test` if it is missing and migrate it before running. **`db:seed` moves to M1**, when categories exist to seed; seeding bare users now would add little. |
+| F3 | ✅ Done | `openapi:check` cannot pass until the generated files are committed, because it fails on uncommitted changes by design. Consumption by web and mobile stays in Phase 4. |
+| F4 | ✅ Done, with deferrals | All ten `/v1/auth/*` operations, the PostgreSQL auth store (passes the package's contract suite, concurrency cases included), deny-by-default authorization, throttling, CSRF, mail and the admin CLI. **Deferred to their first consumer:** `AuditLogService` (M2), the outbox (M6), and the club-staff policy helpers (M3, when clubs exist). Until then, authenticated routes act only on the caller's own data (`@Can.Anyone()`). The `pending_deletion` restricted session arrives with `accounts.requestDeletion` in M1. |
+| F5 | ✅ Done | Dockerfile, `.dockerignore` and `.github/workflows/ci.yml`. The workflow has **not run on GitHub**: nothing is committed or pushed. |
+
+| ID | Slice | Contents | Verification |
+|---|---|---|---|
+| F0 | **Spikes** (code is thrown away) | (a) Zod → `@nestjs/swagger` 12.2: unions, dates, enums, examples, named components, response schemas. (b) `@nestjs/authentication`: can its routes go under `/v1/auth`, can they be documented in Swagger, does a Drizzle store work, how does CSRF work, how does native refresh rotation work, and does the `__Host-`/Secure cookie work when web on `http://localhost:3000` calls the API on `http://localhost:3002` over plain HTTP, in Chrome, Safari and Firefox (with a documented development fallback if not). (c) `@nestjs/storage` S3Disk signing against MinIO. (d) Pick dependency versions that meet the release-age policy. | A short written result per spike in DECISIONS (each D-record becomes Accepted or Revised). |
+| F1 | App skeleton | `ConfigModule` with a Zod-validated environment; `.env.example`; port 3002 and `PORT` handling; bind to `0.0.0.0`; shutdown hooks; URI versioning; security headers; CORS allowlist; JSON logger with request IDs and redaction; problem+json filter; `/health/live` and `/health/ready` through terminus; Swagger at `/docs`; remove the sample controller and replace its e2e test | Unit tests for the configuration schema and the filter; e2e tests for health and the 404 problem shape; `pnpm --filter api typecheck lint test test:e2e` |
+| F2 | Database | `DatabaseModule` (pg Pool and drizzle); `drizzle.config.ts`; the scripts `db:generate`, `db:migrate`, `db:seed`, `db:test:prepare` (creates `hobbi_test` if it is missing and is non-destructive); integration test harness (migrate, then truncate between tests); readiness check against the database | Integration test: migrate a clean `hobbi_test`; readiness returns 503 when the database is stopped |
+| F3 | Contracts pipeline | Base `tsconfig` in `@hobbi/config`; builds for `@hobbi/validation`, `@hobbi/types` and `@hobbi/api-client` (dist output and `exports`); `openapi:export`, `openapi:generate`, and `openapi:check` as a turbo task; a Swagger completeness test (API_STANDARDS §13) | `pnpm openapi:check` is clean; the completeness test passes; the packages build; their `.d.ts` files compile under TypeScript 5 |
+| F4 | Auth and cross-cutting | Users, profiles and auth store tables plus migration; register, login, logout, refresh, sessions, password reset and change; deny-by-default authorization with the policy helpers (club staff resolver); throttling; CSRF; `AuditLogService`; outbox table and worker skeleton; mail transport (logged in development); admin CLI seed | Unit tests for policies and age validation; e2e tests for each auth flow, for both cookie and bearer; revocation; CSRF rejection; rate-limit 429; no secrets in logs |
+| F5 | Delivery tooling | `apps/api/Dockerfile` (multi-stage, builds from the repo root using `pnpm deploy`; non-root user; `HEALTHCHECK`); `.dockerignore`; `.github/workflows/ci.yml` (`pnpm install --frozen-lockfile`, then lint, typecheck, build, unit tests, integration and e2e tests against a postgres:17 service, `openapi:check`, `docker build`) | A local `docker build` passes; the container responds on `/health/ready` against the compose database; CI YAML linted locally (the workflow is not pushed until you ask) |
+
+## Phase 3: Features (in dependency order)
+
+| ID | Modules | Key tests beyond the standard set |
+|---|---|---|
+| M1 | Categories, Accounts (profile, interests, deletion request and cancellation, plus the anonymization job) | Under-18 rejected; deletion grace period; anonymization leaves no personal data |
+| M2 | Media (initiate, complete, get, delete, appeal) and the admin moderation queue | Signed-URL scope and expiry; magic-byte mismatch rejected; pending media hidden from non-owners; no public URL ever |
+| M3 | Clubs (register, profile, locations, settings, staff and invitations, dashboard v1), Subscriptions (admin-set), Verification (submit, respond, and admin review) | Cross-club access denied for every club-scoped route; owner-only actions; access to verification documents restricted and audited |
+| M4 | Activities, sessions and series; Discovery (search, geo, filters, recommendations, public details) | Publish gates (verified, subscription, session present); drafts invisible to the public; series editing leaves booked sessions alone; search and geo correctness |
+| M5 | Bookings, Waitlists, Attendance | **Concurrency suite (DATABASE_DESIGN §8)**; every state transition, including illegal ones; phone disclosure; ICS and ticket only when approved; offer expiry and hand-over |
+| M6 | Notifications (in-app, push devices, Expo push through the outbox), reminders, announcements | Outbox retry and backoff; reminder sent only once; `DeviceNotRegistered` disables the device |
+| M7 | Social (follows, friends, mutual connections, mute), Safety (blocks, reports) | Blocks enforced across social and people search; clubs cannot follow |
+| M8 | Messaging (REST and Socket.IO gateway), broadcasts | Handshake authentication; room isolation; read receipts; idempotent sends; tests from WEBSOCKET_EVENTS.md |
+| M9 | Community (posts, media links, likes, comments, stories, memberships, pin and hide, club reports and escalation) | Visibility matrix (public, followers, members, blocked); moderation permissions |
+| M10 | Reviews | Eligibility rules; one review per booking; reply permissions |
+| M11 | Campaigns | Audience resolution (muted followers excluded); idempotent fan-out; scheduled send and cancel |
+| M12 | Analytics and Exports | Aggregates match seeded fixtures; CSV injection escaping; exports audit-logged; no phone numbers outside the disclosure rule |
+| M13 | Administration (dashboard, statistics, users, clubs, activities, reports, campaigns, audit logs) | Every admin write audited in the same transaction; admins cannot suspend admins |
+
+Each milestone adds its tables through a **reviewed migration**, extends the seed data, regenerates contracts (`openapi:check` is clean), and updates FEATURE_MATRIX and TEST_RESULTS.
+
+## Phase 4: Integration and QA
+
+- Cross-module journeys:
+  - Register as a club, get verified and subscribed, publish, have explorers book, approve, check in, and review.
+  - A waitlist under contention.
+  - Messaging and notifications end to end over Socket.IO.
+  - Moderation: an upload is rejected, appealed and then approved.
+- An authorization sweep: a generated test calls every operation as each role (anonymous, explorer, another club's staff, a manager without the permission) and asserts that it is denied.
+- Swagger checked against behaviour: contract tests parse every e2e response through its OpenAPI schema.
+- Migrations run on a clean database and the seed runs twice, proving it is idempotent.
+- Workspace-wide `pnpm lint typecheck build test`. Web still builds unchanged, and mobile still typechecks and lints.
+- Client consumption: compile a typed smoke import of `@hobbi/api-client` under the web and mobile TypeScript settings. Optionally, with approval, add the workspace dependency to each app.
+- The Docker image: build, boot with `PORT=8080`, liveness and readiness, graceful SIGTERM, and a scan of the image for secrets.
+- R2 or MinIO: the presigned flows run against the configured development storage. An unconfigured provider is reported as **not run**, never as passed.
+
+## Out of scope for this phase
+
+- Web and mobile UI.
+- Live deployments, account linking (including Observe), provisioning paid services, and publishing mobile builds.
+- Integrated payments.
+- AI or ML features.

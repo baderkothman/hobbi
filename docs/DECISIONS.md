@@ -1,0 +1,341 @@
+# Decisions and Open Questions
+
+Status: **Approved 2026-12-23.** You accepted every proposed default in Part A and every Part B record; Q-20 is resolved with Option A. The outcomes of the F0 trials are recorded under **F0 results** below.
+
+This file has two parts:
+
+- **Part A: open questions.** These are product rules the brief leaves undecided. Their *proposed defaults* were **accepted on 2026-12-23** and are now the working rules. Each can still be revisited; a change to a **[schema]** question needs a new migration.
+- **Part B: architectural decisions.** These are ADR-style records, all **Accepted**. Any change made after the F0 trials is noted next to the decision.
+
+---
+
+## Part A: Open questions
+
+### Q-01 What is a "club"? [schema]
+
+The brief lists Club as an *account type*, yet a club also has owners and invited managers, posts, receives messages, and can be followed.
+
+- **Proposed default:** a club is an **organization entity** (`clubs`). People sign in with a user account that has `account_type = club`. That account registers one or more clubs and acts on their behalf through `club_staff` (role `owner` or `manager`, plus permissions). Follows, messages and posts point at the `clubs` row, not at a login.
+- **Alternative:** one login per club with no managers. This contradicts "invite and remove club managers".
+- **Sub-questions:**
+  - (a) Can one club account manage several clubs? Default: yes.
+  - (b) Can an explorer account also be a club manager? Default: **no**, so the personas stay separate. A person who wants both uses two accounts.
+  - (c) Do club accounts need the 18+ check? Default: yes, the same date-of-birth rule as explorers.
+
+### Q-02 Does a *pending* booking hold a seat? [schema]
+
+- **Proposed default:** **yes.** Seats are held by `pending` and `approved` bookings and by an open waitlist offer. A session is "full" when held seats equal capacity, and that is when the waitlist opens.
+- The alternative is that only approved bookings hold seats. Requests could then exceed capacity, so a club approving the 11th request on a 10-seat session would fail at approval. That is worse for explorers.
+- **Follow-up:**
+  - Does a pending request expire if the club never answers? Default: it expires automatically when the session starts. An SLA, for example 48 h, is **TBD**.
+
+### Q-03 Waitlist offer rules
+
+- **Proposed default:**
+  - Offers go first-in-first-out.
+  - An offer holds the seat for **12 h**, or until 2 h before the session starts, whichever comes first. Both values are TBD.
+  - Accepting an offer creates a **pending** booking that keeps the held seat. This preserves "every booking requires club approval".
+  - **TBD:** should a manual offer from a club count as pre-approval?
+
+### Q-04 Cancellation rules
+
+- **TBD:** the explorer cancellation cutoff, for example "no cancel within X h of start". Default: explorers may cancel any time before the session starts.
+- Club cancellations require a reason.
+- There are no fees or refunds, because payment happens off-platform.
+
+### Q-05 Age verification
+
+- **Proposed default:** the user declares a date of birth at registration, and the server checks it is 18+ against today's date in UTC. No document check.
+- **TBD:** is self-declaration acceptable legally in your target markets?
+
+### Q-06 Markets, locale and currency [schema]
+
+**TBD** for each of these, because they decide the defaults below:
+
+- Which countries and languages?
+- Is there a single currency or several?
+- Is right-to-left text needed?
+
+- **Proposed default:** store money as integer minor units plus an ISO-4217 currency on each activity.
+- Full-text search uses the PostgreSQL `simple` configuration, which is language-neutral. A per-language stemmer can be added later.
+- Times are stored in UTC, together with the venue's IANA time zone.
+
+### Q-07 Subscription billing (brief: do not invent) [schema-light]
+
+Billing provider, pricing, trial and grace rules are all **TBD**.
+
+- **Proposed default for now:**
+  - `club_subscriptions` holds the status: `inactive | active | past_due | canceled`, `current_period_end`, `cancel_at_period_end`, and nullable `provider` and `provider_ref`.
+  - Until a provider is chosen, **only admins set the status**, and each change is audit-logged.
+  - Clubs can read their own status.
+  - There are no self-serve checkout, cancel or webhook endpoints until a provider is decided.
+- **Which club actions need an `active` subscription?**
+  - The brief says "No free club plans" and "No feature-based plan restrictions". The proposal reconciles those rules as follows: **an active subscription is required to *operate* as a club**, which means publishing activities, accepting bookings on newly published activities, campaigns, analytics and exports.
+  - Only **onboarding** steps are exempt, so a club can prepare before paying: registering, editing the profile, adding locations, inviting managers and submitting verification.
+  - There is a single plan and no tiers, so every paying club gets every club feature.
+  - **TBD:** confirm this reading, or say which onboarding steps should also require payment.
+  - **What happens to published activities when a subscription lapses:** TBD. Default: they stay visible, existing bookings are honoured, and the club cannot publish anything new.
+
+### Q-08 "Account deletion and cancellation"
+
+- **Interpretation:** the user requests deletion. The account enters `pending_deletion` for a grace period, during which the user can cancel the request. When the period ends, the account is anonymized.
+- **TBD:**
+  - The grace period. Default: 14 days.
+  - Whether "cancellation" instead meant cancelling a club subscription. That is covered by Q-07.
+
+### Q-09 Data retention (brief: do not invent legal periods)
+
+**TBD, needs legal review.** Proposed defaults, used only as placeholders:
+
+- **Anonymized:** deleted users' bookings and reviews. Clubs keep their history; the author shows as "Deleted user".
+- **Deleted:** deleted users' posts, comments and stories, together with their media objects.
+- **Messages:** kept for the other participant, with the sender anonymized.
+- **Audit logs:** kept for the period legal sets.
+- **Verification documents:** kept for the period legal sets after a decision, then purged.
+- **Rejected media:** objects purged after the appeal window.
+- **TBD:** how long the appeal window is.
+
+### Q-10 Email provider
+
+Password reset and manager invitations need email delivery.
+
+- **Proposed default:** `@nestjs/mail` with an SMTP transport. In development the transport logs messages instead of sending them. Optionally, a Mailpit container can be added to the compose file.
+- **TBD:** the provider for hosted environments, for example Resend, Postmark or SES.
+- **TBD:** must users verify their email before they can book?
+
+### Q-11 Push notifications
+
+- **Proposed default:** the **Expo Push Service**, called over HTTPS with `fetch`. No SDK and no Firebase or APNs keys on the server; EAS manages the credentials.
+- **TBD:** do you confirm Expo push?
+- **TBD:** activity reminder timing. Default: 24 h and 2 h before the session.
+
+### Q-12 Media processing scope
+
+- **Proposed default for v1:**
+  - Validate the declared type, the magic bytes (read from a range request on the object), the size limit and the image dimensions.
+  - **No transcoding or re-encoding.** Re-encoding and EXIF stripping need `sharp`, which `pnpm-workspace.yaml` currently blocks (`allowBuilds.sharp: false`). Allowing it is a decision for you to make.
+  - Video is checked for container type, size and duration only.
+- **TBD:**
+  - Size and duration limits. Defaults: 10 MB per image; 100 MB and 60 s per video.
+  - Is EXIF and GPS stripping required? It is a **privacy-relevant** decision.
+  - Is moderation manual (an admin queue) or partly automated? Default: manual only. No AI moderation is added, following the root `AGENTS.md`.
+
+### Q-13 Social and visibility rules
+
+Each item is a proposed default:
+
+- **Profiles:** all are public, and following needs no approval. Private accounts are **TBD**.
+- **Friends:** two people who follow each other.
+- **Mutual connections:** people whom both the viewer and the other person follow.
+- **Messaging between explorers:** allowed between any two explorers, unless either has blocked the other. **TBD:** should it require a mutual follow?
+- **Post visibility:** `public`, `followers` or `members`, where `members` applies only to posts inside a club community.
+- **Stories:** expire after 24 h.
+- **Blocking:** only users can be blocked, not clubs. Explorers manage clubs by unfollowing, muting or reporting them. **TBD:** do you want explorers to be able to block a club?
+- **Club membership:** clubs choose `open` (joins immediately) or `approval`.
+- **TBD:** what does membership unlock beyond members-only posts? For example, members-only activities.
+
+### Q-14 Reviews
+
+- **Proposed default:** an explorer may review only an **approved** booking, after the session has ended. If attendance was recorded as `absent`, the review is blocked.
+- Each booking can have one review, editable for 7 days.
+- A club can post one reply, which it can edit.
+- **TBD:** whether explorers can delete their reviews, and whether a "verified attendance" badge is needed.
+
+### Q-15 Admin tiers and bootstrap
+
+- **Proposed default:** a single `admin` role. "Escalate" marks a moderation case as escalated and puts it in a separate queue.
+- The first admin is created with a **CLI seed command**. There is no API endpoint that grants admin rights.
+- **TBD:** whether you need admin sub-roles, such as moderator versus superadmin.
+
+### Q-16 Campaign limits
+
+- **TBD:** whether there are anti-spam limits, for example the maximum promotional campaigns per club per week, and whether promotions need opt-in consent from explorers.
+- **Proposed default:**
+  - Promotional campaigns go only to followers who have not muted the club, and only as push and in-app notifications.
+  - Email campaigns are out of scope.
+
+### Q-17 Phone disclosure window
+
+- **Proposed default:** a club sees an explorer's phone number only for **approved** bookings, and only staff with the `bookings.manage` permission. It stays visible until 7 days after the session ends; the period is TBD.
+
+### Q-18 Club manager permission set [schema]
+
+The proposed permissions are in [RBAC_MATRIX.md](RBAC_MATRIX.md#club-staff-permissions). **TBD:** can owners delegate `staff.manage`? Default: no, owner only.
+
+### Q-19 Ownership transfer
+
+This is not in the brief. **Proposed default:** out of scope for v1. A club has exactly one owner, and an admin can reassign it through a support process.
+
+### Q-20 Mobile lint setup (found during the audit)
+
+`apps/mobile` has a `lint` script but no ESLint configuration. When `expo lint` runs, it sets ESLint up itself: it adds `eslint` and `eslint-config-expo` and writes `eslint.config.js`. This happened during the baseline run and was reverted.
+
+- **Option A (proposed):** accept Expo's standard ESLint setup in `apps/mobile` as a small, separate scaffold fix that you approve. This touches only mobile tooling, not the UI.
+- **Option B:** leave mobile as it is, and exclude it from `pnpm lint` in CI.
+
+---
+
+## Part B: Architectural decisions
+
+### D-001 Contract source of truth: Zod schemas, then OpenAPI, then generated types and client. *Accepted*
+
+**Verified in installed packages:**
+
+- `zod@4.6.7` implements Standard JSON Schema, including the `openapi-3.0` target (`zod/v4/core/standard-schema.d.ts`).
+- `@nestjs/swagger@12.2.0` includes `StandardSchemaOpenApiConverter` and accepts `standardSchema` on response decorators.
+- `@nestjs/common` ships `StandardSchemaValidationPipe`.
+
+**Pipeline:**
+
+1. Request and response schemas are written once, as Zod, in `@hobbi/validation`. That package depends only on `zod`, so it is portable to web and React Native.
+2. The API validates requests with `StandardSchemaValidationPipe`. It **parses responses through their Zod output schema**, which also strips unlisted fields and stops sensitive columns from leaking.
+3. Swagger builds `openapi.json` from the same schemas. `pnpm --filter api openapi:export` writes it without connecting to a database.
+4. `openapi-typescript` generates `@hobbi/types`. `@hobbi/api-client` wraps `openapi-fetch`, which needs only `fetch` and so works in Next.js and Expo.
+5. CI regenerates the document and types, then runs `git diff --exit-code`. Any contract drift fails the build.
+
+**Why:** there is a single source and no hand-maintained duplicate models. `class-validator` DTOs would need a second set of Zod schemas for the clients.
+
+**Risk:** how faithfully Zod converts to OpenAPI for unions, dates and examples is **unproven until the F0 spike** (see the roadmap). **Fallback:** class-validator DTOs as the source, with Zod derived from the generated OpenAPI.
+
+### D-002 Sessions: cookie for web, short JWT plus rotating refresh token for native, all revocable. *Accepted*
+
+- Use `@nestjs/authentication`, which is first-party. Verified from its documentation:
+  - It hashes passwords with `node:crypto` scrypt, so no native build is needed and the `allowBuilds` policy is respected.
+  - **Web:** the `__Host-sid` cookie (HttpOnly, Secure, SameSite=Lax) is stored server-side as a SHA-256 hash, with idle and absolute TTLs.
+  - **Native:** JWT bearer access tokens with a TTL of about 15 min, plus **rotating refresh tokens** stored hashed. The client keeps them in `expo-secure-store`.
+  - Revocation covers a single session, every session, and every session after a password reset.
+- Persistence uses a Drizzle store in our schema.
+- **Risks:**
+  - The package is new: v1.1.0 was released 2026-12-22.
+  - Its built-in routes must fit `/v1/auth/*`, our Swagger tags and our error format.
+  - The **F0 spike** checks both. The fallback is a small in-house module with the same model, using scrypt and opaque hashed tokens.
+
+### D-003 Authorization: deny by default, policies, and checks on the resource. *Accepted*
+
+- `@nestjs/authorization` registers a global guard that denies by default, plus `@Policy()` classes.
+- Roles are data: `account_type`, `club_staff.role` and `permissions`.
+- Every club-scoped operation **resolves the club from the resource itself**, for example booking → session → activity → club. It never trusts a `clubId` taken from the request alone. That prevents cross-club access.
+- A missing resource and a resource the caller may not see both return **404**, so IDs cannot be enumerated. A resource the caller can see but not change returns **403**.
+
+### D-004 Transactions and booking capacity. *Accepted*
+
+- Transactions are explicit: `db.transaction(async (tx) => …)`, with `tx` passed into the repository functions. There is no CLS or ambient transaction.
+- The isolation level is READ COMMITTED. Correctness comes from **atomic conditional updates and constraints**, not from SERIALIZABLE.
+- Capacity uses one denormalized counter, `activity_sessions.reserved_count`. It is guarded by `CHECK (reserved_count BETWEEN 0 AND capacity)` and only ever changed with a conditional `UPDATE … WHERE reserved_count < capacity RETURNING`, inside the same transaction as the booking insert. The full design is in [DATABASE_DESIGN.md](DATABASE_DESIGN.md#booking-capacity-enforcement).
+- **Why the counter is justified:** it makes the invariant enforceable in a single statement, with no table locks. A reconciliation query in the tests asserts that the counter equals the number of seat holders.
+- Every transaction that touches seats takes the session row lock first, so locks are always acquired in the same order (DATABASE_DESIGN §8). Transactions that fail with a deadlock (`40P01`) or serialization error (`40001`) are retried, at most 3 times with jittered backoff.
+- Duplicate bookings, follows and memberships are prevented by unique and partial-unique indexes.
+
+### D-005 Drizzle setup. *Accepted*
+
+- Keep the installed `drizzle-orm@0.45.4` (stable) and `drizzle-kit@0.31.11`, with `pg`.
+- **Do not** add `@nestjs/drizzle`. It is at 0.0.2, its documentation targets the Drizzle v1 RC, and it adds only a provider token. A 20-line `DatabaseModule` does the same job.
+- Migrations are written with `drizzle-kit generate`, reviewed, committed, and applied by `db:migrate` as a deliberate deploy step. Nothing runs at application startup, and `push` is never used.
+- Primary keys are `uuid` with the `gen_random_uuid()` default. Ordering and cursors use `(created_at, id)`.
+
+### D-006 Neon connection strategy. *Accepted*
+
+- **Runtime:** a `DATABASE_URL` pointing at the Neon *pooled* endpoint (PgBouncer, transaction mode), with `sslmode=verify-full` and a pool of about 10.
+- **Migrations:** `MIGRATION_DATABASE_URL` pointing at the *direct* endpoint.
+- **Local:** both URLs point at Docker on `127.0.0.1:5433`.
+- **Tests:** a separate `hobbi_test` database in the **same** `hobbi-dev` container, created without touching anything else.
+- The runtime avoids session-level features such as `LISTEN`, advisory locks and temporary tables, because transaction pooling cannot support them.
+
+### D-007 Media storage. *Accepted*
+
+- Use `@nestjs/storage` `S3Disk`. Its documentation covers R2 (`region: 'auto'`, a custom endpoint) and it has no AWS SDK dependency.
+- Buckets are private. Uploads go through presigned URLs limited to one key, one content type and about a 10 min lifetime. Downloads use presigned GET URLs of about 15 min, issued only after a policy check.
+- Media is **never** given a public URL. Approved public media is served through short-lived signed URLs. A CDN with signed cookies can come later.
+- **Development and test:** proposed is a `minio` service added to the `hobbi-dev` compose project under the compose profile `storage`. It is opt-in and creates a new named volume, leaving the existing ones untouched. Unit tests use `InMemoryDisk`. **This needs your approval because it adds a container.**
+
+### D-008 Real-time messaging. *Accepted*
+
+- Use `@nestjs/websockets` with `@nestjs/platform-socket.io` and **a single instance** at first.
+- The handshake is authorized in `server.use()` with the session cookie (web) or the access token (native). Rooms are joined **only by the server**.
+- **Scaling later:** move to `@socket.io/redis-adapter` on Upstash Redis over TCP, or to the Postgres adapter on a *direct* Neon connection. Neither is a hard dependency now. See [WEBSOCKET_EVENTS.md](WEBSOCKET_EVENTS.md).
+
+### D-009 Background work without Redis. *Accepted*
+
+- **Scheduled work:** `@nestjs/schedule` runs sweeps for offer expiry, reminders, scheduled campaigns, story expiry, deletion grace and pending-booking expiry. Each sweep claims rows with `FOR UPDATE SKIP LOCKED` and is idempotent.
+- **Side effects:** push and email go through an `outbox_events` table, written in the same transaction as the business change. A worker delivers them with bounded retries and backoff.
+- `@nestjs/locks`, with a Drizzle store, is added only when there is more than one instance.
+- **Redis is not used in v1.** It becomes justified only for multi-instance Socket.IO or a distributed rate limiter.
+
+### D-010 Idempotency. *Accepted*
+
+- The first line of defence is natural keys: unique constraints on bookings, follows, memberships, reviews, and `messages.client_message_id`.
+- The `Idempotency-Key` header is supported on `bookings.create`, `campaigns.send` and `media.initiateUpload`, using `@nestjs/idempotency` with a Drizzle store. If the spike finds the package unsuitable, a small `idempotency_keys` table does the same job.
+
+### D-011 Monitoring. *Accepted*
+
+- The scaffold's `ObserveModule` (NestJS Observe) stays as it is and **unlinked**. It sends nothing until `OBSERVE_APP_KEY` is set. We will **not** run `observe link`.
+- Hosted environments get **Sentry** through `@sentry/nestjs`. It is enabled **only when `SENTRY_DSN` is set** and has a scrubber for personal data.
+- **To avoid running two monitoring tools, choose one of these for hosted environments:**
+  - (a) Sentry only, leaving Observe unlinked. This is **proposed**, because the brief specifies Sentry.
+  - (b) Observe only.
+- Logs are structured JSON from Nest's built-in `ConsoleLogger({ json: true })`, with a request ID and redaction. No new logging dependency.
+
+### D-012 Shared packages are built to `dist`. *Accepted*
+
+- The `@hobbi/*` packages compile to `dist/` (ESM plus `.d.ts`), with an `exports` map.
+- The clients run TypeScript 5.x (web) and 6.0 (mobile). Shipping compiled JS avoids `transpilePackages` and Metro configuration changes in the scaffolds we are preserving.
+- `@hobbi/config` provides the shared `tsconfig` base for packages only. The app `tsconfig` files are untouched.
+- The `.d.ts` output is checked to compile under web's TypeScript 5 in Phase 4.
+
+### D-013 HTTP platform. *Accepted*
+
+- Keep `@nestjs/platform-express`, which is already installed and works with the Socket.IO adapter. `NodeAdapter` is faster, but switching brings no benefit for this workload.
+- Versioning is URI-based (`enableVersioning`, default `1`) so paths start with `/v1`. Health endpoints are version-neutral.
+
+### D-014 Deployment prerequisites (nothing is provisioned)
+
+- **Railway:** runs the API from `apps/api/Dockerfile` with the build context at the repo root. Migrations run as a pre-deploy command.
+- **Neon:** project, a `main` branch for production, a `staging` branch, and separate roles for runtime and migrations.
+- **Other services:** R2 buckets per environment, Vercel for web, EAS for mobile, Cloudflare DNS, and an optional Sentry project.
+- All of this needs your approval and real account access. See [DEPLOYMENT.md](DEPLOYMENT.md).
+
+### D-015 Search and geo. *Accepted*
+
+- Text search uses a PostgreSQL full-text `tsvector` generated column with a GIN index.
+- Geo search uses `numeric` lat and lng, filtered by a bounding box with a btree index and then by Haversine distance in SQL.
+- No PostGIS in v1. The local `postgres:17` image does not include it, and the volume of data does not need it yet.
+- Recommendations are deterministic and rule-based: interests, followed clubs, proximity and recent popularity. There is **no ML or LLM**.
+
+### D-016 New dependencies. Accepted
+
+| Package | Purpose |
+|---|---|
+| `@nestjs/authentication` | sessions, tokens, password hashing |
+| `@nestjs/authorization` | policies |
+| `@nestjs/storage` | R2 / S3 storage |
+| `@nestjs/throttler` | rate limits |
+| `@nestjs/terminus` | health checks |
+| `@nestjs/schedule` | sweeps |
+| `@nestjs/event-emitter` | after-commit in-process events |
+| `@nestjs/websockets`, `@nestjs/platform-socket.io` | realtime |
+| `@nestjs/idempotency` | Idempotency-Key |
+| `@nestjs/mail` | email, once Q-10 is answered |
+| `helmet` | security headers |
+| `@sentry/nestjs` | optional, enabled only when `SENTRY_DSN` is set |
+| `openapi-typescript` (dev) | generating types |
+| `openapi-fetch` | runtime of the API client |
+| `socket.io-client` (dev) | realtime tests |
+
+Versions will be pinned through the lockfile. **The effective `minimumReleaseAge` value is unverified:** `pnpm config get minimumReleaseAge` returned `undefined` locally, while the workspace's exclude list implies a policy is active. F0(d) confirms the value before choosing versions. Several candidates were published only on 2026-12-22, among them `@nestjs/authentication`, `@nestjs/mail`, `@nestjs/locks`, `@nestjs/idempotency`, and `@nestjs/websockets` and `@nestjs/platform-socket.io` 12.7.6, so an older release may be needed. `@nestjs/websockets` and `@nestjs/platform-socket.io` must match the installed `@nestjs/common` and `@nestjs/core` at 12.7.6. No `allowBuilds` changes and no Prisma.
+
+---
+
+## F0 results (2026-12-23)
+
+The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 app and real MinIO. The file was deleted afterwards.
+
+| Trial | Result | Follow-up |
+|---|---|---|
+| (a) Zod → `@nestjs/swagger` 12.2 | ✅ `@Body({ schema })` and `@Query({ schema })` validate through `StandardSchemaValidationPipe`. The default error body is Nest's `{message[], error, statusCode}`, which F1 changes to problem+json. `.meta({ id })` produces named components. Enums, `nullable`, `date-time`, `additionalProperties: false`, examples, query coercion and defaults all appear correctly. Discriminated unions become `oneOf` with no `discriminator` mapping. `@ApiResponse({ standardSchema })` documents responses. | Default operationIds look like `ThingsController_create_v1`, so every route sets `operationId` explicitly; the completeness test enforces this. `z.uuid()` enforces RFC version bits, so seed IDs must be valid v4 UUIDs. UUID and date patterns appear verbosely in the spec, which is harmless. **D-001 confirmed.** |
+| (b) `@nestjs/authentication` 1.1.0 | ✅ It is a library of services plus a global guard; it ships no fixed routes. Our own controllers serve `/v1/auth/*` and stay fully Swagger-documented. Behaviour verified: web sign-in sets `__Host-sid` (HttpOnly, Secure, SameSite=Lax, Path=/, 7-day maximum age). A cookie POST with `Sec-Fetch-Site: cross-site` from an untrusted origin gets 403, while `http://localhost:3000` passes as a trusted origin. Anonymous requests get 401 with `errorCode: missing_credentials`. Native sign-in returns `{accessToken, refreshToken, expiresIn}` and sets no cookie. Bearer auth works. Refresh rotates the token, and reusing an old refresh token returns 401 and revokes the family. Persistence uses the `SessionStore`, `RefreshTokenStore` and `EmailTokenStore` interfaces, which we implement on Drizzle and verify with the package's `authenticationStoreContract()`. Each credential provider needs its own `order`. | `CORS_ORIGINS` feeds `session.trustedOrigins` and `enableCsrfProtection({ trustedOrigins })`. Browsers accept Secure cookies from `http://localhost` (per the package documentation; I did not test in a real browser). `AUTH_COOKIE_SECURE=false` is the development fallback, which switches to the `sid` cookie. Password reset uses `PasswordResetHandler` (find user, send, update password); the emailed link is sent directly by the mail service and never written to the outbox, so reset tokens are never stored in plaintext. **D-002 confirmed.** |
+| (c) `@nestjs/storage` S3Disk with MinIO | ✅ `signedUpload(key, { contentType, contentLength })` returns a PUT with fixed `content-type` and `content-length` headers. The upload succeeded, and a mismatched content type was refused (403). `stat()` reports the size and type. A ranged `get()` returned the PNG magic bytes. An anonymous GET on the private bucket returned 403, and a signed GET returned 200. | A client-side test that sends more bytes than the signed length hangs rather than failing, so size is re-checked with `stat()` on complete (BR-MED-2). **D-007 confirmed.** |
+| (d) Dependency policy | ✅ `pnpm add` of packages published 2026-12-22 passed "Lockfile passes supply-chain policies", so the release-age policy admits them. Peer warnings come from existing dependencies (the Nest CLI's chokidar, and web's ESLint 10 against `eslint-plugin-*`), not from the new ones. | `@nestjs/drizzle` is not used (D-005). |
+
+**Development storage (revised the same day):** the upstream `minio/minio` and `minio/mc` repositories can no longer be pulled from Docker Hub ("pull access denied"), and `quay.io` requires authentication. A fresh machine or CI could not have started the storage profile. Compose and CI therefore use Chainguard's maintained builds, `cgr.dev/chainguard/minio` (`RELEASE.2026-12-21`) and `cgr.dev/chainguard/minio-client`. Both pull publicly and support amd64 and arm64. The free tier publishes only `latest`, so both are pinned by digest; refresh the digests deliberately. These images contain no `curl`, `wget` or `grep`, and the client has no shell. The healthcheck is therefore a raw HTTP probe using bash builtins, and the buckets are created with an `MC_HOST_*` alias. The new volume is `object_storage_data`; the previous `minio_data` volume was left untouched and is now unused.
+
+**Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.
