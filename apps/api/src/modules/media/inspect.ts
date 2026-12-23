@@ -3,7 +3,7 @@
  * reader, so nothing here trusts the client's declared type or downloads whole videos.
  */
 
-export type DetectedType = 'image/jpeg' | 'image/png' | 'image/webp' | 'video/mp4' | 'video/quicktime';
+export type DetectedType = 'image/jpeg' | 'image/png' | 'image/webp' | 'video/mp4' | 'video/quicktime' | 'application/pdf';
 
 export interface Dimensions {
   width: number;
@@ -22,6 +22,7 @@ export function sniffContentType(head: Buffer): DetectedType | null {
     return 'image/png';
   }
   if (head.length >= 12 && ascii(head, 0, 4) === 'RIFF' && ascii(head, 8, 12) === 'WEBP') return 'image/webp';
+  if (head.length >= 5 && ascii(head, 0, 5) === '%PDF-') return 'application/pdf';
   if (head.length >= 12 && ascii(head, 4, 8) === 'ftyp') {
     return ascii(head, 8, 12) === 'qt  ' ? 'video/quicktime' : 'video/mp4';
   }

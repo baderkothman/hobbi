@@ -38,6 +38,7 @@ Status: **Prerequisites and plan only** (2026-12-23). The API image builds and w
   - Create an API token scoped to that bucket, with object read and write.
   - Set a CORS rule that allows `PUT` and `GET` from the web origin, for presigned uploads from the browser.
   - Set a lifecycle rule that aborts incomplete multipart uploads.
+  - Set a lifecycle rule that **expires objects under `uploads/` after 1 day**. Staging uploads are copied to `media/` on completion; the hourly sweep deletes leftovers, and this rule is the backstop.
 - [ ] **Email:** choose a provider and verify the sending domain (Q-10).
 - [ ] **Expo:**
   - Create the EAS project and link it to `apps/mobile`.

@@ -142,6 +142,39 @@ describe('Media and moderation (M2)', () => {
       }
     });
 
+    it('parallel completes of one upload (double tap, retry) leave one valid, stripped object', async () => {
+      const owner = await signUp();
+      for (let round = 0; round < 3; round++) {
+        const original = fixtures.jpegWithMetadata(640, 480, 6);
+        const started = await initiate(owner.auth, original, 'image/jpeg');
+        await fetch(started.upload.url, { method: 'PUT', headers: started.upload.headers, body: new Uint8Array(original) });
+        const results = await Promise.all(
+          [1, 2, 3].map(() => request(http).post(`/v1/media/${started.media.id}/complete`).set(owner.auth)),
+        );
+        expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
+        const { rows } = await pool.query('SELECT status, size_bytes::int AS size, storage_key FROM media WHERE id = $1', [started.media.id]);
+        expect(rows[0].status).toBe('pending_moderation');
+        const stored = await disk.getBuffer(rows[0].storage_key);
+        expect(stored.length).toBe(rows[0].size);
+        expect(stored.toString('latin1')).not.toContain('SECRET');
+      }
+    });
+
+    it('a re-upload to the old URL after completion cannot replace the validated object', async () => {
+      const owner = await signUp();
+      const original = fixtures.jpegWithMetadata(640, 480, 6);
+      const started = await initiate(owner.auth, original, 'image/jpeg');
+      const put = () => fetch(started.upload.url, { method: 'PUT', headers: started.upload.headers, body: new Uint8Array(original) });
+      await put();
+      const done = MediaView.parse((await request(http).post(`/v1/media/${started.media.id}/complete`).set(owner.auth).expect(200)).body);
+      // The presigned URL is still valid: re-send the original bytes, GPS and all.
+      expect((await put()).status).toBe(200);
+      await request(http).post(`/v1/media/${done.id}/complete`).set(owner.auth).expect(200);
+      const stored = Buffer.from(await (await fetch(MediaView.parse((await request(http).get(`/v1/media/${done.id}`).set(owner.auth)).body).url!)).arrayBuffer());
+      expect(stored.toString('latin1')).not.toContain('SECRET');
+      expect(stored.length).toBe(done.sizeBytes);
+    });
+
     it('approved media is public only for public purposes (deny by default)', async () => {
       const owner = await signUp();
       const other = await signUp();
@@ -297,6 +330,19 @@ describe('Media and moderation (M2)', () => {
       await request(http).post(`/v1/admin/moderation-cases/${await caseFor(old.id)}/reject`).set(admin).send({ reason: 'Nope.' }).expect(200);
       await pool.query(`UPDATE media SET moderated_at = now() - interval '31 days' WHERE id = $1`, [old.id]);
       const oldKey = await storageKeyOf(old.id);
+
+      // An orphaned staging object (e.g. a late re-upload) older than two hours is swept too.
+      const orphan = `uploads/${owner.id}/orphan-${randomUUID()}`;
+      await disk.put(orphan, Buffer.from('x'));
+      const sweeper = app.get(MediaSweeper) as unknown as { sweepStaging: () => Promise<number> };
+      const realNow = Date.now;
+      Date.now = () => realNow() + 3 * 3_600_000;
+      try {
+        expect(await sweeper.sweepStaging()).toBeGreaterThanOrEqual(1);
+      } finally {
+        Date.now = realNow;
+      }
+      expect(await disk.exists(orphan)).toBe(false);
 
       const result = await app.get(MediaSweeper).run();
       expect(result.expired).toBeGreaterThanOrEqual(1);

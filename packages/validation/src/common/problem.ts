@@ -43,6 +43,20 @@ export const ERROR_CODES = [
   'APPEAL_NOT_ALLOWED',
   'CASE_NOT_OPEN',
   'INVALID_AVATAR',
+  // Clubs, staff, verification, subscriptions
+  'CLUB_SLUG_TAKEN',
+  'INVALID_CLUB_MEDIA',
+  'ALREADY_STAFF',
+  'INVITATION_EXISTS',
+  'INVITATION_INVALID',
+  'INVITATION_EMAIL_MISMATCH',
+  'OWNER_CANNOT_LEAVE',
+  'CANNOT_CHANGE_OWNER',
+  'VERIFICATION_ALREADY_OPEN',
+  'VERIFICATION_NOT_ALLOWED',
+  'REQUEST_NOT_OPEN',
+  'INVALID_DOCUMENT',
+  'OWNS_CLUBS',
 ] as const;
 
 export const ErrorCode = z.enum(ERROR_CODES).meta({ id: 'ErrorCode', description: 'Stable error code' });

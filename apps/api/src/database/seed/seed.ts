@@ -49,6 +49,39 @@ export const SEED_ACCOUNTS: SeedAccount[] = [
   { id: '0b8f9a2e-5c1d-4e3f-8a7b-000000000021', email: 'club.owner@example.com', accountType: 'club', displayName: 'Dana (club owner)', username: null, dateOfBirth: '1985-02-14', city: 'Budapest', interests: [] },
 ];
 
+const CLUB_OWNER = '0b8f9a2e-5c1d-4e3f-8a7b-000000000021';
+
+/** Development clubs: one verified with an active subscription and a location, one just registered. */
+export const SEED_CLUBS = [
+  {
+    id: '0b8f9a2e-5c1d-4e3f-8a7b-0000000000c1',
+    slug: 'budapest-climbing',
+    name: 'Budapest Climbing Collective',
+    description: 'Indoor and outdoor climbing for all levels.',
+    verificationStatus: 'verified' as const,
+    subscription: 'active' as const,
+    location: {
+      id: '0b8f9a2e-5c1d-4e3f-8a7b-0000000000d1',
+      name: 'Main wall',
+      addressLine1: 'Váci út 1',
+      city: 'Budapest',
+      postalCode: '1132',
+      countryCode: 'HU',
+      lat: '47.513600',
+      lng: '19.057400',
+    },
+  },
+  {
+    id: '0b8f9a2e-5c1d-4e3f-8a7b-0000000000c2',
+    slug: 'debrecen-chess',
+    name: 'Debrecen Chess Circle',
+    description: 'Weekly rapid and blitz evenings.',
+    verificationStatus: 'unverified' as const,
+    subscription: 'inactive' as const,
+    location: null,
+  },
+];
+
 export function assertSafeTarget(env: z.infer<typeof Env>): void {
   if (env.NODE_ENV === 'production') throw new Error('Refusing to seed: NODE_ENV=production');
   const host = new URL(env.DATABASE_URL).hostname;
@@ -66,6 +99,7 @@ async function main(): Promise<void> {
     const password = randomBytes(9).toString('base64url');
     const passwordHash = await new PasswordHasher({ logN: env.AUTH_PASSWORD_LOG_N }).hash(password);
 
+    const clubsCreated: string[] = [];
     const created = await db.transaction(async (tx) => {
       const inserted = await tx
         .insert(schema.users)
@@ -82,6 +116,27 @@ async function main(): Promise<void> {
         const interests = fresh.flatMap((a) => a.interests.map((categoryId) => ({ userId: a.id, categoryId })));
         if (interests.length > 0) await tx.insert(schema.userInterests).values(interests).onConflictDoNothing();
       }
+      // Clubs for the seeded club account. Verification is set directly here (development data only).
+      for (const club of SEED_CLUBS) {
+        const [inserted] = await tx
+          .insert(schema.clubs)
+          .values({ id: club.id, slug: club.slug, name: club.name, description: club.description, verificationStatus: club.verificationStatus, createdBy: CLUB_OWNER })
+          .onConflictDoNothing()
+          .returning({ id: schema.clubs.id });
+        if (!inserted) continue;
+        await tx.insert(schema.clubStaff).values({ clubId: club.id, userId: CLUB_OWNER, role: 'owner' }).onConflictDoNothing();
+        await tx.insert(schema.clubSettings).values({ clubId: club.id }).onConflictDoNothing();
+        await tx
+          .insert(schema.clubSubscriptions)
+          .values({
+            clubId: club.id,
+            status: club.subscription,
+            currentPeriodEnd: club.subscription === 'active' ? new Date(Date.now() + 30 * 86_400_000) : null,
+          })
+          .onConflictDoNothing();
+        if (club.location) await tx.insert(schema.clubLocations).values({ clubId: club.id, ...club.location }).onConflictDoNothing();
+        clubsCreated.push(club.slug);
+      }
       return fresh;
     });
 
@@ -92,6 +147,7 @@ async function main(): Promise<void> {
     } else {
       console.log('Seed accounts already present; nothing changed (their passwords are unchanged).');
     }
+    if (clubsCreated.length > 0) console.log(`Seeded clubs: ${clubsCreated.join(', ')} (owner club.owner@example.com)`);
   } finally {
     await pool.end();
   }

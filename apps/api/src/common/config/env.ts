@@ -79,6 +79,8 @@ export const EnvSchema = z
     /** Web page that receives `?token=` and posts the new password (BR-ACC-6). */
     PASSWORD_RESET_URL: z.url({ protocol: /^https?$/ }),
     PASSWORD_RESET_TTL: duration.default('30m'),
+    /** Web page that receives `?token=` for club manager invitations (BR-CLB-3). */
+    CLUB_INVITATION_URL: z.url({ protocol: /^https?$/ }),
 
     /** `log` prints mail (dev), `memory` keeps it (tests), `smtp` sends it (hosted; provider per Q-10). */
     MAIL_TRANSPORT: z.enum(['log', 'memory', 'smtp']).default('log'),
@@ -94,6 +96,8 @@ export const EnvSchema = z
     /** Rejected media is purged this many days after the decision unless appealed (Q-09, Q-12). */
     MEDIA_APPEAL_WINDOW_DAYS: z.coerce.number().int().min(1).max(365).default(30),
     MEDIA_UPLOAD_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(30),
+    /** Manager invitations per account per hour: invitations email arbitrary addresses. */
+    INVITATION_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(20),
 
     /** Scheduled sweeps (account anonymization, …). Off in tests, which call the sweeps directly. */
     JOBS_ENABLED: booleanString.default(true),
@@ -132,6 +136,9 @@ export const EnvSchema = z
       }
       if (env.MAIL_TRANSPORT !== 'smtp') {
         ctx.addIssue({ code: 'custom', path: ['MAIL_TRANSPORT'], message: 'Must be smtp in production' });
+      }
+      if (!env.CLUB_INVITATION_URL.startsWith('https://')) {
+        ctx.addIssue({ code: 'custom', path: ['CLUB_INVITATION_URL'], message: 'Must be https in production' });
       }
       if (!env.PASSWORD_RESET_URL.startsWith('https://')) {
         ctx.addIssue({ code: 'custom', path: ['PASSWORD_RESET_URL'], message: 'Must be https in production' });

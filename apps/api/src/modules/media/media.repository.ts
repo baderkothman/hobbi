@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database, type DbExecutor } from '../../database/database.module.js';
-import { media, moderationCases, userProfiles } from '../../database/schema/index.js';
+import { clubs, clubVerificationDocuments, clubVerificationRequests, media, moderationCases, userProfiles } from '../../database/schema/index.js';
 
 export type MediaRow = typeof media.$inferSelect;
 export type MediaStatus = MediaRow['status'];
@@ -34,55 +34,99 @@ export class MediaRepository {
   }
 
   /**
-   * `awaiting_upload` → `pending_moderation` with the measured metadata, and the initial
+   * `awaiting_upload` → `uploaded`: the one request that wins this claim validates the upload;
+   * concurrent completions (a double tap, a retry) see `uploaded` and do nothing.
+   */
+  async claimForValidation(id: string): Promise<boolean> {
+    const rows = await this.db
+      .update(media)
+      .set({ status: 'uploaded', updatedAt: sql`now()` })
+      .where(and(eq(media.id, id), eq(media.status, 'awaiting_upload')))
+      .returning({ id: media.id });
+    return rows.length > 0;
+  }
+
+  /** Gives a claim back (nothing uploaded yet, or an unexpected error) so the client can retry. */
+  async releaseClaim(id: string): Promise<void> {
+    await this.db
+      .update(media)
+      .set({ status: 'awaiting_upload', updatedAt: sql`now()` })
+      .where(and(eq(media.id, id), eq(media.status, 'uploaded')));
+  }
+
+  /**
+   * `uploaded` → `pending_moderation` with the measured metadata, and the initial
    * moderation case, in one transaction. `null` when another request completed it first.
    */
   async markValidated(
     id: string,
     measured: { width: number | null; height: number | null; durationMs: number | null; sizeBytes: number },
+    moderate: boolean,
   ): Promise<MediaRow | null> {
     return this.db.transaction(async (tx) => {
       const [row] = await tx
         .update(media)
-        .set({ ...measured, status: 'pending_moderation', uploadedAt: sql`now()`, updatedAt: sql`now()` })
-        .where(and(eq(media.id, id), eq(media.status, 'awaiting_upload')))
+        .set({
+          ...measured,
+          // Private purposes (verification documents) skip public moderation (BR-MED-4).
+          status: moderate ? 'pending_moderation' : 'approved',
+          uploadedAt: sql`now()`,
+          updatedAt: sql`now()`,
+        })
+        .where(and(eq(media.id, id), eq(media.status, 'uploaded')))
         .returning();
       if (!row) return null;
-      await tx.insert(moderationCases).values({ mediaId: id, kind: 'initial' });
+      if (moderate) await tx.insert(moderationCases).values({ mediaId: id, kind: 'initial' });
       return row;
     });
   }
 
-  /** `awaiting_upload` → `failed`. Returns the storage key to delete, or null if the state had moved on. */
+  /** `uploaded` → `failed`. Returns the storage key to delete, or null if the state had moved on. */
   async markFailed(id: string, reason: string): Promise<string | null> {
     const [row] = await this.db
       .update(media)
       .set({ status: 'failed', failureReason: reason, updatedAt: sql`now()` })
-      .where(and(eq(media.id, id), eq(media.status, 'awaiting_upload')))
+      .where(and(eq(media.id, id), eq(media.status, 'uploaded')))
       .returning({ key: media.storageKey });
     return row?.key ?? null;
   }
 
-  /** Soft-deletes the owner's media and detaches it as an avatar. Returns the storage key, or null. */
-  async markDeleted(id: string, ownerUserId: string): Promise<string | null> {
+  /** True when the media is a document of a verification request still under review. */
+  async inOpenVerification(id: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: clubVerificationDocuments.mediaId })
+      .from(clubVerificationDocuments)
+      .innerJoin(clubVerificationRequests, eq(clubVerificationRequests.id, clubVerificationDocuments.requestId))
+      .where(and(eq(clubVerificationDocuments.mediaId, id), inArray(clubVerificationRequests.status, ['submitted', 'needs_info'])))
+      .limit(1);
+    return rows.length > 0;
+  }
+
+  /**
+   * Soft-deletes media (authorization is the caller's job) and detaches it wherever it is used:
+   * avatars and club logos and covers. Returns the storage key, or null if already deleted.
+   */
+  async markDeleted(id: string): Promise<string | null> {
     return this.db.transaction(async (tx) => {
       const [row] = await tx
         .update(media)
         .set({ status: 'deleted', deletedAt: sql`now()`, updatedAt: sql`now()` })
-        .where(and(eq(media.id, id), eq(media.ownerUserId, ownerUserId), sql`${media.status} <> 'deleted'`))
+        .where(and(eq(media.id, id), sql`${media.status} <> 'deleted'`))
         .returning({ key: media.storageKey });
       if (!row) return null;
       await tx.update(userProfiles).set({ avatarMediaId: null }).where(eq(userProfiles.avatarMediaId, id));
+      await tx.update(clubs).set({ logoMediaId: null }).where(eq(clubs.logoMediaId, id));
+      await tx.update(clubs).set({ coverMediaId: null }).where(eq(clubs.coverMediaId, id));
       return row.key;
     });
   }
 
   /** `rejected` → `pending_moderation` with an appeal case (BR-MED-6). `false` if not allowed. */
-  async openAppeal(id: string, ownerUserId: string, statement: string, executor: DbExecutor = this.db): Promise<boolean> {
+  async openAppeal(id: string, statement: string, executor: DbExecutor = this.db): Promise<boolean> {
     const [row] = await executor
       .update(media)
       .set({ status: 'pending_moderation', updatedAt: sql`now()` })
-      .where(and(eq(media.id, id), eq(media.ownerUserId, ownerUserId), eq(media.status, 'rejected')))
+      .where(and(eq(media.id, id), eq(media.status, 'rejected')))
       .returning({ id: media.id });
     if (!row) return false;
     await executor.insert(moderationCases).values({ mediaId: id, kind: 'appeal', appealStatement: statement });
@@ -93,12 +137,20 @@ export class MediaRepository {
     return this.db.transaction(work);
   }
 
-  /** Uploads never completed: `failed` once the URL has been expired for an hour. Returns keys to delete. */
+  /**
+   * Uploads never completed (`awaiting_upload` an hour after the URL expired) and validations that
+   * died mid-way (`uploaded` for over an hour) become `failed`. Returns keys to delete.
+   */
   async expireStaleUploads(): Promise<string[]> {
     const rows = await this.db
       .update(media)
       .set({ status: 'failed', failureReason: 'Upload was not completed in time', updatedAt: sql`now()` })
-      .where(and(eq(media.status, 'awaiting_upload'), lt(media.uploadExpiresAt, sql`now() - interval '1 hour'`)))
+      .where(
+        or(
+          and(eq(media.status, 'awaiting_upload'), lt(media.uploadExpiresAt, sql`now() - interval '1 hour'`)),
+          and(eq(media.status, 'uploaded'), lt(media.updatedAt, sql`now() - interval '1 hour'`)),
+        ),
+      )
       .returning({ key: media.storageKey });
     return rows.map((row) => row.key);
   }

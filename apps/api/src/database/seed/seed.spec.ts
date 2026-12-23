@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { assertSafeTarget, SEED_ACCOUNTS } from './seed.js';
+import { assertSafeTarget, SEED_ACCOUNTS, SEED_CLUBS } from './seed.js';
 
 const env = (overrides: Partial<{ NODE_ENV: string; DATABASE_URL: string }>) => ({
   NODE_ENV: 'development',
@@ -17,6 +17,10 @@ describe('seed safety', () => {
   });
 
   it('uses valid v4 ids and example.com addresses only', () => {
+    for (const club of SEED_CLUBS) {
+      expect(z.uuidv4().safeParse(club.id).success, club.id).toBe(true);
+      if (club.location) expect(z.uuidv4().safeParse(club.location.id).success, club.location.id).toBe(true);
+    }
     for (const account of SEED_ACCOUNTS) {
       expect(z.uuidv4().safeParse(account.id).success, account.id).toBe(true);
       expect(account.email.endsWith('@example.com')).toBe(true);

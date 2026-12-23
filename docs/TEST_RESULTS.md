@@ -2,6 +2,65 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-24: M3 (clubs, staff, verification, subscriptions)
+
+Uncommitted on `feat/backend-foundation`; M2 is committed (`2688c58`). Nothing is pushed: the repository has no remote.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks |
+| `pnpm test` (unit) | ✅ 112: validation 78, api-client 4, API 30 (PDF sniffing and seed ids added) |
+| `pnpm test:int` | ✅ 17 |
+| `pnpm test:e2e` | ✅ 98 (31 new in M3, plus 1 for M2 code), listed below |
+| Contract | ✅ 57 operations, each matching FEATURE_ENDPOINT_MATRIX exactly; every planned M3 operation is implemented. Every env variable is in `.env.example`. |
+| Rebuilt image, fresh database | ✅ Migrations `0000` to `0004` applied (19 tables). The app was ready, an unknown club answered 404, and the container exited with code 0. The temporary database was dropped. |
+| Development database | ✅ `0004` applied. `db:seed` was run twice: the first run added 2 clubs, the second changed nothing. |
+
+**M3 end-to-end cases:**
+
+- **Authorization sweep:** 14 club-scoped routes × 7 roles. The roles are anonymous, explorer, another club's owner, a manager with no permissions, a manager with every permission, the owner, and a removed manager. Every expected 200, 201, 401 and 403 matched on the first run. Unknown clubs answer 404 to everyone.
+- **Registration:**
+  - Explorers get 403.
+  - Slugs are derived with diacritics removed (`cafe-elan-runners`), get a `-2` suffix on a clash, and an explicit clash gets 409.
+  - Settings and an inactive subscription are created with the club.
+- **Club logo:** a staff upload is visible to staff while pending, hidden from the public until approved, then public with a working link. Another club's media gets 422 `INVALID_CLUB_MEDIA`.
+- **Locations:** create, update and archive. Invalid coordinates get 400. Another club's location id gets 404 under the caller's own club.
+- **Invitations:**
+  - The token never appears in responses, and duplicates get 409.
+  - A wrong email gets 403; an explorer account gets 403.
+  - **Three concurrent accepts of one token give exactly one 200** and two 422s.
+  - Already-staff gets 409; bogus, revoked and expired tokens get 422; the list shows `revoked` and `expired`.
+- **Team:**
+  - A manager cannot remove another manager.
+  - A manager who leaves loses access on the next request.
+  - The owner cannot leave (409) and the owner's permissions cannot be edited (409).
+  - The dashboard shows the subscription to the owner only.
+- **Verification:**
+  - A PDF document skips public moderation, and is hidden from managers, the public and even admins on `media.get`. HTML disguised as PDF is rejected.
+  - The flow submit → admin queue → admin view (document link works) → request info → a manager answering gets 403, a stranger 404 → the owner answers → approve leads to `verified`.
+  - Submitting again gets 409. The audit trail records viewed, needs_info, approved, with the request id.
+  - Documents from another club get 422. **Three concurrent submits open exactly one request** (201, 409, 409).
+- **Subscriptions:** only admins can set the status (the owner gets 403). The audit metadata records `{from, to, note}`. Verification is unaffected, the status filter works, and an unknown club gets 404.
+- **Suspension:** a suspended club is 404 to the public, including its locations, and visible to its staff.
+- **Q-24:**
+  - A club owner's deletion request gets 409 `OWNS_CLUBS`.
+  - An anonymized manager leaves the team, and their pending invitation from another club is revoked. The test caught that the invitation lookup used the already-anonymized email; it now uses the original address, captured while the row is claimed.
+
+**Fixed in committed M2 code** (DECISIONS, M3 notes). Each fix has a test that was confirmed to fail against the previous code:
+
+- **Parallel completes:** three parallel `complete` calls on one GPS JPEG, three rounds. Before the fix they gave `[200, 422, 200]`. Now every call gets 200, and the row ends `pending_moderation` with a stored object that has no marker and whose size equals `sizeBytes`.
+- **Club media by club role:**
+  - A manager uploads a logo, it is rejected, and the manager is removed. The manager then gets 404 for get, appeal and delete, while the owner can get it, appeal (201) and delete it (204), which clears the club logo.
+  - Under the old uploader rule this test fails.
+  - A sweep row on a pending club logo checks all seven roles: only staff with `club.profile` get 200; everyone else, anonymous included, gets 404.
+- **Documents under review:** a document of an open verification request cannot be deleted (409).
+- **Staging key:**
+
+- An e2e test re-sends the original GPS-carrying bytes to the still-valid upload URL after completion; the stored object stays clean at the same length. **The test was confirmed to fail against the previous behaviour.**
+- The orphan sweep deletes staging objects older than 2 hours.
+
+**Not run:** GitHub Actions (no remote). Real R2 and SMTP.
+
 ## 2026-12-23: M2 (media and moderation)
 
 The same environment, uncommitted on `feat/backend-foundation`; nothing is pushed, by your choice.

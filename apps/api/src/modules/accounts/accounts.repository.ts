@@ -9,6 +9,9 @@ import {
   authRefreshTokens,
   authSessions,
   categories,
+  clubManagerInvitations,
+  clubStaff,
+  clubs,
   media,
   userInterests,
   userProfiles,
@@ -130,6 +133,16 @@ export class AccountsRepository {
     });
   }
 
+  /** Clubs (not deleted) the account owns. */
+  async ownedClubCount(userId: string): Promise<number> {
+    const rows = await this.db
+      .select({ id: clubs.id })
+      .from(clubStaff)
+      .innerJoin(clubs, eq(clubs.id, clubStaff.clubId))
+      .where(and(eq(clubStaff.userId, userId), eq(clubStaff.role, 'owner'), sql`${clubs.deletedAt} IS NULL`));
+    return rows.length;
+  }
+
   /** `active` → `pending_deletion`. Returns the request time, or null when the account was not active. */
   async markPendingDeletion(userId: string): Promise<Date | null> {
     const [row] = await this.db
@@ -156,22 +169,26 @@ export class AccountsRepository {
    */
   async anonymizeDue(graceDays: number): Promise<{ ids: string[]; storageKeys: string[] }> {
     return this.db.transaction(async (tx) => {
-      const claimed = await tx.execute<{ id: string }>(sql`
-        UPDATE ${users}
+      // The FROM subquery claims rows (SKIP LOCKED) and keeps each old email for invitation cleanup.
+      const claimed = await tx.execute<{ id: string; old_email: string }>(sql`
+        UPDATE ${users} AS u
         SET status = 'deleted',
-            email = 'deleted+' || ${users.id}::text || ${'@' + ANONYMIZED_EMAIL_DOMAIN},
+            email = 'deleted+' || u.id::text || ${'@' + ANONYMIZED_EMAIL_DOMAIN},
             password_hash = NULL,
             deleted_at = now(),
             updated_at = now()
-        WHERE ${users.id} IN (
-          SELECT ${users.id} FROM ${users}
-          WHERE ${users.status} = 'pending_deletion'
-            AND ${users.deletionRequestedAt} <= now() - make_interval(days => ${graceDays})
-          ORDER BY ${users.deletionRequestedAt}
+        FROM (
+          SELECT id, email AS old_email FROM ${users}
+          WHERE status = 'pending_deletion'
+            AND deletion_requested_at <= now() - make_interval(days => ${graceDays})
+            -- Q-24 backstop: never anonymize a club owner (a club registered after the request).
+            AND NOT EXISTS (SELECT 1 FROM club_staff cs WHERE cs.user_id = users.id AND cs.role = 'owner')
+          ORDER BY deletion_requested_at
           LIMIT ${ANONYMIZE_BATCH}
           FOR UPDATE SKIP LOCKED
-        )
-        RETURNING ${users.id} AS id`);
+        ) AS due
+        WHERE u.id = due.id
+        RETURNING u.id AS id, due.old_email AS old_email`);
       const ids = claimed.rows.map((row) => row.id);
       if (ids.length === 0) return { ids, storageKeys: [] };
 
@@ -195,11 +212,23 @@ export class AccountsRepository {
       await tx.delete(authRefreshTokens).where(inArray(authRefreshTokens.userId, ids));
       await tx.delete(authRefreshTokenFamilies).where(inArray(authRefreshTokenFamilies.userId, ids));
       await tx.delete(authEmailTokens).where(inArray(authEmailTokens.userId, ids));
+      // Manager seats end; owners cannot reach this point (Q-24: deletion is refused while owning a club).
+      await tx.delete(clubStaff).where(and(inArray(clubStaff.userId, ids), eq(clubStaff.role, 'manager')));
+      await tx
+        .update(clubManagerInvitations)
+        .set({ status: 'revoked', decidedAt: sql`now()` })
+        .where(
+          and(
+            eq(clubManagerInvitations.status, 'pending'),
+            inArray(sql`lower(${clubManagerInvitations.email})`, claimed.rows.map((row) => row.old_email.toLowerCase())),
+          ),
+        );
       // The user's uploads go too; their objects are deleted after this transaction commits.
       const removed = await tx
         .update(media)
         .set({ status: 'deleted', deletedAt: sql`now()`, updatedAt: sql`now()` })
-        .where(and(inArray(media.ownerUserId, ids), sql`${media.status} <> 'deleted'`))
+        // Club-owned media (logo, cover, verification documents) belongs to the club, not the uploader.
+        .where(and(inArray(media.ownerUserId, ids), sql`${media.ownerClubId} IS NULL`, sql`${media.status} <> 'deleted'`))
         .returning({ key: media.storageKey });
       return { ids, storageKeys: removed.map((row) => row.key) };
     });

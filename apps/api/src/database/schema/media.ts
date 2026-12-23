@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm';
-import { bigint, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, index, integer, pgTable, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { caseKind, caseStatus, mediaKind, mediaPurpose, mediaStatus } from './enums.js';
 import { users } from './identity.js';
+import { clubs } from './clubs.js';
 
 /**
  * Uploaded files (D-007). Objects live in a private bucket under a server-generated key and are
@@ -14,8 +15,8 @@ export const media = pgTable(
     ownerUserId: uuid()
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
-    /** Set for club-owned media once clubs exist (M3). */
-    ownerClubId: uuid(),
+    /** Set for club-owned media (logo, cover, verification documents). */
+    ownerClubId: uuid().references((): AnyPgColumn => clubs.id, { onDelete: 'restrict' }),
     purpose: mediaPurpose().notNull(),
     kind: mediaKind().notNull(),
     contentType: text().notNull(),
@@ -38,6 +39,7 @@ export const media = pgTable(
     uniqueIndex('media_storage_key_uq').on(t.storageKey),
     index('media_owner_idx').on(t.ownerUserId, t.createdAt),
     index('media_status_idx').on(t.status, t.createdAt),
+    index('media_owner_club_idx').on(t.ownerClubId).where(sql`${t.ownerClubId} IS NOT NULL`),
   ],
 );
 

@@ -26,6 +26,7 @@ const EXPORT_ENV: Record<string, string> = {
   SWAGGER_ENABLED: 'false',
   AUTH_JWT_SECRET: 'openapi-export-placeholder-not-a-real-secret-000',
   PASSWORD_RESET_URL: 'http://localhost:3000/reset-password',
+  CLUB_INVITATION_URL: 'http://localhost:3000/club-invitations/accept',
   MAIL_TRANSPORT: 'memory',
   JOBS_ENABLED: 'false',
   CURSOR_SIGNING_SECRET: 'openapi-export-placeholder-cursor-secret-0000',

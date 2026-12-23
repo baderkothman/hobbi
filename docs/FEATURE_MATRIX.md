@@ -16,14 +16,14 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Password reset and change | E C A | `auth.requestPasswordReset`, `auth.resetPassword`, `auth.changePassword` | F4 ✅ |
 | | Profile management | E C | `accounts.getMe`, `accounts.updateMe` | M1 ✅, avatar M2 ✅ |
 | | Interests onboarding | E | `discovery.listCategories`, `accounts.replaceInterests` | M1 ✅ |
-| | Account deletion and cancellation | E C | `accounts.requestDeletion`, `accounts.cancelDeletion`, plus the S anonymization job | M1 ✅ (BR-ACC-9 in M5) |
-| | Role-based authorization | all | Global deny-by-default guard and policies (D-003) | F4 (framework ✅); club-staff policies in M3 |
+| | Account deletion and cancellation | E C | `accounts.requestDeletion`, `accounts.cancelDeletion`, plus the S anonymization job | M1 ✅ (BR-ACC-9 covered by Q-24: owners cannot delete) |
+| | Role-based authorization | all | Global deny-by-default guard and policies (D-003) | F4 (framework ✅); club staff access M3 ✅ (`ClubAccess`) |
 | Discovery | Browse and search activities | E (and anonymous visitors) | `discovery.searchActivities` | M4 |
 | | Browse categories | E | `discovery.listCategories` | M1 ✅ |
 | | Location and advanced filters | E | `discovery.searchActivities` (geo, date, price, availability) | M4 |
 | | Personalized recommendations | E | `discovery.listRecommendedActivities` | M4 |
 | | Discover clubs | E | `discovery.searchClubs` | M4 |
-| | Public club and activity details | E | `discovery.getClub`, `discovery.getActivity`, `discovery.listActivitySessions`, `activities.listForClub`, `clubs.listLocations` | M3/M4 |
+| | Public club and activity details | E | `discovery.getClub`, `discovery.getActivity`, `discovery.listActivitySessions`, `activities.listForClub`, `clubs.listLocations` | M3/M4 (club details and locations ✅) |
 | Activities | Create, retrieve, update and delete draft activities | C | `activities.create`, `activities.listForClub`, `discovery.getActivity`, `activities.update`, `activities.deleteDraft` | M4 |
 | | Publish and unpublish | C | `activities.publish`, `activities.unpublish` | M4 |
 | | Schedules, locations, pricing and capacity | C | `activities.createSession`, `activities.updateSession`, `activities.cancelSession`, `activities.update`, `clubs.createLocation` | M4 |
@@ -88,17 +88,17 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Enforce block restrictions | S | Shared `BlockService` used by social, messaging, community and discovery of people (BR-SAF-1) | M7 onward |
 | | Club community reports | C | `safety.listClubReports`, `safety.resolveClubReport` | M9 |
 | | Escalate to admins | C | `safety.escalateReport` | M9 |
-| Club Management | Register clubs | C | `clubs.register` | M3 |
-| | Profiles, logos and cover media | C | `clubs.updateProfile` | M3 |
-| | Contact information and locations | C | `clubs.updateProfile`, `clubs.listLocations`, `clubs.createLocation`, `clubs.updateLocation`, `clubs.archiveLocation` | M3 |
-| | Dashboards | C | `clubs.getDashboard`, `clubs.listMine` | M3, extended in M12 |
-| | Invite and remove managers | C | `clubs.inviteManager`, `clubs.listManagerInvitations`, `clubs.revokeManagerInvitation`, `clubs.acceptManagerInvitation`, `clubs.listManagers`, `clubs.removeManager` | M3 |
-| | Manager permissions | C | `clubs.updateManagerPermissions` | M3 |
-| | Club settings | C | `clubs.getSettings`, `clubs.updateSettings` | M3 |
-| | Subscription status | C A | `subscriptions.get`, `subscriptions.setStatus`, `subscriptions.listAll` | M3 |
-| | Upload verification documents | C | `media.initiateUpload` (`purpose=verification_document`), `verification.submit` | M3 |
-| | Submit verification requests | C | `verification.submit`, `verification.respondToInfoRequest` | M3 |
-| | Verification status | C | `verification.getStatus` | M3 |
+| Club Management | Register clubs | C | `clubs.register` | M3 ✅ |
+| | Profiles, logos and cover media | C | `clubs.updateProfile` | M3 ✅ |
+| | Contact information and locations | C | `clubs.updateProfile`, `clubs.listLocations`, `clubs.createLocation`, `clubs.updateLocation`, `clubs.archiveLocation` | M3 ✅ |
+| | Dashboards | C | `clubs.getDashboard`, `clubs.listMine` | M3 ✅ (extended as features land, M12) |
+| | Invite and remove managers | C | `clubs.inviteManager`, `clubs.listManagerInvitations`, `clubs.revokeManagerInvitation`, `clubs.acceptManagerInvitation`, `clubs.listManagers`, `clubs.removeManager` | M3 ✅ |
+| | Manager permissions | C | `clubs.updateManagerPermissions` | M3 ✅ |
+| | Club settings | C | `clubs.getSettings`, `clubs.updateSettings` | M3 ✅ |
+| | Subscription status | C A | `subscriptions.get`, `subscriptions.setStatus`, `subscriptions.listAll` | M3 ✅ |
+| | Upload verification documents | C | `media.initiateUpload` (`purpose=verification_document`), `verification.submit` | M3 ✅ |
+| | Submit verification requests | C | `verification.submit`, `verification.respondToInfoRequest` | M3 ✅ |
+| | Verification status | C | `verification.getStatus` | M3 ✅ |
 | Campaigns | Create and send audience campaigns | C | `campaigns.create`, `campaigns.update`, `campaigns.deleteDraft`, `campaigns.send`, `campaigns.cancelScheduled` | M11 |
 | | Campaign history | C | `campaigns.listForClub`, `campaigns.get` | M11 |
 | | Promotional announcements | C | `campaigns.send` (`type=promotion`) | M11 |
@@ -110,7 +110,7 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | User, club and activity management | A | `admin.listUsers`, `admin.getUser`, `admin.listClubs`, `admin.getClub`, `admin.listActivities` | M13 |
 | | Suspend and restore users and clubs | A | `admin.suspendUser`, `admin.restoreUser`, `admin.suspendClub`, `admin.restoreClub` | M13 |
 | | Unpublish inappropriate activities | A | `admin.unpublishActivity` | M13 |
-| | Verification review (approve, reject, request info) | A | `admin.listVerificationRequests`, `admin.getVerificationRequest`, `admin.approveVerification`, `admin.rejectVerification`, `admin.requestVerificationInfo` | M3 |
+| | Verification review (approve, reject, request info) | A | `admin.listVerificationRequests`, `admin.getVerificationRequest`, `admin.approveVerification`, `admin.rejectVerification`, `admin.requestVerificationInfo` | M3 ✅ |
 | | Media moderation queues (approve, reject, escalate) | A | `admin.listModerationCases`, `admin.getModerationCase`, `admin.approveModerationCase`, `admin.rejectModerationCase`, `admin.escalateModerationCase` | M2 ✅ |
 | | Reports (dismiss, remove content) | A | `admin.listReports`, `admin.getReport`, `admin.dismissReport`, `admin.removeReportedContent` | M13 |
 | | Monitor subscriptions and campaigns | A | `subscriptions.listAll`, `admin.listCampaigns` | M13 |

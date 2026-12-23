@@ -96,7 +96,7 @@ export class AccountsController {
     access: `${OWN} Explorer and club accounts; admin accounts get 403.`,
     success: { status: 200, description: 'Deletion scheduled', schema: DeletionStatus },
     errors: {
-      409: '`DELETION_ALREADY_REQUESTED`',
+      409: '`DELETION_ALREADY_REQUESTED`, or `OWNS_CLUBS` while the account owns a club (Q-24)',
       422: '`INVALID_CREDENTIALS`: the password is wrong',
     },
   })

@@ -196,6 +196,13 @@ Approved media is served byte-for-byte, so EXIF and GPS metadata in phone photos
   - **Video:** QuickTime and MP4 metadata, such as location atoms, is handled when video purposes open in M9.
 - **Alternatives:** strip GPS only, keeping camera details; or keep everything, which is today's behaviour.
 
+### Q-24 Deleting an account that owns a club (raised in M3)
+
+A club needs an owner. Ownership transfer is out of scope (Q-19), and no admin endpoint reassigns it.
+
+- **Decided (2026-12-24), implemented:** `POST /v1/me/deletion` answers 409 `OWNS_CLUBS` while the account owns any club. The owner must have support transfer or close the club first. This covers BR-ACC-9, which concerned owners with future bookings, more broadly.
+- Anonymizing a **manager** removes their manager seats and revokes pending invitations sent to their address. Club-owned media (logo, cover, verification documents) stays with the club.
+
 ---
 
 ## Part B: Architectural decisions
@@ -375,5 +382,16 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **Deferred:** `Idempotency-Key` on `media.initiateUpload` moves to M5, with the idempotency store. A duplicate initiation only creates an unused pending row, which the hourly sweep marks failed. Notifying the owner of moderation decisions arrives with notifications in M6.
 - **Audit log:** in place. Every admin moderation write records its row in the same transaction.
 - **Cursors** carry the database's exact timestamp text. A JS `Date` drops microseconds and repeated rows across pages; the e2e test caught this.
+
+**M3 implementation notes (2026-12-24):**
+
+- **Fix to committed M2 code: uploads now go to a staging key.** A presigned PUT cannot be revoked, so the old upload URL stayed writable for up to 10 minutes after `complete`. Re-sending the original bytes, GPS data included, would have replaced the validated object. Clients now upload to `uploads/…`. `complete` copies the object once to the final `media/…` key, which no URL can write, and inspects, strips and stores it there. Staging objects are deleted on completion and swept after 2 hours. An e2e test re-sends the original bytes after completion and checks the stored file is still clean; the test was confirmed to fail against the old behaviour.
+- **Second fix to committed M2 code: one request validates each upload.** Parallel `complete` calls (a double tap, a retry after a timeout) raced: a second request could see the already-stripped, smaller file, call it a size mismatch, and fail and delete a valid upload. A test reproduced this (`[200, 422, 200]`). Now `complete` first claims the row (`awaiting_upload` → `uploaded`, a single guarded `UPDATE`), and only the winner copies, inspects and strips. Other callers get the current view (`uploaded` while it runs). Unexpected errors give the claim back, and rows stuck in `uploaded` for an hour are failed by the sweep.
+- **Club media is authorized by club role, not by who uploaded it.** Seeing, completing, appealing and deleting a club's logo, cover or documents needs the role the purpose requires (`club.profile`, or the owner for documents), read fresh. A removed manager loses access to what they uploaded; the owner keeps it. Deleting media clears it from avatars and club logos and covers. A document of an open verification request cannot be deleted (409). Both fixes have tests that were confirmed to fail against the previous code.
+- **Q-24 backstop:** the anonymization sweep never claims an account that owns a club, even one registered after the deletion request.
+- **`ClubAccess.require(user, clubId, need)`** is the single authorization path for club-scoped work. It reads staff permissions fresh on every request, so removed managers lose access at once. It answers 404 for an unknown club, or a suspended club when the caller isn't its staff, and 403 for a missing role or permission. Routes use `@Can.Anyone()` and call it first, because policy arguments run before validation and would answer 403 where 404 is correct. Child resources take their club from their own row.
+- **Club media:** `club_logo` and `club_cover` (needing `club.profile`, moderated, public once approved) and `verification_document` (owner only; PDF, JPEG or PNG; not publicly moderated; visible only to the owner, and to admins through the admin API). **PDF metadata is not stripped**, because those documents are never public. `activity_cover` opens in M4, with activities.
+- **Invitations** email arbitrary addresses, so they are rate-limited per account (20 per hour by default).
+- **The dev seed** sets one club `verified` directly. That is development data only; real clubs reach `verified` only through admin review.
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

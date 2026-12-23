@@ -70,6 +70,14 @@ export class AccountsService {
     if (!credentials || !(await this.hasher.verify(password, credentials.passwordHash ?? undefined))) {
       throw ProblemException.businessRule('INVALID_CREDENTIALS', 'Password is incorrect');
     }
+    // Q-24: a club needs an owner; ownership transfer is a support process (Q-19).
+    if ((await this.accounts.ownedClubCount(principal.id)) > 0) {
+      throw ProblemException.conflict(
+        'OWNS_CLUBS',
+        'Account owns clubs',
+        'Transfer or close your clubs through support before deleting your account.',
+      );
+    }
     const requestedAt = await this.accounts.markPendingDeletion(principal.id);
     if (!requestedAt) {
       throw ProblemException.conflict('DELETION_ALREADY_REQUESTED', 'Deletion already requested');

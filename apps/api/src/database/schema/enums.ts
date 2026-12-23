@@ -25,3 +25,32 @@ export const mediaStatus = pgEnum('media_status', [
 ]);
 export const caseKind = pgEnum('case_kind', ['initial', 'appeal']);
 export const caseStatus = pgEnum('case_status', ['open', 'escalated', 'approved', 'rejected']);
+export const clubStatus = pgEnum('club_status', ['active', 'suspended']);
+export const verificationStatus = pgEnum('verification_status', ['unverified', 'pending', 'needs_info', 'verified', 'rejected']);
+export const verificationRequestStatus = pgEnum('verification_request_status', [
+  'submitted',
+  'needs_info',
+  'approved',
+  'rejected',
+  'withdrawn',
+]);
+export const verificationDocumentType = pgEnum('verification_document_type', [
+  'business_registration',
+  'identity',
+  'proof_of_address',
+  'other',
+]);
+export const subscriptionStatus = pgEnum('subscription_status', ['inactive', 'active', 'past_due', 'canceled']);
+export const staffRole = pgEnum('staff_role', ['owner', 'manager']);
+export const clubPermission = pgEnum('club_permission', [
+  'club.profile',
+  'activities.manage',
+  'bookings.manage',
+  'community.moderate',
+  'messaging',
+  'campaigns.manage',
+  'analytics.view',
+  'exports.download',
+]);
+export const invitationStatus = pgEnum('invitation_status', ['pending', 'accepted', 'revoked', 'expired']);
+export const membershipMode = pgEnum('membership_mode', ['open', 'approval']);

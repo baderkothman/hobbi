@@ -18,6 +18,8 @@ Suspended accounts cannot sign in, and every route returns 401 for them. A `pend
 
 ## Club staff permissions
 
+Implemented in M3 by `ClubAccess.require()`, which re-reads the database on every request. A table-driven e2e test covers every club-scoped M3 route against seven roles.
+
 | Permission | Grants |
 |---|---|
 | `club.profile` | Club profile, logo and cover, contact details, locations and settings |
@@ -75,7 +77,7 @@ When access is denied, the API returns 404 if the caller may not know the resour
 | `accounts.getMe` | AUTH | own account incl. private fields (phone, DOB) |
 | `accounts.updateMe` | AUTH | own profile; avatarMediaId must be caller-owned |
 | `accounts.replaceInterests` | EXPLORER | active categories, max 20 |
-| `accounts.requestDeletion` | AUTH (not admin) | password confirmation; BR-ACC-8/9; admin accounts get 403 (`AccountPolicy`) |
+| `accounts.requestDeletion` | AUTH (not admin) | password confirmation; BR-ACC-8/9; admin accounts get 403 (`AccountPolicy`); 409 `OWNS_CLUBS` while owning a club (Q-24) |
 | `accounts.cancelDeletion` | AUTH | only during grace period (Q-08) |
 
 ### Discovery

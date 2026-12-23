@@ -8,6 +8,8 @@ import { paged, PageQuery } from './common/pagination.js';
  */
 export const IMAGE_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const VIDEO_CONTENT_TYPES = ['video/mp4', 'video/quicktime'] as const;
+export const DOCUMENT_CONTENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 export const MAX_IMAGE_DIMENSION = 8192;
@@ -24,7 +26,12 @@ export const MediaPurpose = z
 export type MediaPurpose = z.infer<typeof MediaPurpose>;
 
 /** Purposes `POST /v1/media/uploads` accepts today. */
-export const UploadPurpose = z.enum(['avatar']).meta({ id: 'UploadPurpose', description: 'Purposes currently open for upload' });
+export const UploadPurpose = z
+  .enum(['avatar', 'club_logo', 'club_cover', 'verification_document'])
+  .meta({ id: 'UploadPurpose', description: 'Purposes currently open for upload' });
+
+/** Purposes owned by a club: they need `clubId`. */
+export const CLUB_PURPOSES = ['club_logo', 'club_cover', 'verification_document'] as const;
 
 export const MediaKind = z.enum(['image', 'video', 'document']).meta({ id: 'MediaKind' });
 export const MediaStatus = z
@@ -32,7 +39,9 @@ export const MediaStatus = z
   .meta({ id: 'MediaStatus' });
 export type MediaStatus = z.infer<typeof MediaStatus>;
 
-export const MediaContentType = z.enum([...IMAGE_CONTENT_TYPES, ...VIDEO_CONTENT_TYPES]).meta({ id: 'MediaContentType' });
+export const MediaContentType = z
+  .enum([...IMAGE_CONTENT_TYPES, ...VIDEO_CONTENT_TYPES, 'application/pdf'])
+  .meta({ id: 'MediaContentType' });
 
 export const ModerationCaseKind = z.enum(['initial', 'appeal']).meta({ id: 'ModerationCaseKind' });
 export const ModerationCaseStatus = z.enum(['open', 'escalated', 'approved', 'rejected']).meta({ id: 'ModerationCaseStatus' });
@@ -82,8 +91,20 @@ export const InitiateUploadRequest = z
     purpose: UploadPurpose,
     contentType: MediaContentType,
     sizeBytes: z.int().min(1).max(MAX_VIDEO_BYTES),
+    clubId: Uuid.optional().meta({ description: 'Required for club purposes (`club_logo`, `club_cover`, `verification_document`); not allowed otherwise' }),
   })
-  .meta({ id: 'InitiateUploadRequest', examples: [{ purpose: 'avatar', contentType: 'image/png', sizeBytes: 48213 }] });
+  .superRefine((value, ctx) => {
+    const clubPurpose = (CLUB_PURPOSES as readonly string[]).includes(value.purpose);
+    if (clubPurpose && !value.clubId) ctx.addIssue({ code: 'custom', path: ['clubId'], message: 'Required for this purpose' });
+    if (!clubPurpose && value.clubId) ctx.addIssue({ code: 'custom', path: ['clubId'], message: 'Not allowed for this purpose' });
+  })
+  .meta({
+    id: 'InitiateUploadRequest',
+    examples: [
+      { purpose: 'avatar', contentType: 'image/png', sizeBytes: 48213 },
+      { purpose: 'verification_document', contentType: 'application/pdf', sizeBytes: 182044, clubId: '5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61' },
+    ],
+  });
 export type InitiateUploadRequest = z.infer<typeof InitiateUploadRequest>;
 
 export const PresignedUpload = z

@@ -407,10 +407,10 @@ export interface paths {
          * Start an upload
          * @description Declares what will be uploaded and returns a presigned `PUT` for one server-chosen key in the private bucket, valid for about 10 minutes. Send the bytes there with exactly the returned headers, then call `POST /v1/media/{mediaId}/complete`.
          *
-         *     **Rules (BR-MED-1, Q-12):** purposes open today: `avatar` (JPEG, PNG or WebP images, up to 10 MB). Further purposes open with their features. Uploads are rate-limited per account per hour.
+         *     **Rules (BR-MED-1, Q-12):** `avatar` (yours); `club_logo` and `club_cover` (JPEG, PNG or WebP up to 10 MB; needs `clubId` and the `club.profile` permission); `verification_document` (PDF, JPEG or PNG up to 10 MB; club owner only; never public, skips public moderation). Further purposes open with their features. Uploads are rate-limited per account per hour.
          *
          *     **Authentication:** required (cookie session or bearer token)
-         *     **Access:** Any signed-in account; the media is owned by the caller.
+         *     **Access:** Any signed-in account for `avatar`; club purposes need the club role above (404 unknown club, 403 missing role).
          */
         post: operations["media.initiateUpload"];
         delete?: never;
@@ -432,10 +432,10 @@ export interface paths {
          * Finish an upload
          * @description The server verifies the stored object: it exists, has exactly the declared size, its magic bytes match the declared type, and image dimensions (≤ 8192 px) or video duration (≤ 60 s) are within limits. Images then have their metadata removed losslessly: EXIF (including GPS location), XMP, IPTC, comments and appended data go, and only the orientation tag is kept (Q-23). `sizeBytes` reflects the stored file. On success the media enters moderation (`pending_moderation`); only its owner can see it until it is approved. On failure the object is deleted and the media is `failed`.
          *
-         *     Idempotent once validated: calling it again returns the media.
+         *     Exactly one request validates an upload; concurrent calls return the media with status `uploaded` while validation runs. Idempotent once validated.
          *
          *     **Authentication:** required (cookie session or bearer token)
-         *     **Access:** The uploader only; other accounts get 404.
+         *     **Access:** Personal media: the uploader. Club media: the club role its purpose needs (`club.profile`, or the owner for documents). Others get 404.
          */
         post: operations["media.completeUpload"];
         delete?: never;
@@ -453,20 +453,20 @@ export interface paths {
         };
         /**
          * Get media and a download link
-         * @description Media is never public: `url` is a presigned link valid for about 15 minutes, issued after the access check (BR-MED-5). The owner sees their media in any live state (failed media shows `failureReason`, without a link). Others see only approved media whose purpose is public: avatars today. Other purposes get rules with their features (post media follows the post). Everything else answers 404.
+         * @description Media is never public: `url` is a presigned link valid for about 15 minutes, issued after the access check (BR-MED-5). The owner sees their media in any live state (failed media shows `failureReason`, without a link). Club staff with `club.profile` see their club’s logo and cover before approval; the club owner sees its verification documents. Others see only approved media of a public purpose (avatars, club logos and covers). Everything else answers 404.
          *
          *     **Authentication:** optional (cookie session or bearer token)
-         *     **Access:** The owner always; anyone for approved avatars. Otherwise 404.
+         *     **Access:** The uploader always; club staff per the rules above; anyone for approved public media. Otherwise 404.
          */
         get: operations["media.get"];
         put?: never;
         post?: never;
         /**
          * Delete my media
-         * @description Deletes the stored object and removes the media from wherever it is used, such as your avatar.
+         * @description Deletes the stored object and removes the media from wherever it is used (avatar, club logo or cover). Verification documents of an open request cannot be deleted.
          *
          *     **Authentication:** required (cookie session or bearer token)
-         *     **Access:** The owner only; other accounts get 404.
+         *     **Access:** Personal media: the uploader. Club media: the club role its purpose needs. Not visible: 404; visible but not yours to manage: 403.
          */
         delete: operations["media.delete"];
         options?: never;
@@ -612,6 +612,577 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/clubs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the clubs I manage
+         * @description Clubs where the caller is owner or manager, with their role and permissions in `viewer`.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club accounts only.
+         */
+        get: operations["clubs.listMine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/manager-invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a manager invitation
+         * @description Joins the club as a manager with the invited permissions. The caller’s email must match the invitation; the link works once and expires after 7 days.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club accounts whose email matches the invitation (Q-01b).
+         */
+        post: operations["clubs.acceptManagerInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/verification-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit the club for verification
+         * @description Upload each document first (`POST /v1/media/uploads` with purpose `verification_document` and this `clubId`, then complete it), then submit their ids. One open request at a time; documents are visible only to the owner and platform admins (BR-CLB-6). Only verified clubs can publish bookable activities.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The club owner only.
+         */
+        post: operations["verification.submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the club’s verification status
+         * @description Current status, the open request (with any information the admins asked for) and up to five earlier requests.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The club owner only.
+         */
+        get: operations["verification.getStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the club’s subscription status
+         * @description Status of the club’s single Pro subscription. Until a billing provider is chosen (Q-07), platform admins set it; there is no self-service checkout yet.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The club owner only (Q-18).
+         */
+        get: operations["subscriptions.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/verification-requests/{requestId}/responses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a request for more information
+         * @description Adds a note and optionally more documents; the request returns to review and the club to `pending`.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The club owner only; other accounts get 404.
+         */
+        post: operations["verification.respondToInfoRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/verification-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List club verification requests
+         * @description Oldest first; defaults to `submitted` (awaiting review). Cursor-paginated. Document links are only in the single-request view.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Writes are audit-logged in the same transaction (BR-ADM-2).
+         */
+        get: operations["admin.listVerificationRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/verification-requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review a verification request
+         * @description The request with short-lived links to its documents. Every view is audit-logged (BR-ADM-4).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Writes are audit-logged in the same transaction (BR-ADM-2).
+         */
+        get: operations["admin.getVerificationRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/verification-requests/{requestId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve club verification
+         * @description The club becomes `verified` (BR-CLB-7). Only `submitted` requests can be decided.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Writes are audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.approveVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/verification-requests/{requestId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject club verification
+         * @description The club becomes `rejected` and may submit a new request (BR-CLB-7). A reason is required and shown to the owner.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Writes are audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.rejectVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/verification-requests/{requestId}/request-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the club for more information
+         * @description The request and club become `needs_info`; the owner answers with `POST /v1/verification-requests/{requestId}/responses`.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Writes are audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.requestVerificationInfo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitor club subscriptions
+         * @description Every club’s subscription status, filterable by `status`. Cursor-paginated.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Writes are audit-logged in the same transaction (BR-ADM-2).
+         */
+        get: operations["subscriptions.listAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/clubs/{clubId}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a club’s subscription status
+         * @description Until a billing provider is chosen (Q-07), admins record the subscription status manually. A note is required; the change and its previous value are audit-logged. Independent of verification (BR-CLB-5).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Writes are audit-logged in the same transaction (BR-ADM-2).
+         */
+        put: operations["subscriptions.setStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register a club
+         * @description Creates the club with the caller as its owner, default settings and an `inactive` subscription (BR-CLB-1). The slug is derived from the name when omitted. Clubs start unverified: only verified clubs will be able to publish bookable activities.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club accounts only (explorer and admin accounts get 403).
+         */
+        post: operations["clubs.register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a club’s public profile
+         * @description Public profile with approved logo and cover. `verified` shows the verification badge. The club’s own staff also get `viewer` (their role and permissions) and see images still in moderation. Suspended clubs are hidden from everyone but their staff.
+         *
+         *     **Authentication:** optional (cookie session or bearer token)
+         *     **Access:** Anyone.
+         */
+        get: operations["discovery.getClub"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update the club profile
+         * @description Partial update; `null` clears a nullable field. `logoMediaId` and `coverMediaId` must be this club’s uploads with purpose `club_logo` / `club_cover`; they show publicly once moderation approves them.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `club.profile` (owners implicitly).
+         */
+        patch: operations["clubs.updateProfile"];
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Club dashboard
+         * @description An operational snapshot for staff: verification status, team and location counts, and (owner only) the subscription. Booking, activity and message sections join as those features land.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Any club staff; the subscription is included for the owner only.
+         */
+        get: operations["clubs.getDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the club’s locations
+         * @description Active (non-archived) venues, used by activities and distance search. Bounded per club, so not paginated.
+         *
+         *     **Authentication:** optional (cookie session or bearer token)
+         *     **Access:** Anyone.
+         */
+        get: operations["clubs.listLocations"];
+        put?: never;
+        /**
+         * Add a location
+         * @description Adds a venue with its address and coordinates (coordinates are required for distance search).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `club.profile`.
+         */
+        post: operations["clubs.createLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/locations/{locationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Archive a location
+         * @description Hides the location from new use; existing sessions keep their address.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `club.profile`; the location must belong to this club.
+         */
+        delete: operations["clubs.archiveLocation"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a location
+         * @description Partial update of one of the club’s active locations.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `club.profile`; the location must belong to this club (otherwise 404).
+         */
+        patch: operations["clubs.updateLocation"];
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get club settings
+         * @description Club-wide settings, such as how community membership requests are handled.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `club.profile`.
+         */
+        get: operations["clubs.getSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update club settings
+         * @description Partial update of club-wide settings.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `club.profile`.
+         */
+        patch: operations["clubs.updateSettings"];
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/managers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the club’s team
+         * @description The owner and managers with their permissions (the owner holds all of them).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Any club staff.
+         */
+        get: operations["clubs.listManagers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/managers/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a manager, or leave the team
+         * @description The owner removes a manager; a manager may remove themselves. Access ends immediately (BR-CLB-4). The owner cannot be removed (Q-19).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The club owner, or the manager themselves.
+         */
+        delete: operations["clubs.removeManager"];
+        options?: never;
+        head?: never;
+        /**
+         * Set a manager’s permissions
+         * @description Replaces the manager’s permission set (Q-18). Takes effect on their next request.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The club owner only.
+         */
+        patch: operations["clubs.updateManagerPermissions"];
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/manager-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List manager invitations
+         * @description The 100 most recent invitations with their status (`expired` once past their expiry).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The club owner only.
+         */
+        get: operations["clubs.listManagerInvitations"];
+        put?: never;
+        /**
+         * Invite a manager by email
+         * @description Emails a single-use link valid for 7 days (BR-CLB-3). Only a club account using that email can accept. One pending invitation per address; rate-limited per account per hour.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The club owner only.
+         */
+        post: operations["clubs.inviteManager"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/manager-invitations/{invitationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a pending invitation
+         * @description The emailed link stops working.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The club owner only.
+         */
+        delete: operations["clubs.revokeManagerInvitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -747,7 +1318,7 @@ export interface components {
          * @description Stable error code
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR" | "CLUB_SLUG_TAKEN" | "INVALID_CLUB_MEDIA" | "ALREADY_STAFF" | "INVITATION_EXISTS" | "INVITATION_INVALID" | "INVITATION_EMAIL_MISMATCH" | "OWNER_CANNOT_LEAVE" | "CANNOT_CHANGE_OWNER" | "VERIFICATION_ALREADY_OPEN" | "VERIFICATION_NOT_ALLOWED" | "REQUEST_NOT_OPEN" | "INVALID_DOCUMENT" | "OWNS_CLUBS";
         ProblemFieldError: {
             /** @description Location of the invalid value, e.g. `body.email` or `query.limit` */
             path: string;
@@ -1163,14 +1734,20 @@ export interface components {
             purpose: components["schemas"]["UploadPurpose"];
             contentType: components["schemas"]["MediaContentType"];
             sizeBytes: number;
+            /**
+             * Format: uuid
+             * @description Required for club purposes (`club_logo`, `club_cover`, `verification_document`); not allowed otherwise
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            clubId?: string;
         };
         /**
          * @description Purposes currently open for upload
          * @enum {string}
          */
-        UploadPurpose: "avatar";
+        UploadPurpose: "avatar" | "club_logo" | "club_cover" | "verification_document";
         /** @enum {string} */
-        MediaContentType: "image/jpeg" | "image/png" | "image/webp" | "video/mp4" | "video/quicktime";
+        MediaContentType: "image/jpeg" | "image/png" | "image/webp" | "video/mp4" | "video/quicktime" | "application/pdf";
         /**
          * @example {
          *       "media": {
@@ -1432,6 +2009,869 @@ export interface components {
          */
         EscalateCaseRequest: {
             note: string;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *           "slug": "budapest-climbing",
+         *           "name": "Budapest Climbing Collective",
+         *           "description": "Indoor and outdoor climbing for all levels.",
+         *           "contactEmail": "hello@example.com",
+         *           "contactPhone": null,
+         *           "website": "https://climb.example.com",
+         *           "logo": null,
+         *           "cover": null,
+         *           "verified": true,
+         *           "createdAt": "2027-01-05T09:00:00Z",
+         *           "viewer": {
+         *             "role": "owner",
+         *             "permissions": [
+         *               "club.profile",
+         *               "activities.manage",
+         *               "bookings.manage",
+         *               "community.moderate",
+         *               "messaging",
+         *               "campaigns.manage",
+         *               "analytics.view",
+         *               "exports.download"
+         *             ]
+         *           }
+         *         }
+         *       ]
+         *     }
+         */
+        ClubList: {
+            data: components["schemas"]["ClubView"][];
+        };
+        /**
+         * @example {
+         *       "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *       "slug": "budapest-climbing",
+         *       "name": "Budapest Climbing Collective",
+         *       "description": "Indoor and outdoor climbing for all levels.",
+         *       "contactEmail": "hello@example.com",
+         *       "contactPhone": null,
+         *       "website": "https://climb.example.com",
+         *       "logo": null,
+         *       "cover": null,
+         *       "verified": true,
+         *       "createdAt": "2027-01-05T09:00:00Z",
+         *       "viewer": null
+         *     }
+         */
+        ClubView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            slug: string;
+            name: string;
+            description: string | null;
+            contactEmail: string | null;
+            contactPhone: string | null;
+            website: string | null;
+            logo: components["schemas"]["ClubImage"] | null;
+            cover: components["schemas"]["ClubImage"] | null;
+            verified: boolean;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+            viewer: components["schemas"]["ClubViewer"] | null;
+        };
+        ClubImage: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            mediaId: string;
+            /** @enum {string} */
+            status: "pending_moderation" | "approved" | "rejected";
+            url: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            urlExpiresAt: string | null;
+        };
+        /** @description The caller's own role, present only for the club's staff */
+        ClubViewer: {
+            role: components["schemas"]["StaffRole"];
+            permissions: components["schemas"]["ClubPermission"][];
+        };
+        /** @enum {string} */
+        StaffRole: "owner" | "manager";
+        /** @enum {string} */
+        ClubPermission: "club.profile" | "activities.manage" | "bookings.manage" | "community.moderate" | "messaging" | "campaigns.manage" | "analytics.view" | "exports.download";
+        /**
+         * @example {
+         *       "token": "inv_6f0c9b8a7e6d5c4b3a2f1e0d9c8b7a6f"
+         *     }
+         */
+        AcceptInvitationRequest: {
+            /** @description The `token` from the invitation email */
+            token: string;
+        };
+        /**
+         * @example {
+         *       "documents": [
+         *         {
+         *           "mediaId": "9a7c1e52-4b3d-4f6a-8e2d-1c0b9a8f7e61",
+         *           "type": "business_registration"
+         *         }
+         *       ],
+         *       "notes": "Registered association since 2019."
+         *     }
+         */
+        SubmitVerificationRequest: {
+            documents: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                mediaId: string;
+                type: components["schemas"]["VerificationDocumentType"];
+            }[];
+            notes?: string;
+        };
+        /** @enum {string} */
+        VerificationDocumentType: "business_registration" | "identity" | "proof_of_address" | "other";
+        /**
+         * @example {
+         *       "status": "pending",
+         *       "current": {
+         *         "id": "4c6e8a0b-2d3f-4e5a-9b6c-7d8e9f0a1b2c",
+         *         "status": "submitted",
+         *         "notes": "Registered association since 2019.",
+         *         "responseNote": null,
+         *         "infoRequestNote": null,
+         *         "decisionNote": null,
+         *         "submittedAt": "2027-01-06T10:00:00Z",
+         *         "reviewedAt": null,
+         *         "documents": [
+         *           {
+         *             "mediaId": "9a7c1e52-4b3d-4f6a-8e2d-1c0b9a8f7e61",
+         *             "type": "business_registration",
+         *             "contentType": "application/pdf",
+         *             "sizeBytes": 182044,
+         *             "url": null
+         *           }
+         *         ]
+         *       },
+         *       "history": []
+         *     }
+         */
+        VerificationStatusView: {
+            status: components["schemas"]["ClubVerificationStatus"];
+            /** @description The open request, if any */
+            current: components["schemas"]["VerificationRequestView"] | null;
+            /** @description Up to 5 earlier requests, newest first */
+            history: components["schemas"]["VerificationRequestView"][];
+        };
+        /** @enum {string} */
+        ClubVerificationStatus: "unverified" | "pending" | "needs_info" | "verified" | "rejected";
+        /**
+         * @example {
+         *       "id": "4c6e8a0b-2d3f-4e5a-9b6c-7d8e9f0a1b2c",
+         *       "status": "submitted",
+         *       "notes": "Registered association since 2019.",
+         *       "responseNote": null,
+         *       "infoRequestNote": null,
+         *       "decisionNote": null,
+         *       "submittedAt": "2027-01-06T10:00:00Z",
+         *       "reviewedAt": null,
+         *       "documents": [
+         *         {
+         *           "mediaId": "9a7c1e52-4b3d-4f6a-8e2d-1c0b9a8f7e61",
+         *           "type": "business_registration",
+         *           "contentType": "application/pdf",
+         *           "sizeBytes": 182044,
+         *           "url": null
+         *         }
+         *       ]
+         *     }
+         */
+        VerificationRequestView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            status: components["schemas"]["VerificationRequestStatus"];
+            notes: string | null;
+            responseNote: string | null;
+            infoRequestNote: string | null;
+            decisionNote: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            submittedAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            reviewedAt: string | null;
+            documents: components["schemas"]["VerificationDocumentView"][];
+        };
+        /** @enum {string} */
+        VerificationRequestStatus: "submitted" | "needs_info" | "approved" | "rejected" | "withdrawn";
+        VerificationDocumentView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            mediaId: string;
+            type: components["schemas"]["VerificationDocumentType"];
+            contentType: string;
+            sizeBytes: number;
+            /** @description Short-lived link; admin views only */
+            url: string | null;
+        };
+        /**
+         * @example {
+         *       "status": "active",
+         *       "currentPeriodEnd": "2027-02-05T00:00:00Z",
+         *       "cancelAtPeriodEnd": false,
+         *       "updatedAt": "2027-01-05T09:00:00Z"
+         *     }
+         */
+        SubscriptionView: {
+            status: components["schemas"]["SubscriptionStatus"];
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            currentPeriodEnd: string | null;
+            cancelAtPeriodEnd: boolean;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            updatedAt: string;
+        };
+        /** @enum {string} */
+        SubscriptionStatus: "inactive" | "active" | "past_due" | "canceled";
+        /**
+         * @example {
+         *       "note": "Attached the signed registration extract.",
+         *       "documents": [
+         *         {
+         *           "mediaId": "9a7c1e52-4b3d-4f6a-8e2d-1c0b9a8f7e62",
+         *           "type": "business_registration"
+         *         }
+         *       ]
+         *     }
+         */
+        RespondToInfoRequest: {
+            note: string;
+            documents?: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                mediaId: string;
+                type: components["schemas"]["VerificationDocumentType"];
+            }[];
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "4c6e8a0b-2d3f-4e5a-9b6c-7d8e9f0a1b2c",
+         *           "status": "submitted",
+         *           "notes": "Registered association since 2019.",
+         *           "responseNote": null,
+         *           "infoRequestNote": null,
+         *           "decisionNote": null,
+         *           "submittedAt": "2027-01-06T10:00:00Z",
+         *           "reviewedAt": null,
+         *           "documents": [
+         *             {
+         *               "mediaId": "9a7c1e52-4b3d-4f6a-8e2d-1c0b9a8f7e61",
+         *               "type": "business_registration",
+         *               "contentType": "application/pdf",
+         *               "sizeBytes": 182044,
+         *               "url": null
+         *             }
+         *           ],
+         *           "club": {
+         *             "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *             "slug": "budapest-climbing",
+         *             "name": "Budapest Climbing Collective"
+         *           },
+         *           "submittedBy": "0b8f9a2e-5c1d-4e3f-8a7b-000000000021"
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        AdminVerificationRequestPage: {
+            data: components["schemas"]["AdminVerificationRequestView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "id": "4c6e8a0b-2d3f-4e5a-9b6c-7d8e9f0a1b2c",
+         *       "status": "submitted",
+         *       "notes": "Registered association since 2019.",
+         *       "responseNote": null,
+         *       "infoRequestNote": null,
+         *       "decisionNote": null,
+         *       "submittedAt": "2027-01-06T10:00:00Z",
+         *       "reviewedAt": null,
+         *       "documents": [
+         *         {
+         *           "mediaId": "9a7c1e52-4b3d-4f6a-8e2d-1c0b9a8f7e61",
+         *           "type": "business_registration",
+         *           "contentType": "application/pdf",
+         *           "sizeBytes": 182044,
+         *           "url": null
+         *         }
+         *       ],
+         *       "club": {
+         *         "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *         "slug": "budapest-climbing",
+         *         "name": "Budapest Climbing Collective"
+         *       },
+         *       "submittedBy": "0b8f9a2e-5c1d-4e3f-8a7b-000000000021"
+         *     }
+         */
+        AdminVerificationRequestView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            status: components["schemas"]["VerificationRequestStatus"];
+            notes: string | null;
+            responseNote: string | null;
+            infoRequestNote: string | null;
+            decisionNote: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            submittedAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            reviewedAt: string | null;
+            documents: components["schemas"]["VerificationDocumentView"][];
+            club: components["schemas"]["ClubRef"];
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            submittedBy: string | null;
+        };
+        ClubRef: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            slug: string;
+            name: string;
+        };
+        /**
+         * @example {
+         *       "reason": "The registration extract is older than three months."
+         *     }
+         */
+        DecisionReasonRequest: {
+            reason: string;
+        };
+        /**
+         * @example {
+         *       "note": "Please upload a registration extract issued within the last 3 months."
+         *     }
+         */
+        RequestInfoRequest: {
+            note: string;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "club": {
+         *             "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *             "slug": "budapest-climbing",
+         *             "name": "Budapest Climbing Collective"
+         *           },
+         *           "status": "active",
+         *           "currentPeriodEnd": "2027-02-05T00:00:00Z",
+         *           "cancelAtPeriodEnd": false,
+         *           "updatedAt": "2027-01-05T09:00:00Z"
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        AdminSubscriptionPage: {
+            data: components["schemas"]["AdminSubscriptionView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "club": {
+         *         "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *         "slug": "budapest-climbing",
+         *         "name": "Budapest Climbing Collective"
+         *       },
+         *       "status": "active",
+         *       "currentPeriodEnd": "2027-02-05T00:00:00Z",
+         *       "cancelAtPeriodEnd": false,
+         *       "updatedAt": "2027-01-05T09:00:00Z"
+         *     }
+         */
+        AdminSubscriptionView: {
+            status: components["schemas"]["SubscriptionStatus"];
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            currentPeriodEnd: string | null;
+            cancelAtPeriodEnd: boolean;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            updatedAt: string;
+            club: components["schemas"]["ClubRef"];
+        };
+        /**
+         * @example {
+         *       "status": "active",
+         *       "currentPeriodEnd": "2027-02-05T00:00:00Z",
+         *       "note": "Paid by bank transfer, invoice 2027-014."
+         *     }
+         */
+        SetSubscriptionRequest: {
+            status: components["schemas"]["SubscriptionStatus"];
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            currentPeriodEnd?: string | null;
+            cancelAtPeriodEnd?: boolean;
+            /** @description Why the status changed (audit log) */
+            note: string;
+        };
+        /**
+         * @example {
+         *       "name": "Budapest Climbing Collective",
+         *       "description": "Indoor and outdoor climbing for all levels.",
+         *       "contactEmail": "hello@example.com"
+         *     }
+         */
+        RegisterClubRequest: {
+            name: string;
+            /**
+             * @description Derived from the name when omitted
+             * @example budapest-climbing
+             */
+            slug?: string;
+            description?: string;
+            /**
+             * @description Email address (case-insensitive)
+             * @example alex@example.com
+             */
+            contactEmail?: string;
+            /**
+             * @description Phone number in E.164 format
+             * @example +36301234567
+             */
+            contactPhone?: string;
+            /** Format: uri */
+            website?: string;
+        };
+        /**
+         * @example {
+         *       "description": "Climbing sessions every weekday evening.",
+         *       "website": "https://climb.example.com"
+         *     }
+         */
+        UpdateClubRequest: {
+            name?: string;
+            description?: string | null;
+            /**
+             * @description Email address (case-insensitive)
+             * @example alex@example.com
+             */
+            contactEmail?: string | null;
+            /**
+             * @description Phone number in E.164 format
+             * @example +36301234567
+             */
+            contactPhone?: string | null;
+            /** Format: uri */
+            website?: string | null;
+            /**
+             * Format: uuid
+             * @description Club media with purpose `club_logo`; public once approved
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            logoMediaId?: string | null;
+            /**
+             * Format: uuid
+             * @description Club media with purpose `club_cover`; public once approved
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            coverMediaId?: string | null;
+        };
+        /**
+         * @example {
+         *       "club": {
+         *         "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *         "slug": "budapest-climbing",
+         *         "name": "Budapest Climbing Collective",
+         *         "description": "Indoor and outdoor climbing for all levels.",
+         *         "contactEmail": "hello@example.com",
+         *         "contactPhone": null,
+         *         "website": "https://climb.example.com",
+         *         "logo": null,
+         *         "cover": null,
+         *         "verified": true,
+         *         "createdAt": "2027-01-05T09:00:00Z",
+         *         "viewer": {
+         *           "role": "owner",
+         *           "permissions": [
+         *             "club.profile",
+         *             "activities.manage",
+         *             "bookings.manage",
+         *             "community.moderate",
+         *             "messaging",
+         *             "campaigns.manage",
+         *             "analytics.view",
+         *             "exports.download"
+         *           ]
+         *         }
+         *       },
+         *       "verificationStatus": "verified",
+         *       "subscription": {
+         *         "status": "active",
+         *         "currentPeriodEnd": "2027-02-05T00:00:00Z",
+         *         "cancelAtPeriodEnd": false,
+         *         "updatedAt": "2027-01-05T09:00:00Z"
+         *       },
+         *       "counts": {
+         *         "managers": 2,
+         *         "pendingInvitations": 1,
+         *         "locations": 1
+         *       }
+         *     }
+         */
+        ClubDashboard: {
+            club: components["schemas"]["ClubView"];
+            verificationStatus: components["schemas"]["ClubVerificationStatus"];
+            /** @description Owner only; null for managers */
+            subscription: components["schemas"]["SubscriptionView"] | null;
+            counts: {
+                managers: number;
+                pendingInvitations: number;
+                locations: number;
+            };
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *           "name": "Main gym",
+         *           "addressLine1": "Váci út 1",
+         *           "addressLine2": null,
+         *           "city": "Budapest",
+         *           "region": null,
+         *           "postalCode": "1132",
+         *           "countryCode": "HU",
+         *           "location": {
+         *             "lat": 47.5136,
+         *             "lng": 19.0574
+         *           },
+         *           "createdAt": "2027-01-05T09:00:00Z"
+         *         }
+         *       ]
+         *     }
+         */
+        LocationList: {
+            data: components["schemas"]["LocationView"][];
+        };
+        /**
+         * @example {
+         *       "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *       "name": "Main gym",
+         *       "addressLine1": "Váci út 1",
+         *       "addressLine2": null,
+         *       "city": "Budapest",
+         *       "region": null,
+         *       "postalCode": "1132",
+         *       "countryCode": "HU",
+         *       "location": {
+         *         "lat": 47.5136,
+         *         "lng": 19.0574
+         *       },
+         *       "createdAt": "2027-01-05T09:00:00Z"
+         *     }
+         */
+        LocationView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            name: string;
+            addressLine1: string;
+            addressLine2: string | null;
+            city: string;
+            region: string | null;
+            postalCode: string | null;
+            /** @example HU */
+            countryCode: string;
+            /** @description Used for distance search; required */
+            location: components["schemas"]["GeoPoint"];
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+        };
+        /**
+         * @example {
+         *       "name": "Main gym",
+         *       "addressLine1": "Váci út 1",
+         *       "addressLine2": null,
+         *       "city": "Budapest",
+         *       "region": null,
+         *       "postalCode": "1132",
+         *       "countryCode": "HU",
+         *       "location": {
+         *         "lat": 47.5136,
+         *         "lng": 19.0574
+         *       }
+         *     }
+         */
+        CreateLocationRequest: {
+            name: string;
+            addressLine1: string;
+            addressLine2?: string | null;
+            city: string;
+            region?: string | null;
+            postalCode?: string | null;
+            /** @example HU */
+            countryCode: string;
+            /** @description Used for distance search; required */
+            location: components["schemas"]["GeoPoint"];
+        };
+        /**
+         * @example {
+         *       "name": "Riverside wall"
+         *     }
+         */
+        UpdateLocationRequest: {
+            name?: string;
+            addressLine1?: string;
+            addressLine2?: string | null;
+            city?: string;
+            region?: string | null;
+            postalCode?: string | null;
+            /** @example HU */
+            countryCode?: string;
+            location?: components["schemas"]["GeoPoint"];
+        };
+        /**
+         * @example {
+         *       "membershipMode": "approval"
+         *     }
+         */
+        ClubSettings: {
+            /** @description `open`: joining is immediate; `approval`: staff approve requests */
+            membershipMode: components["schemas"]["MembershipMode"];
+        };
+        /** @enum {string} */
+        MembershipMode: "open" | "approval";
+        /**
+         * @example {
+         *       "membershipMode": "open"
+         *     }
+         */
+        UpdateClubSettingsRequest: {
+            membershipMode?: components["schemas"]["MembershipMode"];
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "userId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000021",
+         *           "displayName": "Dana",
+         *           "role": "owner",
+         *           "permissions": [
+         *             "club.profile",
+         *             "activities.manage",
+         *             "bookings.manage",
+         *             "community.moderate",
+         *             "messaging",
+         *             "campaigns.manage",
+         *             "analytics.view",
+         *             "exports.download"
+         *           ],
+         *           "since": "2027-01-05T09:00:00Z"
+         *         }
+         *       ]
+         *     }
+         */
+        ManagerList: {
+            data: components["schemas"]["ManagerView"][];
+        };
+        /**
+         * @example {
+         *       "userId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000021",
+         *       "displayName": "Dana",
+         *       "role": "owner",
+         *       "permissions": [
+         *         "club.profile",
+         *         "activities.manage",
+         *         "bookings.manage",
+         *         "community.moderate",
+         *         "messaging",
+         *         "campaigns.manage",
+         *         "analytics.view",
+         *         "exports.download"
+         *       ],
+         *       "since": "2027-01-05T09:00:00Z"
+         *     }
+         */
+        ManagerView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            userId: string;
+            displayName: string;
+            role: components["schemas"]["StaffRole"];
+            permissions: components["schemas"]["ClubPermission"][];
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            since: string;
+        };
+        /**
+         * @example {
+         *       "permissions": [
+         *         "activities.manage",
+         *         "bookings.manage"
+         *       ]
+         *     }
+         */
+        UpdateManagerPermissionsRequest: {
+            permissions: components["schemas"]["ClubPermission"][];
+        };
+        /**
+         * @example {
+         *       "email": "coach@example.com",
+         *       "permissions": [
+         *         "bookings.manage"
+         *       ]
+         *     }
+         */
+        InviteManagerRequest: {
+            /**
+             * @description Email address (case-insensitive)
+             * @example alex@example.com
+             */
+            email: string;
+            permissions: components["schemas"]["ClubPermission"][];
+        };
+        /**
+         * @example {
+         *       "id": "2b4d6f8a-1c3e-4a5b-9c7d-8e9f0a1b2c3d",
+         *       "email": "coach@example.com",
+         *       "permissions": [
+         *         "bookings.manage"
+         *       ],
+         *       "status": "pending",
+         *       "expiresAt": "2027-01-12T09:00:00Z",
+         *       "createdAt": "2027-01-05T09:00:00Z"
+         *     }
+         */
+        InvitationView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            email: string;
+            permissions: components["schemas"]["ClubPermission"][];
+            /** @enum {string} */
+            status: "pending" | "accepted" | "revoked" | "expired";
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            expiresAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "2b4d6f8a-1c3e-4a5b-9c7d-8e9f0a1b2c3d",
+         *           "email": "coach@example.com",
+         *           "permissions": [
+         *             "bookings.manage"
+         *           ],
+         *           "status": "pending",
+         *           "expiresAt": "2027-01-12T09:00:00Z",
+         *           "createdAt": "2027-01-05T09:00:00Z"
+         *         }
+         *       ]
+         *     }
+         */
+        InvitationList: {
+            data: components["schemas"]["InvitationView"][];
         };
     };
     responses: never;
@@ -2526,7 +3966,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `DELETION_ALREADY_REQUESTED` */
+            /** @description `DELETION_ALREADY_REQUESTED`, or `OWNS_CLUBS` while the account owns a club (Q-24) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2669,6 +4109,15 @@ export interface operations {
             };
             /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: unknown club */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2905,7 +4354,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            /** @description `FORBIDDEN` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2916,6 +4365,15 @@ export interface operations {
             };
             /** @description `NOT_FOUND` */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `MEDIA_INVALID_STATE`: part of an open verification request */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3422,6 +4880,2356 @@ export interface operations {
             };
             /** @description `CASE_NOT_OPEN`: not open */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.listMine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My clubs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubList"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.acceptManagerInvitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description The club, with the caller’s new role */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `INVITATION_EMAIL_MISMATCH`, or not a club account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `ALREADY_STAFF` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `INVITATION_INVALID`: unknown, used, revoked or expired */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "verification.submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Submitted; the club is now `pending` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationStatusView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not the club owner */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `VERIFICATION_ALREADY_OPEN` or `VERIFICATION_NOT_ALLOWED` (already verified) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `INVALID_DOCUMENT` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "verification.getStatus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verification status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationStatusView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not the club owner */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "subscriptions.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not the club owner */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "verification.respondToInfoRequest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Verification request id */
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RespondToInfoRequest"];
+            };
+        };
+        responses: {
+            /** @description Verification status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationStatusView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: club staff but not the owner */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `REQUEST_NOT_OPEN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `INVALID_DOCUMENT` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.listVerificationRequests": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                /** @description Default: submitted */
+                status?: components["schemas"]["VerificationRequestStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVerificationRequestPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.getVerificationRequest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Verification request id */
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVerificationRequestView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.approveVerification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Verification request id */
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The decided request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVerificationRequestView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `REQUEST_NOT_OPEN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.rejectVerification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Verification request id */
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description The decided request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVerificationRequestView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `REQUEST_NOT_OPEN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.requestVerificationInfo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Verification request id */
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestInfoRequest"];
+            };
+        };
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVerificationRequestView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `REQUEST_NOT_OPEN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "subscriptions.listAll": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                status?: components["schemas"]["SubscriptionStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of subscriptions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSubscriptionPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "subscriptions.setStatus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description The subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterClubRequest"];
+            };
+        };
+        responses: {
+            /** @description The new club */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CLUB_SLUG_TAKEN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "discovery.getClub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The club */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.updateProfile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateClubRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated club */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `INVALID_CLUB_MEDIA` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.getDashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dashboard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubDashboard"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.listLocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Locations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationList"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.createLocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLocationRequest"];
+            };
+        };
+        responses: {
+            /** @description The location */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.archiveLocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+                /** @description Location id */
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club or location */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.updateLocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+                /** @description Location id */
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLocationRequest"];
+            };
+        };
+        responses: {
+            /** @description The location */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club or location */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.getSettings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubSettings"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.updateSettings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateClubSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubSettings"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.listManagers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Team */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerList"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.removeManager": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+                /** @description Manager user id */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club or manager */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `OWNER_CANNOT_LEAVE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.updateManagerPermissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+                /** @description Manager user id */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateManagerPermissionsRequest"];
+            };
+        };
+        responses: {
+            /** @description Team */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerList"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club or manager */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CANNOT_CHANGE_OWNER` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.listManagerInvitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationList"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.inviteManager": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteManagerRequest"];
+            };
+        };
+        responses: {
+            /** @description The invitation (the token is only in the email) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `ALREADY_STAFF` or `INVITATION_EXISTS` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "clubs.revokeManagerInvitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+                /** @description Invitation id */
+                invitationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club or pending invitation */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

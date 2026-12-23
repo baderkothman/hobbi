@@ -6,6 +6,7 @@ const base = {
   AUTH_JWT_SECRET: 'x'.repeat(40),
   CURSOR_SIGNING_SECRET: 'c'.repeat(40),
   PASSWORD_RESET_URL: 'http://localhost:3000/reset-password',
+  CLUB_INVITATION_URL: 'http://localhost:3000/club-invitations/accept',
 };
 
 describe('parseEnv', () => {
@@ -43,6 +44,7 @@ describe('parseEnv', () => {
       MAIL_TRANSPORT: 'smtp',
       MAIL_SMTP_URL: 'smtps://user:pass@smtp.example.com',
       PASSWORD_RESET_URL: 'https://app.example.com/reset-password',
+      CLUB_INVITATION_URL: 'https://app.example.com/club-invitations/accept',
     };
     expect(() => parseEnv({ ...production, CORS_ORIGINS: 'http://app.example.com' })).toThrow(/DATABASE_SSL[\s\S]*CORS_ORIGINS/);
     expect(parseEnv({ ...production, DATABASE_SSL: 'verify-full', CORS_ORIGINS: 'https://app.example.com' }).NODE_ENV).toBe(

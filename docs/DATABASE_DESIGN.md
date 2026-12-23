@@ -403,7 +403,13 @@ None of these tables stores a raw token.
 - `audit_logs`.
 - The foreign key `user_profiles.avatar_media_id → media` (on delete set null).
 
-Anonymization now also deletes the account's media and their objects. `user_profiles.date_of_birth` is nullable only for admins; the service requires it for explorers and club accounts.
+Anonymization now also deletes the account's media and their objects.
+
+**Implemented in M3** (migration `0004`):
+- `clubs`, `club_settings`, `club_staff` (one owner per club; permissions as an enum array), `club_manager_invitations` (hashed token; one pending invitation per club and email), `club_locations`, `club_subscriptions`, `club_verification_requests` (one open request per club) and `club_verification_documents`.
+- The foreign key `media.owner_club_id → clubs`.
+
+Anonymization removes manager seats and pending invitations, and leaves club-owned media alone. `user_profiles.date_of_birth` is nullable only for admins; the service requires it for explorers and club accounts.
 
 ## 3. Constraints and indexes
 

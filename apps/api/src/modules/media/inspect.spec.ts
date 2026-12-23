@@ -11,7 +11,8 @@ describe('sniffContentType', () => {
   });
 
   it('rejects everything else, including disguised HTML and SVG', () => {
-    for (const text of ['<html><script>alert(1)</script>', '<svg xmlns="http://www.w3.org/2000/svg"/>', '%PDF-1.7', 'GIF89a']) {
+    expect(sniffContentType(Buffer.from('%PDF-1.7\n%âãÏÓ'))).toBe('application/pdf');
+    for (const text of ['<html><script>alert(1)</script>', '<svg xmlns="http://www.w3.org/2000/svg"/>', ' %PDF-1.7', 'GIF89a']) {
       expect(sniffContentType(Buffer.from(text))).toBeNull();
     }
     expect(sniffContentType(Buffer.alloc(0))).toBeNull();

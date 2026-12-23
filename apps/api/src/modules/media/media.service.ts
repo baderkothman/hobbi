@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { StorageDisk } from '@nestjs/storage';
 import {
+  DOCUMENT_CONTENT_TYPES,
   IMAGE_CONTENT_TYPES,
+  MAX_DOCUMENT_BYTES,
   MAX_IMAGE_BYTES,
   MAX_IMAGE_DIMENSION,
   MAX_VIDEO_BYTES,
@@ -16,16 +18,29 @@ import {
 import { AppConfig } from '../../common/config/app-config.module.js';
 import { ProblemException } from '../../common/http/problem.exception.js';
 import { isUniqueViolation } from '../../database/errors.js';
+import type { Principal } from '../auth/principal.js';
+import { ClubAccess, hasPermission } from '../clubs/club-access.service.js';
 import { HEAD_BYTES, imageDimensions, mp4DurationMs, sniffContentType } from './inspect.js';
 import { stripMetadata } from './strip-metadata.js';
 import { MediaRepository, type MediaRow } from './media.repository.js';
 
 type Duration = `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
+/** Who is looking: only the id matters for media access. */
+type Viewer = Pick<Principal, 'id'> | null;
 
 /** Which content types each purpose accepts. Purposes are added here as their milestone lands. */
 const PURPOSE_TYPES: Record<string, readonly string[]> = {
   avatar: IMAGE_CONTENT_TYPES,
+  club_logo: IMAGE_CONTENT_TYPES,
+  club_cover: IMAGE_CONTENT_TYPES,
+  verification_document: DOCUMENT_CONTENT_TYPES,
 };
+
+/** What a club purpose needs from the uploader (ClubAccess). */
+const CLUB_PURPOSE_NEED = { club_logo: 'club.profile', club_cover: 'club.profile', verification_document: 'owner' } as const;
+
+/** Private purposes skip public moderation: approved after validation, owner (and admins) only (BR-MED-4). */
+const PRIVATE_PURPOSES = new Set<MediaRow['purpose']>(['verification_document']);
 
 const isImage = (type: string) => (IMAGE_CONTENT_TYPES as readonly string[]).includes(type);
 const isVideo = (type: string) => (VIDEO_CONTENT_TYPES as readonly string[]).includes(type);
@@ -38,7 +53,19 @@ const OWNER_VISIBLE = new Set<MediaRow['status']>(['pending_moderation', 'approv
  * not listed is owner-only until its milestone adds a rule (post media follows the post's
  * visibility in M9; verification documents stay owner-and-admin only, via the admin API, in M3).
  */
-const PUBLIC_ONCE_APPROVED = new Set<MediaRow['purpose']>(['avatar']);
+const PUBLIC_ONCE_APPROVED = new Set<MediaRow['purpose']>(['avatar', 'club_logo', 'club_cover']);
+
+/** Club media that staff with `club.profile` may see before approval. */
+const CLUB_PROFILE_PURPOSES = new Set<MediaRow['purpose']>(['club_logo', 'club_cover']);
+
+/**
+ * Clients only ever upload to a staging key. `complete` copies the object once to the final key,
+ * which no presigned URL can write, and validates and strips it there. A presigned PUT cannot be
+ * revoked, so re-uploading to the old URL after completion only touches the staging copy, which
+ * is deleted (and swept if re-created).
+ */
+export const STAGING_PREFIX = 'uploads/';
+export const stagingKeyFor = (storageKey: string) => storageKey.replace(/^media\//, STAGING_PREFIX);
 
 const DURATION_MS: Record<string, number> = { ms: 1, s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 };
 const durationMs = (value: string) => {
@@ -54,10 +81,16 @@ export class MediaService {
     private readonly repo: MediaRepository,
     private readonly disk: StorageDisk,
     private readonly config: AppConfig,
+    private readonly clubAccess: ClubAccess,
   ) {}
 
   /** BR-MED-1: checks purpose, type and size, then hands out a presigned PUT for one server-chosen key. */
-  async initiateUpload(ownerUserId: string, input: InitiateUploadRequest): Promise<InitiateUploadResponse> {
+  async initiateUpload(user: Principal, input: InitiateUploadRequest): Promise<InitiateUploadResponse> {
+    const ownerUserId = user.id;
+    if (input.clubId) {
+      // Club purposes: the uploader must be staff with the right role (404 / 403 from ClubAccess).
+      await this.clubAccess.require(user, input.clubId, CLUB_PURPOSE_NEED[input.purpose as keyof typeof CLUB_PURPOSE_NEED]);
+    }
     const allowed = PURPOSE_TYPES[input.purpose] ?? [];
     if (!allowed.includes(input.contentType)) {
       throw ProblemException.businessRule(
@@ -66,7 +99,8 @@ export class MediaService {
         `Allowed for ${input.purpose}: ${allowed.join(', ')}.`,
       );
     }
-    const limit = isVideo(input.contentType) ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+    const isDocument = input.purpose === 'verification_document';
+    const limit = isDocument ? MAX_DOCUMENT_BYTES : isVideo(input.contentType) ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
     if (input.sizeBytes > limit) {
       throw ProblemException.businessRule('MEDIA_TOO_LARGE', 'File too large', `The limit is ${limit} bytes.`);
     }
@@ -76,21 +110,22 @@ export class MediaService {
     const row = await this.repo.insert({
       id,
       ownerUserId,
+      ownerClubId: input.clubId ?? null,
       purpose: input.purpose,
-      kind: isVideo(input.contentType) ? 'video' : 'image',
+      kind: input.contentType === 'application/pdf' ? 'document' : isVideo(input.contentType) ? 'video' : 'image',
       contentType: input.contentType,
       sizeBytes: input.sizeBytes,
       // Server-generated, no client file name: nothing user-controlled ends up in the key.
       storageKey: `media/${ownerUserId}/${id}`,
       uploadExpiresAt: new Date(Date.now() + durationMs(ttl)),
     });
-    const upload = await this.disk.signedUpload(row.storageKey, {
+    const upload = await this.disk.signedUpload(stagingKeyFor(row.storageKey), {
       contentType: input.contentType,
       contentLength: input.sizeBytes,
       expiresIn: ttl,
     });
     return {
-      media: await this.view(row, ownerUserId),
+      media: await this.view(row, user),
       upload: { method: 'PUT', url: upload.url, headers: upload.headers, expiresAt: upload.expiresAt.toISOString() },
     };
   }
@@ -98,67 +133,111 @@ export class MediaService {
   /**
    * BR-MED-2: verifies the stored object (exists, exact size, magic bytes match the declared type,
    * dimensions or duration within limits). On any mismatch the object is deleted and the media
-   * fails; otherwise it enters moderation (BR-MED-3). Idempotent once validated.
+   * fails; otherwise it enters moderation (BR-MED-3).
+   *
+   * Exactly one request validates an upload: it claims the row (`awaiting_upload` → `uploaded`)
+   * first. Concurrent calls (a double tap, a retry after a timeout) get the current view, with
+   * status `uploaded` while validation is in progress. Idempotent once validated.
    */
-  async completeUpload(ownerUserId: string, mediaId: string): Promise<MediaView> {
-    const row = await this.ownMedia(ownerUserId, mediaId);
-    if (row.status !== 'awaiting_upload') {
-      if (row.status === 'failed') {
-        throw ProblemException.conflict('MEDIA_INVALID_STATE', 'Upload failed validation', row.failureReason ?? undefined);
-      }
-      return this.view(row, ownerUserId);
+  async completeUpload(user: Principal, mediaId: string): Promise<MediaView> {
+    const row = await this.managedMedia(user, mediaId);
+    if (row.status === 'failed') {
+      throw ProblemException.conflict('MEDIA_INVALID_STATE', 'Upload failed validation', row.failureReason ?? undefined);
     }
-    if (!(await this.disk.exists(row.storageKey))) {
-      throw ProblemException.businessRule('UPLOAD_NOT_FOUND', 'Nothing uploaded yet', 'Upload the file to the presigned URL first.');
+    if (row.status !== 'awaiting_upload' || !(await this.repo.claimForValidation(row.id))) {
+      const current = (await this.repo.findById(row.id))!;
+      if (current.status === 'failed') {
+        throw ProblemException.conflict('MEDIA_INVALID_STATE', 'Upload failed validation', current.failureReason ?? undefined);
+      }
+      return this.view(current, user);
     }
 
-    const measured = await this.inspect(row);
-    if (typeof measured === 'string') {
-      const key = await this.repo.markFailed(row.id, measured);
-      if (key) await this.deleteObjects([key]);
-      throw ProblemException.businessRule('MEDIA_VALIDATION_FAILED', 'File rejected', measured);
+    try {
+      // This request owns the validation: copy from staging to the final key, which no URL can write.
+      const staging = stagingKeyFor(row.storageKey);
+      if (await this.disk.exists(staging)) {
+        await this.disk.copy(staging, row.storageKey);
+      } else if (!(await this.disk.exists(row.storageKey))) {
+        await this.repo.releaseClaim(row.id);
+        throw ProblemException.businessRule('UPLOAD_NOT_FOUND', 'Nothing uploaded yet', 'Upload the file to the presigned URL first.');
+      }
+      await this.deleteObjects([staging]);
+
+      const measured = await this.inspect(row);
+      if (typeof measured === 'string') {
+        const key = await this.repo.markFailed(row.id, measured);
+        if (key) await this.deleteObjects([key, stagingKeyFor(key)]);
+        throw ProblemException.businessRule('MEDIA_VALIDATION_FAILED', 'File rejected', measured);
+      }
+      const validated = await this.repo.markValidated(row.id, measured, !PRIVATE_PURPOSES.has(row.purpose));
+      return this.view(validated ?? (await this.repo.findById(row.id))!, user);
+    } catch (error) {
+      // Expected outcomes are already recorded; anything else gives the claim back for a retry.
+      if (!(error instanceof ProblemException)) await this.repo.releaseClaim(row.id);
+      throw error;
     }
-    const validated = await this.repo.markValidated(row.id, measured);
-    return this.view(validated ?? (await this.repo.findById(row.id))!, ownerUserId);
   }
 
   /**
-   * BR-MED-3/4/5: owners see their media in any live state; others only approved media whose
-   * purpose is public (avatars today). Everything else answers 404.
+   * BR-MED-3/4/5: who may see the media; everything else answers 404.
    */
-  async get(viewerUserId: string | null, mediaId: string): Promise<MediaView> {
+  async get(viewer: Viewer, mediaId: string): Promise<MediaView> {
     const row = await this.repo.findById(mediaId);
-    if (!row || !this.canView(row, viewerUserId)) throw ProblemException.notFound();
-    return this.view(row, viewerUserId);
+    if (!row || !(await this.access(row, viewer)).visible) throw ProblemException.notFound();
+    return this.view(row, viewer);
   }
 
-  private canView(row: MediaRow, viewerUserId: string | null): boolean {
-    if (row.status === 'deleted') return false;
-    if (row.ownerUserId === viewerUserId) return true;
-    return row.status === 'approved' && PUBLIC_ONCE_APPROVED.has(row.purpose);
+  /**
+   * The single access rule for media (deny by default). `manage` means may complete, appeal and
+   * delete it, and see its failure reason and appeal.
+   * - Personal media (avatars): the uploader.
+   * - Club media: the club role the purpose needs, read fresh (`club.profile` for logo and cover,
+   *   the owner for verification documents). Who uploaded it does not matter, so a removed
+   *   manager loses access to what they uploaded.
+   * - Anyone sees approved media of a public purpose (avatars, club logos and covers).
+   * Admins use the admin API, not this.
+   */
+  private async access(row: MediaRow, viewer: Viewer): Promise<{ visible: boolean; download: boolean; manage: boolean }> {
+    const none = { visible: false, download: false, manage: false };
+    if (row.status === 'deleted') return none;
+    let manage = false;
+    if (viewer && row.ownerClubId) {
+      const staff = await this.clubAccess.membership(row.ownerClubId, viewer.id);
+      const need = CLUB_PURPOSE_NEED[row.purpose as keyof typeof CLUB_PURPOSE_NEED];
+      manage = need === 'owner' ? staff?.role === 'owner' : need !== undefined && hasPermission(staff, need);
+    } else if (viewer && !row.ownerClubId) {
+      manage = row.ownerUserId === viewer.id;
+    }
+    if (manage) return { visible: true, download: OWNER_VISIBLE.has(row.status), manage: true };
+    if (row.status === 'approved' && PUBLIC_ONCE_APPROVED.has(row.purpose)) return { visible: true, download: true, manage: false };
+    return none;
   }
 
-  async delete(ownerUserId: string, mediaId: string): Promise<void> {
-    const key = await this.repo.markDeleted(mediaId, ownerUserId);
+  async delete(user: Principal, mediaId: string): Promise<void> {
+    const row = await this.managedMedia(user, mediaId);
+    if (row.purpose === 'verification_document' && (await this.repo.inOpenVerification(row.id))) {
+      throw ProblemException.conflict('MEDIA_INVALID_STATE', 'Document under review', 'It is part of an open verification request.');
+    }
+    const key = await this.repo.markDeleted(row.id);
     if (!key) throw ProblemException.notFound();
-    await this.deleteObjects([key]);
+    await this.deleteObjects([key, stagingKeyFor(key)]);
   }
 
   /** BR-MED-6: one appeal per rejected media, which returns it to the moderation queue. */
-  async createAppeal(ownerUserId: string, mediaId: string, statement: string): Promise<MediaView> {
-    const row = await this.ownMedia(ownerUserId, mediaId);
+  async createAppeal(user: Principal, mediaId: string, statement: string): Promise<MediaView> {
+    const row = await this.managedMedia(user, mediaId);
     if (row.status !== 'rejected') {
       throw ProblemException.conflict('APPEAL_NOT_ALLOWED', 'Only rejected media can be appealed');
     }
     const opened = await this.repo
-      .transaction((tx) => this.repo.openAppeal(mediaId, ownerUserId, statement, tx))
+      .transaction((tx) => this.repo.openAppeal(mediaId, statement, tx))
       .catch((error: unknown) => {
         // The one-appeal-per-media unique index: an appeal was already decided.
         if (isUniqueViolation(error, 'moderation_cases_one_appeal_uq')) return false;
         throw error;
       });
     if (!opened) throw ProblemException.conflict('APPEAL_NOT_ALLOWED', 'This media was already appealed', 'Appeal decisions are final.');
-    return this.view((await this.repo.findById(mediaId))!, ownerUserId);
+    return this.view((await this.repo.findById(mediaId))!, user);
   }
 
   /** For `PATCH /v1/me`: the owner's own image with purpose `avatar`, not failed or deleted. */
@@ -176,6 +255,34 @@ export class MediaService {
         'Use an image you uploaded with purpose "avatar" that passed validation.',
       );
     }
+  }
+
+  /** For `PATCH /v1/clubs/{clubId}`: the club's own validated media of the matching purpose. */
+  async assertUsableClubImage(clubId: string, mediaId: string, purpose: 'club_logo' | 'club_cover'): Promise<void> {
+    const row = await this.repo.findById(mediaId);
+    const usable =
+      row !== null &&
+      row.ownerClubId === clubId &&
+      row.purpose === purpose &&
+      (row.status === 'pending_moderation' || row.status === 'approved');
+    if (!usable) {
+      throw ProblemException.businessRule(
+        'INVALID_CLUB_MEDIA',
+        'Not a usable club image',
+        `Use an image uploaded for this club with purpose "${purpose}" that passed validation.`,
+      );
+    }
+  }
+
+  /** Club logo/cover as shown to `viewer`: approved for everyone, any live state for staff with `club.profile`. */
+  async clubImage(mediaId: string | null, viewer: Viewer): Promise<{ mediaId: string; status: 'pending_moderation' | 'approved' | 'rejected'; url: string | null; urlExpiresAt: string | null } | null> {
+    if (!mediaId) return null;
+    const row = await this.repo.findById(mediaId);
+    if (!row || (row.status !== 'pending_moderation' && row.status !== 'approved' && row.status !== 'rejected')) return null;
+    const access = await this.access(row, viewer);
+    if (!access.visible) return null;
+    const link = access.download ? await this.downloadLink(row) : null;
+    return { mediaId: row.id, status: row.status, url: link?.url ?? null, urlExpiresAt: link?.expiresAt ?? null };
   }
 
   /** The owner's view of their avatar, in any moderation state. */
@@ -205,18 +312,20 @@ export class MediaService {
     }
   }
 
-  private async ownMedia(ownerUserId: string, mediaId: string): Promise<MediaRow> {
+  /** Media the caller may manage; 404 when they cannot even see it, 403 when they can only see it. */
+  private async managedMedia(user: Principal, mediaId: string): Promise<MediaRow> {
     const row = await this.repo.findById(mediaId);
-    if (!row || row.ownerUserId !== ownerUserId || row.status === 'deleted') throw ProblemException.notFound();
+    if (!row) throw ProblemException.notFound();
+    const access = await this.access(row, user);
+    if (!access.visible) throw ProblemException.notFound();
+    if (!access.manage) throw ProblemException.forbidden('You cannot change this media.');
     return row;
   }
 
-  private async view(row: MediaRow, viewerUserId: string | null): Promise<MediaView> {
-    const isOwner = row.ownerUserId === viewerUserId;
-    const downloadable = isOwner
-      ? OWNER_VISIBLE.has(row.status)
-      : row.status === 'approved' && PUBLIC_ONCE_APPROVED.has(row.purpose);
-    const link = downloadable ? await this.downloadLink(row) : null;
+  private async view(row: MediaRow, viewer: Viewer): Promise<MediaView> {
+    const access = await this.access(row, viewer);
+    const isOwner = access.manage;
+    const link = access.download ? await this.downloadLink(row) : null;
     const appeal = isOwner ? (await this.repo.appealStatuses([row.id])).get(row.id) : undefined;
     return {
       id: row.id,
@@ -240,21 +349,29 @@ export class MediaService {
   private async inspect(
     row: MediaRow,
   ): Promise<{ width: number | null; height: number | null; durationMs: number | null; sizeBytes: number } | string> {
+    // Everything below reads the final key only, which no client can write.
     const stat = await this.disk.stat(row.storageKey);
     if (stat.size !== row.sizeBytes) return 'The uploaded size does not match the declared size.';
-    const head = await this.readRange(row.storageKey, 0, Math.min(row.sizeBytes, HEAD_BYTES) - 1);
-    const detected = sniffContentType(head);
-    if (detected !== row.contentType) return 'The file content does not match the declared type.';
 
-    if (isImage(detected)) {
-      const dims = imageDimensions(head, detected);
+    if (row.contentType === 'application/pdf') {
+      // Verification documents: private to the club owner and admins, so PDF metadata is kept.
+      const head = await this.readRange(row.storageKey, 0, Math.min(row.sizeBytes, 1024) - 1);
+      if (sniffContentType(head) !== 'application/pdf') return 'The file content does not match the declared type.';
+      return { width: null, height: null, durationMs: null, sizeBytes: row.sizeBytes };
+    }
+
+    if (isImage(row.contentType)) {
+      // Images are at most 10 MB: read once, then validate, strip and store from this one buffer.
+      const original = await this.disk.getBuffer(row.storageKey);
+      if (original.length !== row.sizeBytes) return 'The uploaded size does not match the declared size.';
+      const detected = sniffContentType(original);
+      if (detected !== row.contentType) return 'The file content does not match the declared type.';
+      const dims = imageDimensions(original.subarray(0, HEAD_BYTES), detected);
       if (!dims) return 'The image header could not be read.';
       if (dims.width > MAX_IMAGE_DIMENSION || dims.height > MAX_IMAGE_DIMENSION) {
         return `Images may be at most ${MAX_IMAGE_DIMENSION}×${MAX_IMAGE_DIMENSION} pixels.`;
       }
       // Q-23: remove location and other metadata (keeping orientation) before anyone can see it.
-      // Images are at most 10 MB, so the whole file is read once.
-      const original = await this.readRange(row.storageKey, 0, row.sizeBytes - 1);
       const stripped = stripMetadata(detected, original);
       if (!stripped.ok) return 'The image structure could not be processed.';
       if (stripped.changed) {
@@ -262,6 +379,8 @@ export class MediaService {
       }
       return { width: dims.width, height: dims.height, durationMs: null, sizeBytes: stripped.bytes.length };
     }
+    const head = await this.readRange(row.storageKey, 0, Math.min(row.sizeBytes, HEAD_BYTES) - 1);
+    if (sniffContentType(head) !== row.contentType) return 'The file content does not match the declared type.';
     const duration = await mp4DurationMs((start, end) => this.readRange(row.storageKey, start, end), row.sizeBytes);
     if (duration === null) return 'The video duration could not be read.';
     if (duration > MAX_VIDEO_DURATION_MS) return `Videos may be at most ${MAX_VIDEO_DURATION_MS / 1000} seconds long.`;
