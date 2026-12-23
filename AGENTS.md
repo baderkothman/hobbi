@@ -10,7 +10,7 @@ pnpm 11 + Turborepo monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`). Ea
 
 ## Commands
 - Run pnpm from the repo root; the root `pnpm-lock.yaml` is the only lockfile.
-- `pnpm dev` / `pnpm build` / `pnpm lint` run `turbo run <task>` across workspaces. Turbo defines no test or typecheck task.
+- `pnpm dev` / `pnpm build` / `pnpm lint` / `pnpm typecheck` / `pnpm test` run `turbo run <task>` across workspaces. `typecheck` (`tsc --noEmit`) covers all three apps; `test` currently runs only in `api`.
 - One workspace: `pnpm --filter <api|web|mobile> <script>`, e.g. `pnpm --filter api test`, `pnpm --filter api test:e2e`.
 - Local Postgres: `docker compose up -d` (postgres:17 on `127.0.0.1:5433`, db `hobbi`, dev-only credentials).
 
