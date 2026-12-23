@@ -49,12 +49,12 @@ export class AccountsController {
     description: [
       'Partial update: omitted fields are unchanged; `null` clears a nullable field.',
       '',
-      '**Rules:** usernames are unique (case-insensitive) and use 3–30 letters, digits, dots or underscores. Phone numbers use E.164; clubs see them only on approved bookings (BR-BKG-9). Email and date of birth cannot be changed here. Avatars arrive with media uploads (M2).',
+      '**Rules:** usernames are unique (case-insensitive) and use 3–30 letters, digits, dots or underscores. Phone numbers use E.164; clubs see them only on approved bookings (BR-BKG-9). Email and date of birth cannot be changed here. `avatarMediaId` must be your own upload with purpose `avatar` that passed validation; it is shown to others once moderation approves it.',
     ].join('\n'),
     auth: 'required',
     access: OWN,
     success: { status: 200, description: 'The updated account', schema: MeResponse },
-    errors: { 409: '`USERNAME_TAKEN`' },
+    errors: { 409: '`USERNAME_TAKEN`', 422: '`INVALID_AVATAR`' },
   })
   updateMe(@CurrentUser() user: Principal, @Body({ schema: UpdateMeRequest }) body: UpdateMeRequest): Promise<MeResponse> {
     return this.accounts.updateMe(user, body);

@@ -331,7 +331,7 @@ export interface paths {
          * Update my profile
          * @description Partial update: omitted fields are unchanged; `null` clears a nullable field.
          *
-         *     **Rules:** usernames are unique (case-insensitive) and use 3–30 letters, digits, dots or underscores. Phone numbers use E.164; clubs see them only on approved bookings (BR-BKG-9). Email and date of birth cannot be changed here. Avatars arrive with media uploads (M2).
+         *     **Rules:** usernames are unique (case-insensitive) and use 3–30 letters, digits, dots or underscores. Phone numbers use E.164; clubs see them only on approved bookings (BR-BKG-9). Email and date of birth cannot be changed here. `avatarMediaId` must be your own upload with purpose `avatar` that passed validation; it is shown to others once moderation approves it.
          *
          *     **Authentication:** required (cookie session or bearer token)
          *     **Access:** Any signed-in account, on its own profile only.
@@ -389,6 +389,224 @@ export interface paths {
          *     **Access:** Any signed-in account, on its own profile only. Available while the account is pending deletion.
          */
         delete: operations["accounts.cancelDeletion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/media/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start an upload
+         * @description Declares what will be uploaded and returns a presigned `PUT` for one server-chosen key in the private bucket, valid for about 10 minutes. Send the bytes there with exactly the returned headers, then call `POST /v1/media/{mediaId}/complete`.
+         *
+         *     **Rules (BR-MED-1, Q-12):** purposes open today: `avatar` (JPEG, PNG or WebP images, up to 10 MB). Further purposes open with their features. Uploads are rate-limited per account per hour.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Any signed-in account; the media is owned by the caller.
+         */
+        post: operations["media.initiateUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/media/{mediaId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish an upload
+         * @description The server verifies the stored object: it exists, has exactly the declared size, its magic bytes match the declared type, and image dimensions (≤ 8192 px) or video duration (≤ 60 s) are within limits. Images then have their metadata removed losslessly: EXIF (including GPS location), XMP, IPTC, comments and appended data go, and only the orientation tag is kept (Q-23). `sizeBytes` reflects the stored file. On success the media enters moderation (`pending_moderation`); only its owner can see it until it is approved. On failure the object is deleted and the media is `failed`.
+         *
+         *     Idempotent once validated: calling it again returns the media.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The uploader only; other accounts get 404.
+         */
+        post: operations["media.completeUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/media/{mediaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get media and a download link
+         * @description Media is never public: `url` is a presigned link valid for about 15 minutes, issued after the access check (BR-MED-5). The owner sees their media in any live state (failed media shows `failureReason`, without a link). Others see only approved media whose purpose is public: avatars today. Other purposes get rules with their features (post media follows the post). Everything else answers 404.
+         *
+         *     **Authentication:** optional (cookie session or bearer token)
+         *     **Access:** The owner always; anyone for approved avatars. Otherwise 404.
+         */
+        get: operations["media.get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete my media
+         * @description Deletes the stored object and removes the media from wherever it is used, such as your avatar.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The owner only; other accounts get 404.
+         */
+        delete: operations["media.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/media/{mediaId}/appeals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Appeal a moderation rejection
+         * @description Returns rejected media to the moderation queue with your statement. Each media can be appealed once; the decision on the appeal is final (BR-MED-6). Rejected media that is not appealed is deleted after the appeal window (30 days).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The owner only; other accounts get 404.
+         */
+        post: operations["media.createAppeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/moderation-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the media moderation queue
+         * @description Oldest first. Defaults to open and escalated cases; filter with `status` and `kind` (`initial` or `appeal`). Cursor-paginated. Each case carries a short-lived link to the media for review.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Writes are audit-logged in the same transaction (BR-ADM-2).
+         */
+        get: operations["admin.listModerationCases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/moderation-cases/{caseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a moderation case
+         * @description The case, its media metadata and a short-lived review link.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Writes are audit-logged in the same transaction (BR-ADM-2).
+         */
+        get: operations["admin.getModerationCase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/moderation-cases/{caseId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve the media
+         * @description The media becomes visible where it is used. Allowed on open or escalated cases.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Writes are audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.approveModerationCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/moderation-cases/{caseId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject the media
+         * @description The media stays private to its owner, who may appeal once (an appeal case). Rejecting an appeal is final; unappealed rejected media is deleted after the appeal window. A reason is required.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Writes are audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.rejectModerationCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/moderation-cases/{caseId}/escalate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Escalate for a second review
+         * @description Moves an open case to the escalated queue with a note (Q-15). Escalated cases can still be approved or rejected.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Writes are audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.escalateModerationCase"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -529,7 +747,7 @@ export interface components {
          * @description Stable error code
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR";
         ProblemFieldError: {
             /** @description Location of the invalid value, e.g. `body.email` or `query.limit` */
             path: string;
@@ -769,6 +987,7 @@ export interface components {
          *           "sortOrder": 10
          *         }
          *       ],
+         *       "avatar": null,
          *       "deletion": null,
          *       "createdAt": "2027-01-02T10:00:00Z"
          *     }
@@ -797,6 +1016,7 @@ export interface components {
             city: string | null;
             location: components["schemas"]["GeoPoint"] | null;
             interests: components["schemas"]["CategoryView"][];
+            avatar: components["schemas"]["AvatarView"] | null;
             deletion: components["schemas"]["DeletionStatus"] | null;
             /**
              * Format: date-time
@@ -814,6 +1034,31 @@ export interface components {
         GeoPoint: {
             lat: number;
             lng: number;
+        };
+        /**
+         * @example {
+         *       "mediaId": "9a7c1e52-4b3d-4f6a-8e2d-1c0b9a8f7e61",
+         *       "status": "approved",
+         *       "url": "https://storage.example.com/…",
+         *       "urlExpiresAt": "2027-01-10T08:15:00Z"
+         *     }
+         */
+        AvatarView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            mediaId: string;
+            /** @enum {string} */
+            status: "pending_moderation" | "approved" | "rejected";
+            url: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            urlExpiresAt: string | null;
         };
         /**
          * @example {
@@ -865,6 +1110,12 @@ export interface components {
             phone?: string | null;
             city?: string | null;
             location?: components["schemas"]["GeoPoint"] | null;
+            /**
+             * Format: uuid
+             * @description An image you uploaded with purpose `avatar`; shown publicly once moderation approves it. `null` removes it.
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            avatarMediaId?: string | null;
         };
         /**
          * @example {
@@ -900,6 +1151,287 @@ export interface components {
          */
         RequestDeletionRequest: {
             password: string;
+        };
+        /**
+         * @example {
+         *       "purpose": "avatar",
+         *       "contentType": "image/png",
+         *       "sizeBytes": 48213
+         *     }
+         */
+        InitiateUploadRequest: {
+            purpose: components["schemas"]["UploadPurpose"];
+            contentType: components["schemas"]["MediaContentType"];
+            sizeBytes: number;
+        };
+        /**
+         * @description Purposes currently open for upload
+         * @enum {string}
+         */
+        UploadPurpose: "avatar";
+        /** @enum {string} */
+        MediaContentType: "image/jpeg" | "image/png" | "image/webp" | "video/mp4" | "video/quicktime";
+        /**
+         * @example {
+         *       "media": {
+         *         "id": "9a7c1e52-4b3d-4f6a-8e2d-1c0b9a8f7e61",
+         *         "purpose": "avatar",
+         *         "kind": "image",
+         *         "contentType": "image/png",
+         *         "sizeBytes": 48213,
+         *         "width": null,
+         *         "height": null,
+         *         "durationMs": null,
+         *         "status": "awaiting_upload",
+         *         "failureReason": null,
+         *         "appealStatus": null,
+         *         "url": null,
+         *         "urlExpiresAt": null,
+         *         "createdAt": "2027-01-10T08:00:00Z"
+         *       },
+         *       "upload": {
+         *         "method": "PUT",
+         *         "url": "https://storage.example.com/hobbi/media/3f6c2a9e/9a7c1e52?X-Amz-Signature=…",
+         *         "headers": {
+         *           "content-type": "image/png",
+         *           "content-length": "48213"
+         *         },
+         *         "expiresAt": "2027-01-10T08:10:00Z"
+         *       }
+         *     }
+         */
+        InitiateUploadResponse: {
+            media: components["schemas"]["MediaView"];
+            upload: components["schemas"]["PresignedUpload"];
+        };
+        /**
+         * @example {
+         *       "id": "9a7c1e52-4b3d-4f6a-8e2d-1c0b9a8f7e61",
+         *       "purpose": "avatar",
+         *       "kind": "image",
+         *       "contentType": "image/png",
+         *       "sizeBytes": 48213,
+         *       "width": 512,
+         *       "height": 512,
+         *       "durationMs": null,
+         *       "status": "pending_moderation",
+         *       "failureReason": null,
+         *       "appealStatus": null,
+         *       "url": "https://storage.example.com/hobbi/media/3f6c2a9e/9a7c1e52?X-Amz-Signature=…",
+         *       "urlExpiresAt": "2027-01-10T08:15:00Z",
+         *       "createdAt": "2027-01-10T08:00:00Z"
+         *     }
+         */
+        MediaView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            purpose: components["schemas"]["MediaPurpose"];
+            kind: components["schemas"]["MediaKind"];
+            contentType: string;
+            sizeBytes: number;
+            width: number | null;
+            height: number | null;
+            durationMs: number | null;
+            status: components["schemas"]["MediaStatus"];
+            /** @description Why validation failed (status `failed`), for the owner */
+            failureReason: string | null;
+            /** @description Status of the appeal, if one was made */
+            appealStatus: components["schemas"]["ModerationCaseStatus"] | null;
+            /** @description Short-lived presigned GET URL; null when the caller may not download it yet */
+            url: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            urlExpiresAt: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+        };
+        /** @enum {string} */
+        MediaPurpose: "avatar" | "post" | "story" | "activity_cover" | "club_logo" | "club_cover" | "verification_document";
+        /** @enum {string} */
+        MediaKind: "image" | "video" | "document";
+        /** @enum {string} */
+        MediaStatus: "awaiting_upload" | "uploaded" | "pending_moderation" | "approved" | "rejected" | "failed" | "deleted";
+        /** @enum {string} */
+        ModerationCaseStatus: "open" | "escalated" | "approved" | "rejected";
+        PresignedUpload: {
+            /** @enum {string} */
+            method: "PUT";
+            url: string;
+            /** @description Send exactly these headers with the PUT */
+            headers: {
+                [key: string]: string;
+            };
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            expiresAt: string;
+        };
+        /**
+         * @example {
+         *       "statement": "This is a photo of me at a climbing gym, not inappropriate content."
+         *     }
+         */
+        CreateAppealRequest: {
+            statement: string;
+        };
+        /** @enum {string} */
+        ModerationCaseKind: "initial" | "appeal";
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "c41e8f2a-7b6d-4c5e-9a1f-3e2d1c0b9a87",
+         *           "kind": "initial",
+         *           "status": "open",
+         *           "appealStatement": null,
+         *           "decisionReason": null,
+         *           "createdAt": "2027-01-10T08:01:00Z",
+         *           "escalatedAt": null,
+         *           "decidedAt": null,
+         *           "decidedBy": null,
+         *           "media": {
+         *             "id": "9a7c1e52-4b3d-4f6a-8e2d-1c0b9a8f7e61",
+         *             "ownerUserId": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90",
+         *             "purpose": "avatar",
+         *             "kind": "image",
+         *             "contentType": "image/png",
+         *             "sizeBytes": 48213,
+         *             "width": 512,
+         *             "height": 512,
+         *             "durationMs": null,
+         *             "status": "pending_moderation",
+         *             "url": "https://storage.example.com/hobbi/media/3f6c2a9e/9a7c1e52?X-Amz-Signature=…"
+         *           }
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        ModerationCasePage: {
+            data: components["schemas"]["ModerationCaseView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "id": "c41e8f2a-7b6d-4c5e-9a1f-3e2d1c0b9a87",
+         *       "kind": "initial",
+         *       "status": "open",
+         *       "appealStatement": null,
+         *       "decisionReason": null,
+         *       "createdAt": "2027-01-10T08:01:00Z",
+         *       "escalatedAt": null,
+         *       "decidedAt": null,
+         *       "decidedBy": null,
+         *       "media": {
+         *         "id": "9a7c1e52-4b3d-4f6a-8e2d-1c0b9a8f7e61",
+         *         "ownerUserId": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90",
+         *         "purpose": "avatar",
+         *         "kind": "image",
+         *         "contentType": "image/png",
+         *         "sizeBytes": 48213,
+         *         "width": 512,
+         *         "height": 512,
+         *         "durationMs": null,
+         *         "status": "pending_moderation",
+         *         "url": "https://storage.example.com/hobbi/media/3f6c2a9e/9a7c1e52?X-Amz-Signature=…"
+         *       }
+         *     }
+         */
+        ModerationCaseView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            kind: components["schemas"]["ModerationCaseKind"];
+            status: components["schemas"]["ModerationCaseStatus"];
+            appealStatement: string | null;
+            decisionReason: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            escalatedAt: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            decidedAt: string | null;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            decidedBy: string | null;
+            media: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                id: string;
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                ownerUserId: string;
+                purpose: components["schemas"]["MediaPurpose"];
+                kind: components["schemas"]["MediaKind"];
+                contentType: string;
+                sizeBytes: number;
+                width: number | null;
+                height: number | null;
+                durationMs: number | null;
+                status: components["schemas"]["MediaStatus"];
+                /** @description Short-lived presigned URL for review */
+                url: string | null;
+            };
+        };
+        PageInfo: {
+            nextCursor: string | null;
+            hasMore: boolean;
+        };
+        /**
+         * @example {
+         *       "reason": "Contains nudity, which avatars may not show."
+         *     }
+         */
+        RejectCaseRequest: {
+            reason: string;
+        };
+        /**
+         * @example {
+         *       "note": "Possible minor in image; needs senior review."
+         *     }
+         */
+        EscalateCaseRequest: {
+            note: string;
         };
     };
     responses: never;
@@ -1838,6 +2370,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description `INVALID_AVATAR` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
             429: {
                 headers: {
@@ -2059,6 +2600,828 @@ export interface operations {
             };
             /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "media.initiateUpload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InitiateUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Media created; upload to the presigned URL */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InitiateUploadResponse"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `MEDIA_TYPE_NOT_ALLOWED` or `MEDIA_TOO_LARGE` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "media.completeUpload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Media id */
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Validated and queued for moderation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `MEDIA_INVALID_STATE`: the upload already failed validation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `UPLOAD_NOT_FOUND` (nothing uploaded yet) or `MEDIA_VALIDATION_FAILED` (with the reason) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "media.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Media id */
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The media */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such media, or not visible to the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "media.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Media id */
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "media.createAppeal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Media id */
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAppealRequest"];
+            };
+        };
+        responses: {
+            /** @description Appeal opened */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `APPEAL_NOT_ALLOWED`: not rejected, or already appealed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.listModerationCases": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                /** @description Default: open and escalated cases */
+                status?: components["schemas"]["ModerationCaseStatus"];
+                kind?: components["schemas"]["ModerationCaseKind"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of cases */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationCasePage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.getModerationCase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Moderation case id */
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The case */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationCaseView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.approveModerationCase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Moderation case id */
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The decided case */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationCaseView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CASE_NOT_OPEN`: already decided */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.rejectModerationCase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Moderation case id */
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectCaseRequest"];
+            };
+        };
+        responses: {
+            /** @description The decided case */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationCaseView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CASE_NOT_OPEN`: already decided */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.escalateModerationCase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Moderation case id */
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EscalateCaseRequest"];
+            };
+        };
+        responses: {
+            /** @description The escalated case */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationCaseView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CASE_NOT_OPEN`: not open */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

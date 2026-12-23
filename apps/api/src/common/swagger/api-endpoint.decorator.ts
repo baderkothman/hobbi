@@ -87,6 +87,8 @@ export function ApiEndpoint(options: ApiEndpointOptions): MethodDecorator & Clas
   if (options.auth === 'required') {
     addError(401);
     addError(403);
+  } else if (options.auth === 'optional') {
+    addError(401, 'Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously');
   }
   addError(429);
   addError(500);

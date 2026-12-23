@@ -32,6 +32,17 @@ export const ERROR_CODES = [
   'DELETION_ALREADY_REQUESTED',
   // Categories
   'UNKNOWN_CATEGORY',
+  // Pagination
+  'INVALID_CURSOR',
+  // Media and moderation
+  'MEDIA_TYPE_NOT_ALLOWED',
+  'MEDIA_TOO_LARGE',
+  'UPLOAD_NOT_FOUND',
+  'MEDIA_VALIDATION_FAILED',
+  'MEDIA_INVALID_STATE',
+  'APPEAL_NOT_ALLOWED',
+  'CASE_NOT_OPEN',
+  'INVALID_AVATAR',
 ] as const;
 
 export const ErrorCode = z.enum(ERROR_CODES).meta({ id: 'ErrorCode', description: 'Stable error code' });

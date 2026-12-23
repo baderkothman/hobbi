@@ -11,7 +11,11 @@ import { ThrottlingModule } from './common/throttling/throttling.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { AppMailModule } from './infrastructure/mail/mail.module.js';
 import { AppStorageModule } from './infrastructure/storage/storage.module.js';
+import { AuditModule } from './common/audit/audit-log.service.js';
+import { PaginationModule } from './common/pagination/pagination.module.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
+import { MediaModule } from './modules/media/media.module.js';
+import { ModerationModule } from './modules/moderation/moderation.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { HealthModule } from './modules/health/health.module.js';
@@ -40,8 +44,12 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       useFactory: ({ env }: AppConfig) => ({ cronJobs: env.JOBS_ENABLED, intervals: env.JOBS_ENABLED, timeouts: env.JOBS_ENABLED }),
     }),
     HealthModule,
+    AuditModule,
+    PaginationModule,
     CategoriesModule,
     AccountsModule,
+    MediaModule,
+    ModerationModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },

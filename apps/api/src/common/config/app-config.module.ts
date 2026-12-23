@@ -1,15 +1,9 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { parseEnv, type Env } from './env.js';
+import { AppConfig } from './app-config.js';
+import { parseEnv } from './env.js';
 
-/** Typed, validated configuration. Inject `AppConfig` instead of reading `process.env`. */
-export class AppConfig {
-  constructor(readonly env: Env) {}
-
-  get isProduction(): boolean {
-    return this.env.NODE_ENV === 'production';
-  }
-}
+export { AppConfig };
 
 @Global()
 @Module({

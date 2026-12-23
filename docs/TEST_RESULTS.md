@@ -2,6 +2,74 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-23: M2 (media and moderation)
+
+The same environment, uncommitted on `feat/backend-foundation`; nothing is pushed, by your choice.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks |
+| `pnpm test` (unit) | ✅ 73: validation 45, api-client 4, API 24. New: media inspection (PNG, JPEG, three WebP variants, MP4 duration found after a large `mdat`, mvhd v0 and v1, corrupt boxes, disguised HTML and SVG), and cursor signing (tampering, scope, key). |
+| `pnpm test:int` | ✅ 17 |
+| `pnpm test:e2e` | ✅ 65 (11 new in M2), listed below |
+| Contract | ✅ 28 operations, each matching FEATURE_ENDPOINT_MATRIX exactly. Every env variable is in `.env.example`. |
+| Rebuilt image, fresh database | ✅ Migrations `0000` to `0003` applied (11 tables). The app booted and was ready; the admin queue answered 401 anonymously; exit code 0. The temporary database was dropped. |
+| Development database | ✅ Migration `0003` applied |
+
+**M2 end-to-end cases** (real MinIO, real presigned PUTs):
+
+- **Upload:**
+  - Completing before uploading gets 422 `UPLOAD_NOT_FOUND`.
+  - A real PNG validates with its dimensions, and completing again is idempotent.
+  - The owner's link downloads the identical bytes. Other users and anonymous callers get 404; a bad bearer token on the optional-auth route gets 401. The object itself is not publicly readable (403 from storage).
+- **Validation:**
+  - HTML disguised as PNG gets 422 `MEDIA_VALIDATION_FAILED`, its object is deleted, and a second completion gets 409.
+  - A stored size that differs from the declared size gets 422, and so does a 9000 px image.
+  - Video declared for an avatar gets 422, as does 11 MB; a purpose not yet open gets 400; anonymous callers get 401.
+- **Moderation:**
+  - Non-admins get 403 on the queue and on decisions.
+  - Approval makes the media visible to others, a second approval gets 409 `CASE_NOT_OPEN`, and the audit row carries the actor role and request id.
+  - Reject → appeal → listed in the appeal queue → escalate (a second escalation gets 409) → final rejection → a second appeal gets 409. The audit trail records rejected, escalated, rejected.
+- **Paging:** cursor pagination is oldest-first across two pages. A cursor replayed with a different filter gets 400 `INVALID_CURSOR`.
+- **Avatars:**
+  - The owner can set their own pending avatar, with a link.
+  - Another user's media and an unknown id get 422 `INVALID_AVATAR`.
+  - Deleting the media gets 404 for a non-owner and 204 for the owner, removes the object, and clears the avatar.
+- **Sweeps:** a stale upload becomes `failed`; rejected media past the 30-day window is deleted with its object; anonymization deletes the account's media and objects.
+
+**Real-file check of the inspector** (macOS system wallpaper converted with `sips` into the scratchpad; no personal files):
+
+- **JPEG:** 6016×6016, 9.3 MB, with APP1 (EXIF), APP10, DQT and DRI segments before the start-of-frame marker. Detected as `image/jpeg` at 6016×6016, matching `sips`. An 800×800 resize also matched.
+- **PNG:** 1200×1200, matching `sips`.
+- **MOV:** the 96 MB system video `Golden Gate.mov` was detected as `video/quicktime` with a duration of 60,000 ms, found in **5 ranged reads**. `ffprobe` reports 60.000000 s.
+- **WebP and MP4 (non-QuickTime) have fixture coverage only.** `sips` cannot write WebP, and no system MP4 was found.
+
+**Found and fixed during M2:**
+
+- Cursor positions used JS `Date`, which drops microseconds, so the page boundary repeated. Positions now carry exact database text and compare as `(created_at, id)` tuples.
+- Calling `.meta()` on a paged schema registered a duplicate OpenAPI id. `paged()` now takes the metadata itself.
+- Optional-auth routes advertised security without documenting a 401. The completeness test caught it, and the behaviour was verified (a bad token gets 401).
+- The test fixtures file was moved out of `src/`, so it is not shipped.
+- A unit spec imported `AppConfig` from the config module file, whose import runs `ConfigModule.forRoot()`. Env validation then rejected unhandled, which failed the forced test run even though every test passed. `AppConfig` now lives in its own side-effect-free file, re-exported from the module.
+- **Approved media was visible to anyone, whatever its purpose.** That is correct for avatars, but it would have exposed verification documents (M3) and follower-only post media (M9). Visibility is now deny-by-default by purpose (`MediaService.canView`), with an e2e test: an approved row switched to `verification_document` gets 404 for others.
+
+**Metadata stripping (Q-23), added 2026-12-24:**
+
+- **Unit tests, 6:**
+  - Orientation round-trips in both byte orders.
+  - Each format loses every planted `SECRET` marker: EXIF/GPS IFD, XMP, MPF, IPTC, comments, a trailing secondary image, PNG text and `iTXt`, data after `IEND`, and WebP EXIF/XMP.
+  - ICC profiles are kept, the JPEG scan data is byte-identical through EOI, PNG CRCs are valid with `eXIf` before `IDAT`, and the WebP RIFF size and flags are correct.
+  - Upright or orientation-less images get no EXIF at all; clean files are untouched.
+  - Truncated structures fail closed.
+- **E2E, 1:** a JPEG and a PNG uploaded through MinIO come back as the owner's download without any marker, with orientation 6 kept, and `sizeBytes` equal to the stored length.
+- **Real files:**
+  - A `sips` JPEG with injected EXIF (GPS plus orientation 6), and a real PNG with injected `tEXt` and `eXIf`.
+  - A real WebP from `cwebp -metadata all`, whose EXIF went from 85 bytes to the 26-byte orientation block, per `webpmux`.
+  - Every original contained the marker, and no stripped file does. The stripped files decode (`sips` for JPEG and PNG, `dwebp` for WebP) at unchanged dimensions.
+- A fixture fix along the way: the plain PNG fixture had no `IDAT`/`IEND`, which the fail-closed stripper rejected. It is now a complete PNG.
+
+**Not run:** GitHub Actions (no remote). Real R2.
+
 ## 2026-12-23: M1 (categories and accounts)
 
 The same environment as Phase 2, on branch `feat/backend-foundation`.

@@ -28,6 +28,20 @@ export const GeoPoint = z
   .meta({ id: 'GeoPoint', examples: [{ lat: 47.4979, lng: 19.0402 }] });
 export type GeoPoint = z.infer<typeof GeoPoint>;
 
+/** The owner's view of their avatar: visible to them in any moderation state. */
+export const AvatarView = z
+  .object({
+    mediaId: Uuid,
+    status: z.enum(['pending_moderation', 'approved', 'rejected']),
+    url: z.string().nullable(),
+    urlExpiresAt: Timestamp.nullable(),
+  })
+  .meta({
+    id: 'AvatarView',
+    examples: [{ mediaId: '9a7c1e52-4b3d-4f6a-8e2d-1c0b9a8f7e61', status: 'approved', url: 'https://storage.example.com/…', urlExpiresAt: '2027-01-10T08:15:00Z' }],
+  });
+export type AvatarView = z.infer<typeof AvatarView>;
+
 export const DeletionStatus = z
   .object({
     status: z.literal('pending_deletion'),
@@ -55,6 +69,7 @@ export const MeResponse = z
     city: z.string().nullable(),
     location: GeoPoint.nullable(),
     interests: z.array(CategoryView),
+    avatar: AvatarView.nullable(),
     deletion: DeletionStatus.nullable(),
     createdAt: Timestamp,
   })
@@ -76,6 +91,7 @@ export const MeResponse = z
         interests: [
           { id: '6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b01', slug: 'sports', name: 'Sports', parentId: null, sortOrder: 10 },
         ],
+        avatar: null,
         deletion: null,
         createdAt: '2027-01-02T10:00:00Z',
       },
@@ -95,6 +111,9 @@ export const UpdateMeRequest = z
     phone: Phone.nullable().optional(),
     city: z.string().trim().min(1).max(100).nullable().optional(),
     location: GeoPoint.nullable().optional(),
+    avatarMediaId: Uuid.nullable().optional().meta({
+      description: 'An image you uploaded with purpose `avatar`; shown publicly once moderation approves it. `null` removes it.',
+    }),
   })
   .refine((value) => Object.keys(value).length > 0, { message: 'Provide at least one field to change' })
   .meta({

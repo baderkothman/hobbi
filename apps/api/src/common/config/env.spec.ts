@@ -4,6 +4,7 @@ const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5433/hobbi',
   STORAGE_DRIVER: 'memory',
   AUTH_JWT_SECRET: 'x'.repeat(40),
+  CURSOR_SIGNING_SECRET: 'c'.repeat(40),
   PASSWORD_RESET_URL: 'http://localhost:3000/reset-password',
 };
 
@@ -52,6 +53,7 @@ describe('parseEnv', () => {
   it('rejects weak auth settings in production', () => {
     expect(() => parseEnv({ ...base, NODE_ENV: 'production', AUTH_PASSWORD_LOG_N: '12' })).toThrow(/AUTH_PASSWORD_LOG_N/);
     expect(() => parseEnv({ ...base, AUTH_JWT_SECRET: 'short' })).toThrow(/AUTH_JWT_SECRET/);
+    expect(() => parseEnv({ ...base, CURSOR_SIGNING_SECRET: 'short' })).toThrow(/CURSOR_SIGNING_SECRET/);
   });
 
   it('never includes values in its error message', () => {

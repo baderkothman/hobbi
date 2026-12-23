@@ -5,3 +5,4 @@ export * from './health.js';
 export * from './auth.js';
 export * from './categories.js';
 export * from './accounts.js';
+export * from './media.js';

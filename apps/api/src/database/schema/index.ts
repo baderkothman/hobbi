@@ -5,3 +5,5 @@
 export * from './enums.js';
 export * from './identity.js';
 export * from './catalog.js';
+export * from './media.js';
+export * from './platform.js';

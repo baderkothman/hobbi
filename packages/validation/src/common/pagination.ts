@@ -28,7 +28,11 @@ export const PageInfo = z
   })
   .meta({ id: 'PageInfo' });
 
-/** `{ data: T[], page: PageInfo }`. Pass a stable `id` so the response gets a named OpenAPI component. */
-export function paged<T extends z.ZodType>(item: T, id: string) {
-  return z.object({ data: z.array(item), page: PageInfo }).meta({ id });
+/**
+ * `{ data: T[], page: PageInfo }`. Pass a stable `id` so the response gets a named OpenAPI
+ * component, and any other metadata (examples) here: calling `.meta()` again on the result would
+ * register a second schema under the same id.
+ */
+export function paged<T extends z.ZodType>(item: T, id: string, meta: { examples?: unknown[]; description?: string } = {}) {
+  return z.object({ data: z.array(item), page: PageInfo }).meta({ id, ...meta });
 }

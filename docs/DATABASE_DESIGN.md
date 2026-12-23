@@ -395,7 +395,15 @@ erDiagram
 
 None of these tables stores a raw token.
 
-**Implemented in M1:** `categories` and `user_interests` (migration `0001`), plus the catalogue data (migration `0002`, Q-21). Test truncation never empties `categories`, because it is reference data shipped by migrations. Anonymization is implemented for the tables that exist (§7); each later milestone extends it for its own tables. `user_profiles.date_of_birth` is nullable only for admins; the service requires it for explorers and club accounts.
+**Implemented in M1:** `categories` and `user_interests` (migration `0001`), plus the catalogue data (migration `0002`, Q-21). Test truncation never empties `categories`, because it is reference data shipped by migrations. Anonymization is implemented for the tables that exist (§7); each later milestone extends it for its own tables.
+
+**Implemented in M2** (migration `0003`):
+- `media`, with the storage key unique and server-generated (`media/<owner>/<id>`).
+- `moderation_cases`, where partial unique indexes allow one open or escalated case per media and one appeal per media.
+- `audit_logs`.
+- The foreign key `user_profiles.avatar_media_id → media` (on delete set null).
+
+Anonymization now also deletes the account's media and their objects. `user_profiles.date_of_birth` is nullable only for admins; the service requires it for explorers and club accounts.
 
 ## 3. Constraints and indexes
 

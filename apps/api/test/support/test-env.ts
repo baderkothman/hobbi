@@ -24,6 +24,8 @@ export const TEST_ENV: Record<string, string> = {
   PASSWORD_RESET_URL: 'http://localhost:3000/reset-password',
   MAIL_TRANSPORT: 'memory',
   JOBS_ENABLED: 'false',
+  CURSOR_SIGNING_SECRET: 'test-only-cursor-secret-0123456789-abcdefghijk',
+  MEDIA_UPLOAD_RATE_LIMIT_PER_HOUR: '10000',
   // High enough that suites are not throttled; rate-limit tests override it.
   RATE_LIMIT_PER_MINUTE: '10000',
   AUTH_RATE_LIMIT_PER_MINUTE: '10000',

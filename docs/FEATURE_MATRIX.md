@@ -14,7 +14,7 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Login and logout | E C A | `auth.login`, `auth.logout`, `auth.refreshToken` | F4 ✅ |
 | | Session management and revocation | E C A | `auth.listSessions`, `auth.revokeSession`, `auth.revokeOtherSessions` | F4 ✅ |
 | | Password reset and change | E C A | `auth.requestPasswordReset`, `auth.resetPassword`, `auth.changePassword` | F4 ✅ |
-| | Profile management | E C | `accounts.getMe`, `accounts.updateMe` | M1 ✅ (avatar in M2) |
+| | Profile management | E C | `accounts.getMe`, `accounts.updateMe` | M1 ✅, avatar M2 ✅ |
 | | Interests onboarding | E | `discovery.listCategories`, `accounts.replaceInterests` | M1 ✅ |
 | | Account deletion and cancellation | E C | `accounts.requestDeletion`, `accounts.cancelDeletion`, plus the S anonymization job | M1 ✅ (BR-ACC-9 in M5) |
 | | Role-based authorization | all | Global deny-by-default guard and policies (D-003) | F4 (framework ✅); club-staff policies in M3 |
@@ -76,13 +76,13 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Personal review history | E | `reviews.listMine` | M10 |
 | | Club reviews | anyone | `reviews.listForClub` | M10 |
 | | Club replies | C | `reviews.upsertReply` | M10 |
-| Media | Initiate and complete uploads | E C | `media.initiateUpload`, `media.completeUpload` | M2 |
-| | Images and videos | S | Purpose and type allowlist (BR-MED-1) | M2 |
-| | Process and validate | S | Validation on complete (BR-MED-2, Q-12) | M2 |
-| | Retrieve authorized media | E C A | `media.get` | M2 |
-| | Private storage pending moderation | S | Private bucket and policy-gated signed URLs (D-007) | M2 |
-| | Moderation appeals | E A | `media.createAppeal`, `admin.listModerationCases` | M2 |
-| | (Delete own media) | E C | `media.delete` | M2 |
+| Media | Initiate and complete uploads | E C | `media.initiateUpload`, `media.completeUpload` | M2 ✅ (avatar purpose; others in M3/M9) |
+| | Images and videos | S | Purpose and type allowlist (BR-MED-1) | M2 ✅ images; video inspection built, opens in M9 |
+| | Process and validate | S | Validation on complete (BR-MED-2, Q-12), lossless metadata stripping (Q-23) | M2 ✅ (video metadata in M9) |
+| | Retrieve authorized media | E C A | `media.get` | M2 ✅ |
+| | Private storage pending moderation | S | Private bucket and policy-gated signed URLs (D-007) | M2 ✅ |
+| | Moderation appeals | E A | `media.createAppeal`, `admin.listModerationCases` | M2 ✅ |
+| | (Delete own media) | E C | `media.delete` | M2 ✅ |
 | Safety & Reports | Report users and content | E C | `safety.createReport` | M7 |
 | | Block and unblock | E | `safety.blockPerson`, `safety.unblockPerson`, `safety.listBlocks` | M7 |
 | | Enforce block restrictions | S | Shared `BlockService` used by social, messaging, community and discovery of people (BR-SAF-1) | M7 onward |
@@ -111,7 +111,7 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Suspend and restore users and clubs | A | `admin.suspendUser`, `admin.restoreUser`, `admin.suspendClub`, `admin.restoreClub` | M13 |
 | | Unpublish inappropriate activities | A | `admin.unpublishActivity` | M13 |
 | | Verification review (approve, reject, request info) | A | `admin.listVerificationRequests`, `admin.getVerificationRequest`, `admin.approveVerification`, `admin.rejectVerification`, `admin.requestVerificationInfo` | M3 |
-| | Media moderation queues (approve, reject, escalate) | A | `admin.listModerationCases`, `admin.getModerationCase`, `admin.approveModerationCase`, `admin.rejectModerationCase`, `admin.escalateModerationCase` | M2 |
+| | Media moderation queues (approve, reject, escalate) | A | `admin.listModerationCases`, `admin.getModerationCase`, `admin.approveModerationCase`, `admin.rejectModerationCase`, `admin.escalateModerationCase` | M2 ✅ |
 | | Reports (dismiss, remove content) | A | `admin.listReports`, `admin.getReport`, `admin.dismissReport`, `admin.removeReportedContent` | M13 |
 | | Monitor subscriptions and campaigns | A | `subscriptions.listAll`, `admin.listCampaigns` | M13 |
 | | Audit logs | A | `admin.listAuditLogs`, with `AuditLogService` from F4 | M13 |

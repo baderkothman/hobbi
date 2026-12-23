@@ -184,6 +184,18 @@ Categories are product content the brief does not list. Because `db:seed` never 
 
 The brief and the endpoint inventory have no "change email" operation, and doing it safely needs a confirmation link sent to the new address. **Proposed:** out of scope until email verification is decided (Q-10). `PATCH /v1/me` does not accept `email`.
 
+### Q-23 Location metadata in uploads (raised in M2)
+
+Approved media is served byte-for-byte, so EXIF and GPS metadata in phone photos is visible to anyone who can see the image.
+
+- **Decided (2026-12-24): strip all metadata except the Orientation tag. Implemented in M2.** On upload completion, images are rewritten losslessly (`strip-metadata.ts`), before moderation and before anyone can download them. What gets removed:
+  - **JPEG:** every APPn segment except JFIF, ICC and Adobe, plus comments and anything after the primary image (for example MPF secondary images). Orientation is re-written as a 26-byte EXIF block.
+  - **PNG:** `eXIf`, `tEXt`, `zTXt`, `iTXt`, `tIME`, and any data after `IEND`.
+  - **WebP:** the `EXIF` and `XMP ` chunks, with the VP8X flags and RIFF size fixed.
+  - **Fail-closed:** an image whose structure cannot be walked is rejected rather than stored with its metadata.
+  - **Video:** QuickTime and MP4 metadata, such as location atoms, is handled when video purposes open in M9.
+- **Alternatives:** strip GPS only, keeping camera details; or keep everything, which is today's behaviour.
+
 ---
 
 ## Part B: Architectural decisions
@@ -354,5 +366,14 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **The pending-deletion restriction is a global interceptor, not a guard.** Nest orders global guards by module registration order, and the first version, a guard, ran *before* authentication, so it never saw the user. The e2e test caught this. Interceptors always run after every guard and before validation, so the check sees the resolved user and is deny-by-default for every route added later.
 - **Admin accounts cannot request their own deletion** (`AccountPolicy.requestDeletion`); admin accounts are managed internally (Q-15).
 - **The date of birth cannot be changed** through `PATCH /v1/me`, because the 18+ check runs once, at sign-up. Avatars wait for media (M2).
+
+**M2 implementation notes (2026-12-23):**
+
+- **Upload purposes open with the milestone that owns them.** All purposes exist in the database enum, because enum values are append-only. `POST /v1/media/uploads` accepts only `avatar` today. `activity_cover`, `club_logo`, `club_cover` and `verification_document` open in M3; `post` and `story`, the only purposes that will accept video, open in M9. No purpose is accepted before its ownership checks exist.
+- **Validation:** the server checks magic bytes, the exact stored size (re-checked with `stat`, because an oversized presigned PUT hangs instead of failing), image dimensions up to 8192 px, and video duration up to 60 s (the MP4 `moov/mvhd` box is found with ranged reads). Failed uploads have their object deleted. **EXIF and GPS metadata: stripped, except orientation (Q-23, decided 2026-12-24).** *Correction:* an earlier version of this note said stripping would need `sharp`. It does not. Removing metadata segments is lossless and pure JavaScript, built on the segment walker the inspector already has: the JPEG APP1 Exif and XMP segments, PNG `eXIf` and text chunks, and the WebP `EXIF` chunk. The catch is the Orientation tag: removing everything makes portrait phone photos display sideways. **This is a privacy decision for you (Q-23 below).** Approved avatars are served as the original bytes, so a phone photo's GPS location is currently downloadable by anyone who can see the avatar.
+- **Appeal window:** rejected media is deleted 30 days after the decision unless appealed (`MEDIA_APPEAL_WINDOW_DAYS`). This is a default under Q-09 and Q-12.
+- **Deferred:** `Idempotency-Key` on `media.initiateUpload` moves to M5, with the idempotency store. A duplicate initiation only creates an unused pending row, which the hourly sweep marks failed. Notifying the owner of moderation decisions arrives with notifications in M6.
+- **Audit log:** in place. Every admin moderation write records its row in the same transaction.
+- **Cursors** carry the database's exact timestamp text. A JS `Date` drops microseconds and repeated rows across pages; the e2e test caught this.
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

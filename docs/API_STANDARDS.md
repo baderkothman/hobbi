@@ -118,6 +118,7 @@ GET /v1/me/bookings?limit=20&cursor=eyJ…
 | Native (Expo) | `Authorization: Bearer <access JWT>` | The access token lasts about 15 minutes. The refresh token is rotated on every use through `POST /v1/auth/token/refresh`, and reusing an old one revokes the whole token family. Both tokens are kept in `expo-secure-store`. |
 
 - The login body has `client: "web" | "native"`. A `web` login sets the cookie and returns no tokens. A `native` login returns tokens and sets no cookie.
+- **Optional authentication** (for example `media.get`): a caller may omit credentials, but credentials that are sent and invalid get 401. They are never silently treated as anonymous.
 - Swagger declares both `cookieAuth` (`@ApiCookieAuth('session')`) and `bearerAuth` (`@ApiBearerAuth('bearer')`) on every authenticated operation.
 - **CSRF:**
   - Cookie-authenticated unsafe methods (`POST`, `PUT`, `PATCH`, `DELETE`) are checked with Nest 12's built-in CSRF protection (`enableCsrfProtection`, which validates `Origin` and `Sec-Fetch-Site` against the allowlist), plus SameSite=Lax.
@@ -141,7 +142,7 @@ GET /v1/me/bookings?limit=20&cursor=eyJ…
 - These creating `POST` endpoints accept an `Idempotency-Key` header (a UUID, kept for 24 hours):
   - `bookings.create`
   - `campaigns.send`
-  - `media.initiateUpload`
+  - `media.initiateUpload` (arrives in M5 with the idempotency store; until then a duplicate creates only an unused pending upload, which the hourly sweep fails)
   - `messaging.sendMessage`, which uses `clientMessageId` in the body instead
 - Behaviour of `Idempotency-Key`:
   - Replaying a request with the same key and body returns the original response, with `Idempotent-Replayed: true`.

@@ -232,7 +232,7 @@ When access is denied, the API returns 404 if the caller may not know the resour
 |---|---|---|
 | `media.initiateUpload` | AUTH | purpose allowlist; club purposes need staff perm; Idempotency-Key |
 | `media.completeUpload` | SELF | uploader only (BR-MED-2) |
-| `media.get` | PUBLIC | approved+visible context: anyone; pending/rejected: owner; verification docs: club owner only (admins use admin.getVerificationRequest) |
+| `media.get` | PUBLIC (optional auth; invalid credentials get 401) | approved+visible context: anyone; pending/rejected: owner; verification docs: club owner only (admins use admin.getVerificationRequest) |
 | `media.delete` | SELF | owner; detaches references |
 | `media.createAppeal` | SELF | rejected only; once (BR-MED-6) |
 

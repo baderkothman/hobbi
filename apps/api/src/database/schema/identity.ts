@@ -10,7 +10,9 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
+import { media } from './media.js';
 import { accountType, emailTokenPurpose, userStatus } from './enums.js';
 
 const timestamps = {
@@ -54,8 +56,8 @@ export const userProfiles = pgTable(
     /** PII: disclosed to clubs only on approved bookings (BR-BKG-9). */
     phone: text(),
     bio: text(),
-    /** References `media` once M2 adds it. */
-    avatarMediaId: uuid(),
+    /** Owner-uploaded media with purpose `avatar` (checked by the service). */
+    avatarMediaId: uuid().references((): AnyPgColumn => media.id, { onDelete: 'set null' }),
     city: text(),
     lat: numeric({ precision: 9, scale: 6 }),
     lng: numeric({ precision: 9, scale: 6 }),

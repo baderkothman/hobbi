@@ -9,6 +9,7 @@ import {
   authRefreshTokens,
   authSessions,
   categories,
+  media,
   userInterests,
   userProfiles,
   users,
@@ -22,6 +23,7 @@ export interface AccountRow {
   accountType: 'explorer' | 'club' | 'admin';
   status: 'active' | 'suspended' | 'pending_deletion' | 'deleted';
   deletionRequestedAt: Date | null;
+  avatarMediaId: string | null;
   createdAt: Date;
   displayName: string;
   username: string | null;
@@ -40,6 +42,7 @@ export interface ProfilePatch {
   phone?: string | null;
   city?: string | null;
   location?: { lat: number; lng: number } | null;
+  avatarMediaId?: string | null;
 }
 
 /** Accounts per sweep; the next run picks up the rest. */
@@ -57,6 +60,7 @@ export class AccountsRepository {
         accountType: users.accountType,
         status: users.status,
         deletionRequestedAt: users.deletionRequestedAt,
+        avatarMediaId: userProfiles.avatarMediaId,
         createdAt: users.createdAt,
         displayName: userProfiles.displayName,
         username: userProfiles.username,
@@ -97,6 +101,7 @@ export class AccountsRepository {
     if (patch.bio !== undefined) set.bio = patch.bio;
     if (patch.phone !== undefined) set.phone = patch.phone;
     if (patch.city !== undefined) set.city = patch.city;
+    if (patch.avatarMediaId !== undefined) set.avatarMediaId = patch.avatarMediaId;
     if (patch.location !== undefined) {
       set.lat = patch.location === null ? null : patch.location.lat.toFixed(6);
       set.lng = patch.location === null ? null : patch.location.lng.toFixed(6);
@@ -149,7 +154,7 @@ export class AccountsRepository {
    * explicitly, because foreign-key cascades never fire for a row that is kept. Claims rows with
    * `FOR UPDATE SKIP LOCKED`, so concurrent sweeps (several instances) never process one twice.
    */
-  async anonymizeDue(graceDays: number): Promise<string[]> {
+  async anonymizeDue(graceDays: number): Promise<{ ids: string[]; storageKeys: string[] }> {
     return this.db.transaction(async (tx) => {
       const claimed = await tx.execute<{ id: string }>(sql`
         UPDATE ${users}
@@ -168,7 +173,7 @@ export class AccountsRepository {
         )
         RETURNING ${users.id} AS id`);
       const ids = claimed.rows.map((row) => row.id);
-      if (ids.length === 0) return ids;
+      if (ids.length === 0) return { ids, storageKeys: [] };
 
       await tx
         .update(userProfiles)
@@ -190,7 +195,13 @@ export class AccountsRepository {
       await tx.delete(authRefreshTokens).where(inArray(authRefreshTokens.userId, ids));
       await tx.delete(authRefreshTokenFamilies).where(inArray(authRefreshTokenFamilies.userId, ids));
       await tx.delete(authEmailTokens).where(inArray(authEmailTokens.userId, ids));
-      return ids;
+      // The user's uploads go too; their objects are deleted after this transaction commits.
+      const removed = await tx
+        .update(media)
+        .set({ status: 'deleted', deletedAt: sql`now()`, updatedAt: sql`now()` })
+        .where(and(inArray(media.ownerUserId, ids), sql`${media.status} <> 'deleted'`))
+        .returning({ key: media.storageKey });
+      return { ids, storageKeys: removed.map((row) => row.key) };
     });
   }
 }

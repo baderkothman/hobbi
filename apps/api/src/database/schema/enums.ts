@@ -4,3 +4,24 @@ import { pgEnum } from 'drizzle-orm/pg-core';
 export const accountType = pgEnum('account_type', ['explorer', 'club', 'admin']);
 export const userStatus = pgEnum('user_status', ['active', 'suspended', 'pending_deletion', 'deleted']);
 export const emailTokenPurpose = pgEnum('email_token_purpose', ['password-reset', 'email-verification']);
+export const mediaPurpose = pgEnum('media_purpose', [
+  'avatar',
+  'post',
+  'story',
+  'activity_cover',
+  'club_logo',
+  'club_cover',
+  'verification_document',
+]);
+export const mediaKind = pgEnum('media_kind', ['image', 'video', 'document']);
+export const mediaStatus = pgEnum('media_status', [
+  'awaiting_upload',
+  'uploaded',
+  'pending_moderation',
+  'approved',
+  'rejected',
+  'failed',
+  'deleted',
+]);
+export const caseKind = pgEnum('case_kind', ['initial', 'appeal']);
+export const caseStatus = pgEnum('case_status', ['open', 'escalated', 'approved', 'rejected']);

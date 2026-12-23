@@ -85,6 +85,16 @@ export const EnvSchema = z
     MAIL_SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
     MAIL_FROM: z.string().min(3).default('Hobbi <no-reply@example.com>'),
 
+    /** HMAC key for opaque pagination cursors (API_STANDARDS §6): at least 32 random characters. */
+    CURSOR_SIGNING_SECRET: z.string().min(32, 'Must be at least 32 characters'),
+
+    /** Lifetime of presigned upload URLs and of download URLs handed to clients (BR-MED-1, BR-MED-5). */
+    MEDIA_UPLOAD_URL_TTL: duration.default('10m'),
+    MEDIA_DOWNLOAD_URL_TTL: duration.default('15m'),
+    /** Rejected media is purged this many days after the decision unless appealed (Q-09, Q-12). */
+    MEDIA_APPEAL_WINDOW_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+    MEDIA_UPLOAD_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(30),
+
     /** Scheduled sweeps (account anonymization, …). Off in tests, which call the sweeps directly. */
     JOBS_ENABLED: booleanString.default(true),
     /** Grace period between a deletion request and anonymization (Q-08). */

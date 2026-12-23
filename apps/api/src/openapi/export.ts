@@ -28,6 +28,7 @@ const EXPORT_ENV: Record<string, string> = {
   PASSWORD_RESET_URL: 'http://localhost:3000/reset-password',
   MAIL_TRANSPORT: 'memory',
   JOBS_ENABLED: 'false',
+  CURSOR_SIGNING_SECRET: 'openapi-export-placeholder-cursor-secret-0000',
 };
 
 export const OPENAPI_FILE = fileURLToPath(new URL('../../openapi.json', import.meta.url));

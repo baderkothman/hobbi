@@ -5,11 +5,14 @@ import { AppConfig } from '../config/app-config.module.js';
 
 const CREDENTIAL_ATTEMPT = 'hobbi:throttle:credential-attempt';
 const PASSWORD_RESET_REQUEST = 'hobbi:throttle:password-reset-request';
+const MEDIA_UPLOAD_REQUEST = 'hobbi:throttle:media-upload-request';
 
 /** Sign-in, sign-up and password change: limited per IP and per email (API_STANDARDS §12). */
 export const CredentialAttempt = () => SetMetadata(CREDENTIAL_ATTEMPT, true);
 /** Password reset requests: limited per IP and per email per hour. */
 export const PasswordResetRequest = () => SetMetadata(PASSWORD_RESET_REQUEST, true);
+/** Upload initiations: limited per account per hour (API_STANDARDS §12). */
+export const MediaUploadRequest = () => SetMetadata(MEDIA_UPLOAD_REQUEST, true);
 
 type Req = { ip?: string; user?: { id?: string }; body?: { email?: unknown } };
 
@@ -76,6 +79,16 @@ export class AppThrottlerGuard extends ThrottlerGuard {
               limit: env.PASSWORD_RESET_RATE_LIMIT_PER_HOUR,
               skipIf: marked(PASSWORD_RESET_REQUEST),
               getTracker: (req) => ipKey(req as Req),
+            },
+            {
+              name: 'mediaUploadsPerAccount',
+              ttl: 3_600_000,
+              limit: env.MEDIA_UPLOAD_RATE_LIMIT_PER_HOUR,
+              skipIf: marked(MEDIA_UPLOAD_REQUEST),
+              getTracker: (req) => {
+                const user = (req as Req).user;
+                return user?.id ? `user:${user.id}` : ipKey(req as Req);
+              },
             },
             {
               name: 'passwordResetPerEmail',

@@ -12,6 +12,7 @@ import { AuthService, type CurrentAuth } from '../auth/auth.service.js';
 import type { Principal } from '../auth/principal.js';
 import { UsersRepository } from '../auth/users.repository.js';
 import { CategoriesService } from '../categories/categories.service.js';
+import { MediaService } from '../media/media.service.js';
 import { AccountsRepository, type AccountRow } from './accounts.repository.js';
 
 const DAY_MS = 86_400_000;
@@ -27,6 +28,7 @@ export class AccountsService {
     private readonly hasher: PasswordHasher,
     private readonly auth: AuthService,
     private readonly config: AppConfig,
+    private readonly media: MediaService,
   ) {}
 
   async getMe(principal: Principal): Promise<MeResponse> {
@@ -36,6 +38,7 @@ export class AccountsService {
   }
 
   async updateMe(principal: Principal, patch: UpdateMeRequest): Promise<MeResponse> {
+    if (patch.avatarMediaId) await this.media.assertUsableAvatar(principal.id, patch.avatarMediaId);
     await this.accounts.updateProfile(principal.id, patch);
     return this.getMe(principal);
   }
@@ -84,7 +87,8 @@ export class AccountsService {
   async anonymizeDueAccounts(): Promise<number> {
     let total = 0;
     for (;;) {
-      const ids = await this.accounts.anonymizeDue(this.config.env.ACCOUNT_DELETION_GRACE_DAYS);
+      const { ids, storageKeys } = await this.accounts.anonymizeDue(this.config.env.ACCOUNT_DELETION_GRACE_DAYS);
+      await this.media.deleteObjects(storageKeys);
       total += ids.length;
       for (const id of ids) this.logger.log({ msg: 'account anonymized', userId: id });
       if (ids.length === 0) return total;
@@ -113,6 +117,7 @@ export class AccountsService {
       city: account.city,
       location: account.lat !== null && account.lng !== null ? { lat: Number(account.lat), lng: Number(account.lng) } : null,
       interests: await this.accounts.listInterests(account.id),
+      avatar: await this.media.avatarFor(account.id, account.avatarMediaId),
       deletion:
         account.status === 'pending_deletion' && account.deletionRequestedAt
           ? this.deletionStatus(account.deletionRequestedAt)
