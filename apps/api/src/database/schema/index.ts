@@ -1,0 +1,6 @@
+/**
+ * Drizzle schema, one file per domain (ARCHITECTURE §5). Tables are added by the milestone that
+ * owns them, each with a reviewed migration in `apps/api/drizzle/`.
+ */
+export * from './enums.js';
+export * from './identity.js';

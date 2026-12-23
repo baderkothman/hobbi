@@ -1,0 +1,26 @@
+# Build context for apps/api/Dockerfile (repository root).
+.git
+.github
+.turbo
+**/.turbo
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+docs
+scripts
+
+# Secrets never enter the image.
+**/.env
+**/.env.*
+!**/.env.example
+
+# Client apps: only their manifests are needed so the frozen lockfile matches the workspace.
+apps/web/*
+!apps/web/package.json
+apps/mobile/*
+!apps/mobile/package.json
+
+# Local tooling
+.vscode
+.DS_Store

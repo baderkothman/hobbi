@@ -1,0 +1,99 @@
+# Workspace verification (DEPLOYMENT.md §3). Runs on every pull request and on main.
+# Deploys nothing: hosted environments are provisioned and released separately, with approval.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  # Throwaway CI-only credentials for the service containers below.
+  TEST_DATABASE_URL: postgresql://hobbi_ci:hobbi_ci@127.0.0.1:5432/hobbi_test
+  TEST_STORAGE_ENDPOINT: http://127.0.0.1:9000
+  TEST_STORAGE_BUCKET: hobbi-test
+  TEST_STORAGE_ACCESS_KEY_ID: hobbi_ci
+  TEST_STORAGE_SECRET_ACCESS_KEY: hobbi_ci_storage
+  # Same pinned images as docker-compose.yml (upstream MinIO images are no longer pullable).
+  MINIO_IMAGE: cgr.dev/chainguard/minio:latest@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
+  MC_IMAGE: cgr.dev/chainguard/minio-client:latest@sha256:6bca8665beeac562caf45207060372e49e24b60a94eded2107d78a10345852c3
+
+jobs:
+  verify:
+    name: Lint, typecheck, build, test, contract drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: hobbi_ci
+          POSTGRES_PASSWORD: hobbi_ci
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U hobbi_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.18.0
+          cache: pnpm
+
+      - name: Install (frozen lockfile, workspace supply-chain policy applies)
+        run: pnpm install --frozen-lockfile
+
+      - name: Start object storage (MinIO, test bucket)
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER="$TEST_STORAGE_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$TEST_STORAGE_SECRET_ACCESS_KEY" \
+            "$MINIO_IMAGE" server /data
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:9000/minio/health/ready && break; sleep 1; done
+          docker run --rm --network host \
+            -e MC_HOST_ci="http://$TEST_STORAGE_ACCESS_KEY_ID:$TEST_STORAGE_SECRET_ACCESS_KEY@127.0.0.1:9000" \
+            "$MC_IMAGE" mb --ignore-existing "ci/$TEST_STORAGE_BUCKET"
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Integration tests (PostgreSQL)
+        run: pnpm test:int
+
+      - name: End-to-end tests (PostgreSQL + MinIO)
+        run: pnpm test:e2e
+
+      - name: API contract drift (openapi.json and @hobbi/types)
+        run: pnpm openapi:check
+
+  docker:
+    name: API image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build apps/api/Dockerfile (not pushed)
+        run: docker build -f apps/api/Dockerfile -t hobbi-api:ci .

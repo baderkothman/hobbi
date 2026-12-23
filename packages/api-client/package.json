@@ -1,1 +1,34 @@
-{"name":"@hobbi/api-client","version":"0.0.0","private":true}
+{
+  "name": "@hobbi/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Typed Hobbi REST client for Next.js and Expo (fetch-based, no Node-only APIs).",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hobbi/types": "workspace:*",
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "@hobbi/config": "workspace:*",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

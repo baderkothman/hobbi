@@ -1,0 +1,68 @@
+import { z } from 'zod';
+
+/**
+ * Stable machine-readable error codes (API_STANDARDS §4). Clients branch on these, never on `title` or `detail`.
+ * Add codes here as features land; never rename or reuse one.
+ */
+export const ERROR_CODES = [
+  // Generic
+  'VALIDATION_FAILED',
+  'BAD_REQUEST',
+  'UNAUTHENTICATED',
+  'FORBIDDEN',
+  'CSRF_REJECTED',
+  'NOT_FOUND',
+  'METHOD_NOT_ALLOWED',
+  'CONFLICT',
+  'PAYLOAD_TOO_LARGE',
+  'UNSUPPORTED_MEDIA_TYPE',
+  'BUSINESS_RULE_VIOLATION',
+  'RATE_LIMITED',
+  'INTERNAL_ERROR',
+  'SERVICE_UNAVAILABLE',
+  // Authentication & accounts
+  'INVALID_CREDENTIALS',
+  'EMAIL_TAKEN',
+  'USERNAME_TAKEN',
+  'AGE_REQUIREMENT_NOT_MET',
+  'REFRESH_TOKEN_INVALID',
+  'PASSWORD_RESET_INVALID',
+  'ACCOUNT_SUSPENDED',
+  'ACCOUNT_PENDING_DELETION',
+] as const;
+
+export const ErrorCode = z.enum(ERROR_CODES).meta({ id: 'ErrorCode', description: 'Stable error code' });
+export type ErrorCode = z.infer<typeof ErrorCode>;
+
+export const ProblemFieldError = z
+  .object({
+    path: z.string().meta({ description: 'Location of the invalid value, e.g. `body.email` or `query.limit`' }),
+    message: z.string(),
+  })
+  .meta({ id: 'ProblemFieldError' });
+
+/** RFC 9457 problem details, served as `application/problem+json`. */
+export const ProblemDetails = z
+  .object({
+    type: z.string().meta({ description: 'URI reference identifying the problem type' }),
+    title: z.string(),
+    status: z.int().min(400).max(599),
+    code: ErrorCode,
+    detail: z.string().optional(),
+    requestId: z.string().optional(),
+    errors: z.array(ProblemFieldError).optional(),
+  })
+  .meta({
+    id: 'ProblemDetails',
+    description: 'RFC 9457 problem details',
+    examples: [
+      {
+        type: 'https://api.example.com/problems/not-found',
+        title: 'Not Found',
+        status: 404,
+        code: 'NOT_FOUND',
+        requestId: '5b0f3c1e-2d0a-4a6f-9c1e-7f2b8a9d0e11',
+      },
+    ],
+  });
+export type ProblemDetails = z.infer<typeof ProblemDetails>;

@@ -1,0 +1,94 @@
+import { Injectable, Module, SetMetadata, type ExecutionContext } from '@nestjs/common';
+import { APP_GUARD, Reflector } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule, type ThrottlerLimitDetail } from '@nestjs/throttler';
+import { AppConfig } from '../config/app-config.module.js';
+
+const CREDENTIAL_ATTEMPT = 'hobbi:throttle:credential-attempt';
+const PASSWORD_RESET_REQUEST = 'hobbi:throttle:password-reset-request';
+
+/** Sign-in, sign-up and password change: limited per IP and per email (API_STANDARDS §12). */
+export const CredentialAttempt = () => SetMetadata(CREDENTIAL_ATTEMPT, true);
+/** Password reset requests: limited per IP and per email per hour. */
+export const PasswordResetRequest = () => SetMetadata(PASSWORD_RESET_REQUEST, true);
+
+type Req = { ip?: string; user?: { id?: string }; body?: { email?: unknown } };
+
+const ipKey = (req: Req) => `ip:${req.ip ?? 'unknown'}`;
+const emailKey = (req: Req) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  return email ? `email:${email}` : ipKey(req);
+};
+
+/**
+ * Limits run after authentication (the guard is registered after the auth module's), so a
+ * signed-in caller is limited per account and many users behind one carrier NAT are not
+ * throttled together. The in-memory store suits a single instance; multiple instances need a
+ * shared store (DECISIONS D-009).
+ */
+@Injectable()
+export class AppThrottlerGuard extends ThrottlerGuard {
+  protected override async getTracker(req: Record<string, any>): Promise<string> {
+    const user = (req as Req).user;
+    return user?.id ? `user:${user.id}` : ipKey(req as Req);
+  }
+
+  /** Named throttlers only set `Retry-After-<name>`; clients rely on the standard header (API_STANDARDS §3). */
+  protected override async throwThrottlingException(
+    context: ExecutionContext,
+    detail: ThrottlerLimitDetail,
+  ): Promise<void> {
+    const res = context.switchToHttp().getResponse<{ setHeader?: (name: string, value: string) => void }>();
+    res.setHeader?.('Retry-After', String(Math.max(1, Math.ceil(detail.timeToBlockExpire))));
+    return super.throwThrottlingException(context, detail);
+  }
+}
+
+@Module({
+  imports: [
+    ThrottlerModule.forRootAsync({
+      inject: [AppConfig, Reflector],
+      useFactory: (config: AppConfig, reflector: Reflector) => {
+        const marked = (key: string) => (context: ExecutionContext) =>
+          !reflector.getAllAndOverride<boolean>(key, [context.getHandler(), context.getClass()]);
+        const { env } = config;
+        return {
+          setHeaders: true,
+          errorMessage: 'Too many requests; retry after the time in Retry-After.',
+          throttlers: [
+            { name: 'default', ttl: 60_000, limit: env.RATE_LIMIT_PER_MINUTE },
+            {
+              name: 'credentialsPerIp',
+              ttl: 60_000,
+              limit: env.AUTH_RATE_LIMIT_PER_MINUTE,
+              skipIf: marked(CREDENTIAL_ATTEMPT),
+              getTracker: (req) => ipKey(req as Req),
+            },
+            {
+              name: 'credentialsPerEmail',
+              ttl: 60_000,
+              limit: env.AUTH_RATE_LIMIT_PER_MINUTE,
+              skipIf: marked(CREDENTIAL_ATTEMPT),
+              getTracker: (req) => emailKey(req as Req),
+            },
+            {
+              name: 'passwordResetPerIp',
+              ttl: 3_600_000,
+              limit: env.PASSWORD_RESET_RATE_LIMIT_PER_HOUR,
+              skipIf: marked(PASSWORD_RESET_REQUEST),
+              getTracker: (req) => ipKey(req as Req),
+            },
+            {
+              name: 'passwordResetPerEmail',
+              ttl: 3_600_000,
+              limit: env.PASSWORD_RESET_RATE_LIMIT_PER_HOUR,
+              skipIf: marked(PASSWORD_RESET_REQUEST),
+              getTracker: (req) => emailKey(req as Req),
+            },
+          ],
+        };
+      },
+    }),
+  ],
+  providers: [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
+})
+export class ThrottlingModule {}

@@ -1,22 +1,43 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { AuthorizationModule } from '@nestjs/authorization';
 import { createObserveModule } from '@nestjs/observe';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { AppConfigModule } from './common/config/app-config.module.js';
+import { ProblemDetailsFilter } from './common/http/problem-details.filter.js';
+import { ResponseSchemaInterceptor } from './common/http/response-schema.interceptor.js';
+import { ProblemValidationPipe } from './common/http/validation.js';
+import { ThrottlingModule } from './common/throttling/throttling.module.js';
+import { DatabaseModule } from './database/database.module.js';
+import { AppMailModule } from './infrastructure/mail/mail.module.js';
+import { AppStorageModule } from './infrastructure/storage/storage.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { HealthModule } from './modules/health/health.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
-    // Distributed tracing, auto-correlated logs, request/job metrics, error
-    // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com,
-    // then run `npx @nestjs/observe link` to write your key pair into .env.
+    // NestJS Observe stays unlinked (DECISIONS D-011): it sends nothing until OBSERVE_APP_KEY is set.
     ObserveModule.forRoot({
       appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'api',
     }),
+    AppConfigModule,
+    DatabaseModule,
+    AppStorageModule,
+    AppMailModule,
+    // Guard order matters: authentication (global guard, deny-by-default for anonymous callers),
+    // then authorization (deny-by-default policies, D-003), then rate limiting keyed by the user.
+    AuthModule,
+    AuthorizationModule.forRoot(),
+    ThrottlingModule,
+    HealthModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    { provide: APP_FILTER, useClass: ProblemDetailsFilter },
+    { provide: APP_PIPE, useClass: ProblemValidationPipe },
+    { provide: APP_INTERCEPTOR, useClass: ResponseSchemaInterceptor },
+  ],
 })
 export class AppModule {}

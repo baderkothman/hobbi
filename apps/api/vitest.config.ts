@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     globals: true,
     root: './',
-    include: ['**/*.spec.ts'],
+    // Unit tests only: no database, network or storage.
+    include: ['src/**/*.spec.ts'],
   },
 });

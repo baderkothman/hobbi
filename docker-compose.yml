@@ -13,5 +13,44 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  # Opt-in local S3-compatible storage (D-007): `docker compose --profile storage up -d`.
+  # Development-only credentials. Upstream MinIO no longer publishes pullable community images,
+  # so this uses Chainguard's maintained build (free tier: `latest` only), pinned by digest.
+  # Refresh the digest deliberately: `docker buildx imagetools inspect cgr.dev/chainguard/minio:latest`.
+  # Hosted environments use Cloudflare R2.
+  minio:
+    profiles: ["storage"]
+    image: cgr.dev/chainguard/minio:latest@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: developer
+      MINIO_ROOT_PASSWORD: localdev-storage
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - object_storage_data:/data
+    healthcheck:
+      # The image has bash but no curl, wget or grep: a raw HTTP probe with bash builtins.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /minio/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == *' 200 '* ]]"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Creates the private development and test buckets once MinIO is healthy. Idempotent; buckets
+  # are private by default. The client image has no shell, so the alias comes from MC_HOST_local.
+  minio-init:
+    profiles: ["storage"]
+    image: cgr.dev/chainguard/minio-client:latest@sha256:6bca8665beeac562caf45207060372e49e24b60a94eded2107d78a10345852c3
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MC_HOST_local: http://developer:localdev-storage@minio:9000
+    command: ["mb", "--ignore-existing", "local/hobbi-dev", "local/hobbi-test"]
+    restart: "no"
+
 volumes:
   postgres_data:
+  object_storage_data:

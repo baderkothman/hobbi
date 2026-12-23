@@ -1,0 +1,155 @@
+import { z } from 'zod';
+
+/**
+ * Server-only environment contract. Validated once at startup: the app refuses to boot on an
+ * invalid or missing value instead of falling back to an insecure default (DEPLOYMENT.md §4).
+ * Every variable is listed, with placeholders only, in `apps/api/.env.example`.
+ */
+
+const booleanString = z
+  .enum(['true', 'false', '1', '0'])
+  .transform((value) => value === 'true' || value === '1');
+
+const origin = z.url({ protocol: /^https?$/ }).transform((value) => new URL(value).origin);
+
+const csvOrigins = z
+  .string()
+  .default('')
+  .transform((value) =>
+    value
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean),
+  )
+  .pipe(z.array(origin));
+
+const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
+
+/** `@nestjs/authentication` durations: `15m`, `30d`, … */
+const duration = z.string().regex(/^\d+(ms|s|m|h|d)$/, 'Expected a duration such as 15m or 30d');
+
+export const EnvSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    HOST: z.string().min(1).default('0.0.0.0'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3002),
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'log', 'debug', 'verbose']).default('log'),
+    LOG_FORMAT: z.enum(['json', 'pretty']).optional(),
+    /** Number of trusted reverse-proxy hops (Railway: 1). Determines `req.ip` for rate limiting. */
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+    /** Browser origins allowed to call the API with credentials (CORS + CSRF trusted origins). */
+    CORS_ORIGINS: csvOrigins,
+    SWAGGER_ENABLED: booleanString.default(true),
+    /** On SIGTERM, readiness fails immediately; the process then waits this long before closing (Railway: ~5000). */
+    SHUTDOWN_GRACE_MS: z.coerce.number().int().min(0).max(30_000).default(0),
+
+    DATABASE_URL: postgresUrl,
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+    /** `verify-full` in hosted environments (Neon); `disable` for the local Docker database. */
+    DATABASE_SSL: z.enum(['disable', 'require', 'verify-full']).default('disable'),
+    /**
+     * Client-side query timeout. A server-side `statement_timeout` startup parameter is not used
+     * because Neon's pooled (PgBouncer) endpoint rejects unknown startup parameters.
+     */
+    DATABASE_QUERY_TIMEOUT_MS: z.coerce.number().int().min(100).max(120_000).default(15_000),
+
+    /** `memory` is for unit tests and the OpenAPI export only. */
+    STORAGE_DRIVER: z.enum(['s3', 'memory']).default('s3'),
+    STORAGE_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+    STORAGE_REGION: z.string().min(1).default('auto'),
+    STORAGE_BUCKET: z.string().min(3).max(63).optional(),
+    STORAGE_ACCESS_KEY_ID: z.string().min(1).optional(),
+    STORAGE_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    /** Path-style addressing (`endpoint/bucket/key`); required by MinIO, accepted by R2. */
+    STORAGE_FORCE_PATH_STYLE: booleanString.default(true),
+
+    /** HS256 key for access tokens: at least 32 bytes of randomness (`openssl rand -base64 48`). */
+    AUTH_JWT_SECRET: z.string().min(32, 'Must be at least 32 characters'),
+    AUTH_JWT_ISSUER: z.string().min(1).default('hobbi-api'),
+    AUTH_JWT_AUDIENCE: z.string().min(1).default('hobbi-native'),
+    AUTH_ACCESS_TOKEN_TTL: duration.default('15m'),
+    AUTH_REFRESH_TOKEN_TTL: duration.default('30d'),
+    AUTH_REFRESH_FAMILY_TTL: duration.default('90d'),
+    AUTH_SESSION_TTL: duration.default('7d'),
+    AUTH_SESSION_IDLE_TTL: duration.default('1d'),
+    /** `false` only for plain-HTTP development hosts other than localhost; the cookie becomes `sid`. */
+    AUTH_COOKIE_SECURE: booleanString.default(true),
+    /** scrypt cost (log2 N). 17 is the OWASP minimum and the production floor; tests use 10. */
+    AUTH_PASSWORD_LOG_N: z.coerce.number().int().min(10).max(20).default(17),
+    /** Web page that receives `?token=` and posts the new password (BR-ACC-6). */
+    PASSWORD_RESET_URL: z.url({ protocol: /^https?$/ }),
+    PASSWORD_RESET_TTL: duration.default('30m'),
+
+    /** `log` prints mail (dev), `memory` keeps it (tests), `smtp` sends it (hosted; provider per Q-10). */
+    MAIL_TRANSPORT: z.enum(['log', 'memory', 'smtp']).default('log'),
+    MAIL_SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+    MAIL_FROM: z.string().min(3).default('Hobbi <no-reply@example.com>'),
+
+    /** Requests per minute per signed-in user (or per IP when anonymous). */
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
+    /** Sign-in/sign-up/password-change attempts per minute, per IP and per email. */
+    AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
+    /** Password reset requests per hour, per IP and per email. */
+    PASSWORD_RESET_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(5),
+  })
+  .superRefine((env, ctx) => {
+    if (env.STORAGE_DRIVER === 's3') {
+      for (const key of [
+        'STORAGE_ENDPOINT',
+        'STORAGE_BUCKET',
+        'STORAGE_ACCESS_KEY_ID',
+        'STORAGE_SECRET_ACCESS_KEY',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({ code: 'custom', path: [key], message: 'Required when STORAGE_DRIVER=s3' });
+        }
+      }
+    }
+    if (env.MAIL_TRANSPORT === 'smtp' && !env.MAIL_SMTP_URL) {
+      ctx.addIssue({ code: 'custom', path: ['MAIL_SMTP_URL'], message: 'Required when MAIL_TRANSPORT=smtp' });
+    }
+    if (env.NODE_ENV === 'production') {
+      if (env.AUTH_PASSWORD_LOG_N < 17) {
+        ctx.addIssue({ code: 'custom', path: ['AUTH_PASSWORD_LOG_N'], message: 'Must be at least 17 in production' });
+      }
+      if (!env.AUTH_COOKIE_SECURE) {
+        ctx.addIssue({ code: 'custom', path: ['AUTH_COOKIE_SECURE'], message: 'Must be true in production' });
+      }
+      if (env.MAIL_TRANSPORT !== 'smtp') {
+        ctx.addIssue({ code: 'custom', path: ['MAIL_TRANSPORT'], message: 'Must be smtp in production' });
+      }
+      if (!env.PASSWORD_RESET_URL.startsWith('https://')) {
+        ctx.addIssue({ code: 'custom', path: ['PASSWORD_RESET_URL'], message: 'Must be https in production' });
+      }
+      if (env.DATABASE_SSL === 'disable') {
+        ctx.addIssue({ code: 'custom', path: ['DATABASE_SSL'], message: 'TLS is required in production' });
+      }
+      if (env.STORAGE_DRIVER !== 's3') {
+        ctx.addIssue({ code: 'custom', path: ['STORAGE_DRIVER'], message: 'Must be s3 in production' });
+      }
+      env.CORS_ORIGINS.forEach((value, index) => {
+        if (!value.startsWith('https://')) {
+          ctx.addIssue({ code: 'custom', path: ['CORS_ORIGINS', index], message: 'Must be https in production' });
+        }
+      });
+    }
+  });
+
+export type Env = z.infer<typeof EnvSchema>;
+
+/**
+ * Parses the environment. The error lists variable names and messages only — never values,
+ * which may be secrets.
+ */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const result = EnvSchema.safeParse(source);
+  if (!result.success) {
+    const lines = result.error.issues.map((issue) => `  - ${issue.path.join('.') || '(root)'}: ${issue.message}`);
+    throw new Error(`Invalid environment configuration:\n${lines.join('\n')}`);
+  }
+  return result.data;
+}
+
+export function logFormat(env: Env): 'json' | 'pretty' {
+  return env.LOG_FORMAT ?? (env.NODE_ENV === 'development' ? 'pretty' : 'json');
+}

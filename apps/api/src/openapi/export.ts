@@ -1,0 +1,51 @@
+/**
+ * Writes `apps/api/openapi.json`, the exported API contract that `@hobbi/types` is generated
+ * from (DECISIONS D-001). It builds the application graph without listening and without opening
+ * any database or storage connection:
+ *
+ *   pnpm --filter api build && pnpm --filter api openapi:export
+ *
+ * `pnpm openapi:check` at the repository root regenerates everything and fails on drift.
+ */
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { VersioningType } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { apiVersion } from '../app.setup.js';
+import { buildOpenApiDocument } from '../common/swagger/openapi.js';
+
+// Placeholders that satisfy the env schema. Nothing connects: the pg pool is lazy and the storage
+// disk is in-memory. Real values in the environment are ignored on purpose, so the output is the
+// same on every machine.
+const EXPORT_ENV: Record<string, string> = {
+  NODE_ENV: 'test',
+  LOG_LEVEL: 'fatal',
+  DATABASE_URL: 'postgresql://openapi:openapi@127.0.0.1:1/openapi',
+  STORAGE_DRIVER: 'memory',
+  SWAGGER_ENABLED: 'false',
+  AUTH_JWT_SECRET: 'openapi-export-placeholder-not-a-real-secret-000',
+  PASSWORD_RESET_URL: 'http://localhost:3000/reset-password',
+  MAIL_TRANSPORT: 'memory',
+};
+
+export const OPENAPI_FILE = fileURLToPath(new URL('../../openapi.json', import.meta.url));
+
+async function main(): Promise<void> {
+  Object.assign(process.env, EXPORT_ENV);
+  const { AppModule } = await import('../app.module.js');
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false, bodyParser: false });
+  try {
+    app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+    const document = buildOpenApiDocument(app, apiVersion());
+    writeFileSync(OPENAPI_FILE, `${JSON.stringify(document, null, 2)}\n`);
+    console.log(`Wrote ${Object.keys(document.paths).length} paths to openapi.json`);
+  } finally {
+    await app.close();
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});

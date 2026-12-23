@@ -1,0 +1,1631 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/v1/auth/register": {
+      "post": {
+        "description": "Creates the account and its profile, then signs in: `client: \"web\"` sets the `__Host-sid` session cookie; `client: \"native\"` returns a token pair.\n\n**Rules:** explorers and club accounts must be 18 or older (BR-ACC-2), checked against today in UTC; an under-18 date of birth is refused and not stored. Admin accounts cannot be created here. Emails are case-insensitive and unique. Rate-limited per IP and per email.\n\n**Authentication:** none\n**Access:** Anyone.",
+        "operationId": "auth.register",
+        "parameters": [
+          {
+            "name": "user-agent",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created and signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`CSRF_REJECTED`: a browser sign-up from an untrusted origin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`EMAIL_TAKEN`: an account with this email exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`AGE_REQUIREMENT_NOT_MET`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create an explorer or club account and sign in",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "description": "`client: \"web\"` sets the `__Host-sid` cookie (HttpOnly, Secure, SameSite=Lax) and replaces any previous session of this browser. `client: \"native\"` returns `{ accessToken, refreshToken }`; keep both in secure storage.\n\n**Rules:** unknown emails and wrong passwords get the same answer, in the same time. Suspended accounts are refused (BR-ACC-7). Rate-limited per IP and per email.\n\n**Authentication:** none\n**Access:** Anyone.",
+        "operationId": "auth.login",
+        "parameters": [
+          {
+            "name": "user-agent",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`INVALID_CREDENTIALS`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_SUSPENDED`, or `CSRF_REJECTED` for a browser sign-in from an untrusted origin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign in with email and password",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/auth/token/refresh": {
+      "post": {
+        "description": "Refresh tokens are single use: the response carries the successor. Presenting a token that was already used (a stolen copy, or two concurrent refreshes) revokes the whole sign-in, and both parties must sign in again. Suspended and deleted accounts cannot refresh.\n\n**Authentication:** none\n**Access:** Anyone holding a valid refresh token.",
+        "operationId": "auth.refreshToken",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A new token pair",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPair"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`REFRESH_TOKEN_INVALID`: unknown, expired, reused or revoked",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Exchange a refresh token for a new token pair (native)",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "description": "Web: ends the cookie session and clears the cookie. Native: revokes the current sign-in (its access tokens stop working immediately); also pass `refreshToken` to revoke that token family.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Any signed-in account, acting on its own sessions only.",
+        "operationId": "auth.logout",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Sign out of this browser or device",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/auth/sessions": {
+      "get": {
+        "description": "Web cookie sessions and native sign-ins that are still live, newest first, with `current` marking the caller. Not paginated: the list is bounded per account.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Any signed-in account, acting on its own sessions only.",
+        "operationId": "auth.listSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Active sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "List my active sessions",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/auth/sessions/{sessionId}": {
+      "delete": {
+        "description": "Ends the session immediately. Revoking the current one signs the caller out.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Any signed-in account, acting on its own sessions only. Another account's session id answers 404.",
+        "operationId": "auth.revokeSession",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "description": "An `id` from `GET /v1/auth/sessions`",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such live session for this account",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Revoke one of my sessions",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/auth/sessions/revoke-others": {
+      "post": {
+        "description": "Ends every other web session and native sign-in of the account, keeping the caller’s own.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Any signed-in account, acting on its own sessions only.",
+        "operationId": "auth.revokeOtherSessions",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Other sessions revoked"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Sign out everywhere else",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/auth/password/forgot": {
+      "post": {
+        "description": "Always answers 204, whether or not the address has an account, so accounts cannot be discovered (BR-ACC-6). The link is single use and expires after 30 minutes. Rate-limited per IP and per email per hour.\n\n**Authentication:** none\n**Access:** Anyone.",
+        "operationId": "auth.requestPasswordReset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "If the account exists, a link was sent"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Email a password reset link",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/auth/password/reset": {
+      "post": {
+        "description": "Consumes the token from the emailed link and sets the new password. Every session and native sign-in of the account ends (BR-ACC-5); sign in again afterwards. A link stops working once the password changes by any route.\n\n**Authentication:** none\n**Access:** Anyone holding a valid reset token.",
+        "operationId": "auth.resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password changed"
+          },
+          "400": {
+            "description": "`PASSWORD_RESET_INVALID`, or `VALIDATION_FAILED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set a new password with a reset link token",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/auth/password/change": {
+      "post": {
+        "description": "Requires the current password. Every other session and native sign-in ends (BR-ACC-5); the caller stays signed in, and a web caller’s session gets a new id.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Any signed-in account, acting on its own sessions only.",
+        "operationId": "auth.changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password changed"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`INVALID_CREDENTIALS`: the current password is wrong",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Change my password",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "description": "Reports that the process is running and serving HTTP. Checks no dependencies, so a database outage never restarts the API.\n\n**Authentication:** none\n**Access:** Anyone.",
+        "operationId": "health.live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The process is alive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthLiveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Liveness probe",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "Checks database connectivity (`SELECT 1`) and storage connectivity (a metadata request against the private bucket), each with a 2-second timeout. Returns 503 when either is down, and as soon as the API begins shutting down. Reports per-component status only, never error details.\n\n**Authentication:** none\n**Access:** Anyone.",
+        "operationId": "health.ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All dependencies are reachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthReadyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is down, or the API is shutting down: a `HealthReadyResponse` with `status: \"error\"`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthReadyResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Readiness probe",
+        "tags": [
+          "Health"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Hobbi API",
+    "description": "The Hobbi REST API, the single source of business data for the Hobbi web and mobile apps.\n\n* **Versioning:** every business route lives under `/v1`. `/health/*` and `/docs` are version-neutral.\n* **Authentication:** web clients use the `__Host-sid` session cookie (send requests with\n  `credentials: 'include'` from an allowed origin); native clients send `Authorization: Bearer <access token>`\n  and rotate refresh tokens through `POST /v1/auth/token/refresh`.\n* **Errors:** `application/problem+json` (RFC 9457) with a stable `code`.\n* **Pagination:** cursor-based: `?limit=&cursor=` → `{ data, page: { nextCursor, hasMore } }`.\n* **Times:** ISO 8601 in UTC (`Z`).",
+    "version": "0.0.1",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "Identity and sessions"
+    },
+    {
+      "name": "Accounts",
+      "description": "Profile and preferences"
+    },
+    {
+      "name": "Discovery",
+      "description": "Search and recommendations"
+    },
+    {
+      "name": "Activities",
+      "description": "Activity management"
+    },
+    {
+      "name": "Bookings",
+      "description": "Booking lifecycle"
+    },
+    {
+      "name": "Waitlists",
+      "description": "Waitlist operations"
+    },
+    {
+      "name": "Attendance",
+      "description": "Participant management"
+    },
+    {
+      "name": "Social",
+      "description": "Follows and connections"
+    },
+    {
+      "name": "Community",
+      "description": "Posts, stories and memberships"
+    },
+    {
+      "name": "Messaging",
+      "description": "Conversations and messages"
+    },
+    {
+      "name": "Notifications",
+      "description": "Notifications and devices"
+    },
+    {
+      "name": "Reviews",
+      "description": "Ratings and reviews"
+    },
+    {
+      "name": "Media",
+      "description": "Uploads and media access"
+    },
+    {
+      "name": "Safety & Reports",
+      "description": "Reporting and blocking"
+    },
+    {
+      "name": "Clubs",
+      "description": "Club management"
+    },
+    {
+      "name": "Verification",
+      "description": "Club verification"
+    },
+    {
+      "name": "Subscriptions",
+      "description": "Club subscription status"
+    },
+    {
+      "name": "Campaigns",
+      "description": "Audience campaigns"
+    },
+    {
+      "name": "Analytics",
+      "description": "Statistics and analytics"
+    },
+    {
+      "name": "Exports",
+      "description": "CSV exports"
+    },
+    {
+      "name": "Administration",
+      "description": "Platform administration"
+    },
+    {
+      "name": "Health",
+      "description": "System health"
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      },
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-sid"
+      }
+    },
+    "schemas": {
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "accountType": {
+            "$ref": "#/components/schemas/RegistrableAccountType"
+          },
+          "email": {
+            "description": "Email address (case-insensitive)",
+            "type": "string",
+            "example": "alex@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 128,
+            "description": "New password (10–128 characters)",
+            "example": "correct-horse-battery"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Public display name"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "Used once to check the 18+ requirement (BR-ACC-2); not shown publicly.",
+            "example": "1994-05-17"
+          },
+          "client": {
+            "default": "web",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientKind"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accountType",
+          "email",
+          "password",
+          "displayName",
+          "dateOfBirth"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "accountType": "explorer",
+          "email": "alex@example.com",
+          "password": "correct-horse-battery",
+          "displayName": "Alex",
+          "dateOfBirth": "1994-05-17",
+          "client": "web"
+        }
+      },
+      "RegistrableAccountType": {
+        "type": "string",
+        "enum": [
+          "explorer",
+          "club"
+        ]
+      },
+      "ClientKind": {
+        "type": "string",
+        "enum": [
+          "web",
+          "native"
+        ],
+        "description": "`web`: cookie session. `native`: bearer access token + rotating refresh token."
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          },
+          "tokens": {
+            "description": "Present for `client: \"native\"` only.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TokenPair"
+              }
+            ]
+          }
+        },
+        "required": [
+          "user"
+        ],
+        "additionalProperties": false,
+        "description": "Web sign-ins omit `tokens` and set the session cookie instead.",
+        "example": {
+          "user": {
+            "id": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90",
+            "email": "alex@example.com",
+            "accountType": "explorer",
+            "status": "active",
+            "displayName": "Alex"
+          },
+          "tokens": {
+            "tokenType": "Bearer",
+            "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIzZjZjMmE5ZSJ9.signature",
+            "expiresIn": 900,
+            "refreshToken": "rt_2c9f7f8e5b6a4d1c9e0f3a7b8c6d5e4f1a2b3c4d"
+          }
+        }
+      },
+      "AuthUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "accountType": {
+            "$ref": "#/components/schemas/AccountType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "accountType",
+          "status",
+          "displayName"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90",
+          "email": "alex@example.com",
+          "accountType": "explorer",
+          "status": "active",
+          "displayName": "Alex"
+        }
+      },
+      "AccountType": {
+        "type": "string",
+        "enum": [
+          "explorer",
+          "club",
+          "admin"
+        ]
+      },
+      "AccountStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "suspended",
+          "pending_deletion",
+          "deleted"
+        ]
+      },
+      "TokenPair": {
+        "type": "object",
+        "properties": {
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "JWT; send as `Authorization: Bearer <token>`"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Seconds until the access token expires"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Single use; exchange at `POST /v1/auth/token/refresh`"
+          }
+        },
+        "required": [
+          "tokenType",
+          "accessToken",
+          "expiresIn",
+          "refreshToken"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "tokenType": "Bearer",
+          "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIzZjZjMmE5ZSJ9.signature",
+          "expiresIn": 900,
+          "refreshToken": "rt_2c9f7f8e5b6a4d1c9e0f3a7b8c6d5e4f1a2b3c4d"
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "URI reference identifying the problem type"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProblemFieldError"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "additionalProperties": false,
+        "description": "RFC 9457 problem details",
+        "example": {
+          "type": "https://api.example.com/problems/not-found",
+          "title": "Not Found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "5b0f3c1e-2d0a-4a6f-9c1e-7f2b8a9d0e11"
+        }
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "VALIDATION_FAILED",
+          "BAD_REQUEST",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "CSRF_REJECTED",
+          "NOT_FOUND",
+          "METHOD_NOT_ALLOWED",
+          "CONFLICT",
+          "PAYLOAD_TOO_LARGE",
+          "UNSUPPORTED_MEDIA_TYPE",
+          "BUSINESS_RULE_VIOLATION",
+          "RATE_LIMITED",
+          "INTERNAL_ERROR",
+          "SERVICE_UNAVAILABLE",
+          "INVALID_CREDENTIALS",
+          "EMAIL_TAKEN",
+          "USERNAME_TAKEN",
+          "AGE_REQUIREMENT_NOT_MET",
+          "REFRESH_TOKEN_INVALID",
+          "PASSWORD_RESET_INVALID",
+          "ACCOUNT_SUSPENDED",
+          "ACCOUNT_PENDING_DELETION"
+        ],
+        "description": "Stable error code"
+      },
+      "ProblemFieldError": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Location of the invalid value, e.g. `body.email` or `query.limit`"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "description": "Email address (case-insensitive)",
+            "type": "string",
+            "example": "alex@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "client": {
+            "default": "web",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientKind"
+              }
+            ]
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "email": "alex@example.com",
+          "password": "correct-horse-battery",
+          "client": "native"
+        }
+      },
+      "RefreshTokenRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 512,
+            "description": "Opaque, single-use refresh token"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "refreshToken": "rt_2c9f7f8e5b6a4d1c9e0f3a7b8c6d5e4f1a2b3c4d"
+        }
+      },
+      "LogoutRequest": {
+        "default": {},
+        "description": "Optional body.",
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "description": "Native clients: revokes this token family.",
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 512
+          }
+        },
+        "additionalProperties": false,
+        "example": {
+          "refreshToken": "rt_2c9f7f8e5b6a4d1c9e0f3a7b8c6d5e4f1a2b3c4d"
+        }
+      },
+      "SessionList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionView"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "id": "w_hS3kD9fL2qP0zX7cV5bN1m",
+              "kind": "web",
+              "current": false,
+              "createdAt": "2027-01-09T12:00:00Z",
+              "lastActiveAt": "2027-01-12T09:15:00Z",
+              "expiresAt": "2027-01-16T12:00:00Z",
+              "userAgent": "Mozilla/5.0 (Macintosh)"
+            }
+          ]
+        }
+      },
+      "SessionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Opaque session id for `DELETE /v1/auth/sessions/{sessionId}`"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ClientKind"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          },
+          "lastActiveAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          },
+          "userAgent": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "current",
+          "createdAt",
+          "lastActiveAt",
+          "expiresAt",
+          "userAgent"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "n_q3Zx8yW1vU2tS5rP0oN9mA",
+          "kind": "native",
+          "current": true,
+          "createdAt": "2027-01-10T08:00:00Z",
+          "lastActiveAt": "2027-01-12T19:42:00Z",
+          "expiresAt": "2027-04-10T08:00:00Z",
+          "userAgent": "Hobbi/1.0 (iOS 20.1)"
+        }
+      },
+      "ForgotPasswordRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "description": "Email address (case-insensitive)",
+            "type": "string",
+            "example": "alex@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "email": "alex@example.com"
+        }
+      },
+      "ResetPasswordRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 512,
+            "description": "The `token` query parameter of the emailed link"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 128,
+            "description": "New password (10–128 characters)",
+            "example": "correct-horse-battery"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "token": "pr_7d1f0c9b8a7e6d5c4b3a2f1e0d9c8b7a",
+          "password": "a-brand-new-password"
+        }
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 128,
+            "description": "New password (10–128 characters)",
+            "example": "correct-horse-battery"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "currentPassword": "correct-horse-battery",
+          "newPassword": "a-brand-new-password"
+        }
+      },
+      "HealthLiveResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "status": "ok"
+        }
+      },
+      "HealthReadyResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ]
+          },
+          "checks": {
+            "type": "object",
+            "properties": {
+              "database": {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down"
+                ]
+              },
+              "storage": {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down"
+                ]
+              }
+            },
+            "required": [
+              "database",
+              "storage"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "status",
+          "checks"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "status": "ok",
+          "checks": {
+            "database": "up",
+            "storage": "up"
+          }
+        }
+      }
+    }
+  }
+}

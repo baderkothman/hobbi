@@ -1,1 +1,30 @@
-{"name":"@hobbi/types","version":"0.0.0","private":true}
+{
+  "name": "@hobbi/types",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Public Hobbi API contract types, generated from apps/api/openapi.json. Do not edit src/openapi.ts by hand.",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "generate": "openapi-typescript ../../apps/api/openapi.json --output src/openapi.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@hobbi/config": "workspace:*",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "5.9.3"
+  }
+}
