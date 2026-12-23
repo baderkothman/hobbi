@@ -85,6 +85,11 @@ export const EnvSchema = z
     MAIL_SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
     MAIL_FROM: z.string().min(3).default('Hobbi <no-reply@example.com>'),
 
+    /** Scheduled sweeps (account anonymization, …). Off in tests, which call the sweeps directly. */
+    JOBS_ENABLED: booleanString.default(true),
+    /** Grace period between a deletion request and anonymization (Q-08). */
+    ACCOUNT_DELETION_GRACE_DAYS: z.coerce.number().int().min(1).max(90).default(14),
+
     /** Requests per minute per signed-in user (or per IP when anonymous). */
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
     /** Sign-in/sign-up/password-change attempts per minute, per IP and per email. */

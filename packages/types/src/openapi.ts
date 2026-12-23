@@ -284,6 +284,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List activity categories
+         * @description Active categories in display order, for browsing and interests onboarding. The catalogue is bounded, so the list is not paginated. Ids and slugs are stable across environments.
+         *
+         *     **Authentication:** none
+         *     **Access:** Anyone.
+         */
+        get: operations["discovery.listCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my account
+         * @description The signed-in account with its private fields (date of birth, phone) and interests. While a deletion is pending, `deletion` says when the account will be anonymized.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Any signed-in account, on its own profile only. Also available while the account is pending deletion.
+         */
+        get: operations["accounts.getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update my profile
+         * @description Partial update: omitted fields are unchanged; `null` clears a nullable field.
+         *
+         *     **Rules:** usernames are unique (case-insensitive) and use 3–30 letters, digits, dots or underscores. Phone numbers use E.164; clubs see them only on approved bookings (BR-BKG-9). Email and date of birth cannot be changed here. Avatars arrive with media uploads (M2).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Any signed-in account, on its own profile only.
+         */
+        patch: operations["accounts.updateMe"];
+        trace?: never;
+    };
+    "/v1/me/interests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set my interests (onboarding)
+         * @description Replaces the whole set with up to 20 active categories from `GET /v1/categories`; an empty list clears it. Idempotent. Interests drive recommendations (BR-ACC-10).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Explorer accounts only, on their own interests. Club and admin accounts get 403.
+         */
+        put: operations["accounts.replaceInterests"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request deletion of my account
+         * @description Requires the current password. The account becomes `pending_deletion`, every other session and native sign-in ends, and the account is anonymized when the grace period (14 days, Q-08) ends, unless the request is cancelled.
+         *
+         *     While pending, the account can still sign in, but only to read its profile, cancel the deletion, and manage sessions; other routes answer 403 `ACCOUNT_PENDING_DELETION` (BR-ACC-8).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Any signed-in account, on its own profile only. Explorer and club accounts; admin accounts get 403.
+         */
+        post: operations["accounts.requestDeletion"];
+        /**
+         * Cancel my pending account deletion
+         * @description Restores the account to `active` during the grace period. Idempotent: answers 204 when no deletion is pending. Sessions ended by the request stay ended.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Any signed-in account, on its own profile only. Available while the account is pending deletion.
+         */
+        delete: operations["accounts.cancelDeletion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -419,7 +529,7 @@ export interface components {
          * @description Stable error code
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY";
         ProblemFieldError: {
             /** @description Location of the invalid value, e.g. `body.email` or `query.limit` */
             path: string;
@@ -584,6 +694,212 @@ export interface components {
                 /** @enum {string} */
                 storage: "up" | "down";
             };
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b01",
+         *           "slug": "sports",
+         *           "name": "Sports",
+         *           "parentId": null,
+         *           "sortOrder": 10
+         *         },
+         *         {
+         *           "id": "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b02",
+         *           "slug": "outdoors",
+         *           "name": "Outdoors",
+         *           "parentId": null,
+         *           "sortOrder": 20
+         *         }
+         *       ]
+         *     }
+         */
+        CategoryList: {
+            data: components["schemas"]["CategoryView"][];
+        };
+        /**
+         * @example {
+         *       "id": "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b01",
+         *       "slug": "sports",
+         *       "name": "Sports",
+         *       "parentId": null,
+         *       "sortOrder": 10
+         *     }
+         */
+        CategoryView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            slug: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            parentId: string | null;
+            sortOrder: number;
+        };
+        /**
+         * @example {
+         *       "id": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90",
+         *       "email": "alex@example.com",
+         *       "accountType": "explorer",
+         *       "status": "active",
+         *       "displayName": "Alex",
+         *       "username": "alex.runs",
+         *       "bio": "Weekend climber.",
+         *       "phone": null,
+         *       "dateOfBirth": "1994-05-17",
+         *       "city": "Budapest",
+         *       "location": {
+         *         "lat": 47.4979,
+         *         "lng": 19.0402
+         *       },
+         *       "interests": [
+         *         {
+         *           "id": "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b01",
+         *           "slug": "sports",
+         *           "name": "Sports",
+         *           "parentId": null,
+         *           "sortOrder": 10
+         *         }
+         *       ],
+         *       "deletion": null,
+         *       "createdAt": "2027-01-02T10:00:00Z"
+         *     }
+         */
+        MeResponse: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            /** Format: email */
+            email: string;
+            accountType: components["schemas"]["AccountType"];
+            status: components["schemas"]["AccountStatus"];
+            displayName: string;
+            username: string | null;
+            bio: string | null;
+            phone: string | null;
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            dateOfBirth: string | null;
+            city: string | null;
+            location: components["schemas"]["GeoPoint"] | null;
+            interests: components["schemas"]["CategoryView"][];
+            deletion: components["schemas"]["DeletionStatus"] | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+        };
+        /**
+         * @example {
+         *       "lat": 47.4979,
+         *       "lng": 19.0402
+         *     }
+         */
+        GeoPoint: {
+            lat: number;
+            lng: number;
+        };
+        /**
+         * @example {
+         *       "status": "pending_deletion",
+         *       "requestedAt": "2027-01-10T08:00:00Z",
+         *       "scheduledFor": "2027-01-24T08:00:00Z"
+         *     }
+         */
+        DeletionStatus: {
+            /** @enum {string} */
+            status: "pending_deletion";
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            requestedAt: string;
+            /**
+             * Format: date-time
+             * @description When the account will be anonymized unless the request is cancelled
+             * @example 2027-03-01T17:00:00Z
+             */
+            scheduledFor: string;
+        };
+        /**
+         * @example {
+         *       "displayName": "Alex K.",
+         *       "username": "alex.runs",
+         *       "city": "Budapest",
+         *       "location": {
+         *         "lat": 47.4979,
+         *         "lng": 19.0402
+         *       }
+         *     }
+         */
+        UpdateMeRequest: {
+            /** @description Public display name */
+            displayName?: string;
+            /**
+             * @description Unique public handle (case-insensitive)
+             * @example alex.runs
+             */
+            username?: string | null;
+            bio?: string | null;
+            /**
+             * @description Phone number in E.164 format
+             * @example +36301234567
+             */
+            phone?: string | null;
+            city?: string | null;
+            location?: components["schemas"]["GeoPoint"] | null;
+        };
+        /**
+         * @example {
+         *       "categoryIds": [
+         *         "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b01",
+         *         "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b02"
+         *       ]
+         *     }
+         */
+        ReplaceInterestsRequest: {
+            categoryIds: string[];
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b01",
+         *           "slug": "sports",
+         *           "name": "Sports",
+         *           "parentId": null,
+         *           "sortOrder": 10
+         *         }
+         *       ]
+         *     }
+         */
+        InterestsResponse: {
+            data: components["schemas"]["CategoryView"][];
+        };
+        /**
+         * @example {
+         *       "password": "correct-horse-battery"
+         *     }
+         */
+        RequestDeletionRequest: {
+            password: string;
         };
     };
     responses: never;
@@ -1348,6 +1664,424 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthReadyResponse"];
+                };
+            };
+        };
+    };
+    "discovery.listCategories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active categories */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryList"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "accounts.getMe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "accounts.updateMe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMeRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `USERNAME_TAKEN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "accounts.replaceInterests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceInterestsRequest"];
+            };
+        };
+        responses: {
+            /** @description My interests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterestsResponse"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `UNKNOWN_CATEGORY`: a category does not exist or is inactive */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "accounts.requestDeletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestDeletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Deletion scheduled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionStatus"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `DELETION_ALREADY_REQUESTED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `INVALID_CREDENTIALS`: the password is wrong */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "accounts.cancelDeletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No deletion is pending any more */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

@@ -1,6 +1,6 @@
 # Implementation Roadmap
 
-Status: **Phase 1 approved; Phase 2 complete (2026-12-23); Phase 3 next (M1).** Each milestone is a verifiable vertical slice, and only one is active at a time. A milestone is done when it meets the brief's Definition of Done (§11): business logic, database, authentication and authorization, validation, Swagger, tests, integration, synchronized contracts and migrations. Its results go into [TEST_RESULTS.md](TEST_RESULTS.md).
+Status: **Phase 1 approved; Phase 2 complete; M1 complete (2026-12-23); M2 next.** Each milestone is a verifiable vertical slice, and only one is active at a time. A milestone is done when it meets the brief's Definition of Done (§11): business logic, database, authentication and authorization, validation, Swagger, tests, integration, synchronized contracts and migrations. Its results go into [TEST_RESULTS.md](TEST_RESULTS.md).
 
 **Approval gates:**
 
@@ -32,18 +32,24 @@ Status: **Phase 1 approved; Phase 2 complete (2026-12-23); Phase 3 next (M1).** 
 
 ## Phase 3: Features (in dependency order)
 
+### Status
+
+| ID | Status | Notes |
+|---|---|---|
+| M1 | ✅ Done, with one rule pending | Delivered: the category catalogue (data migration, Q-21), `discovery.listCategories`, and the five `accounts.*` operations. The pending-deletion restriction is deny-by-default for all future routes. The anonymization sweep runs hourly and is safe on several instances. `db:seed` is in place. **Pending:** BR-ACC-9 (club owners with future approved bookings cannot delete their account) needs clubs and bookings, so it lands with M5. |
+
 | ID | Modules | Key tests beyond the standard set |
 |---|---|---|
 | M1 | Categories, Accounts (profile, interests, deletion request and cancellation, plus the anonymization job) | Under-18 rejected; deletion grace period; anonymization leaves no personal data |
-| M2 | Media (initiate, complete, get, delete, appeal) and the admin moderation queue | Signed-URL scope and expiry; magic-byte mismatch rejected; pending media hidden from non-owners; no public URL ever |
+| M2 | Media (initiate, complete, get, delete, appeal) and the admin moderation queue, plus `avatarMediaId` on `PATCH /v1/me` | Signed-URL scope and expiry; magic-byte mismatch rejected; pending media hidden from non-owners; no public URL ever. **Extend anonymization:** purge the deleted user's media objects. |
 | M3 | Clubs (register, profile, locations, settings, staff and invitations, dashboard v1), Subscriptions (admin-set), Verification (submit, respond, and admin review) | Cross-club access denied for every club-scoped route; owner-only actions; access to verification documents restricted and audited |
 | M4 | Activities, sessions and series; Discovery (search, geo, filters, recommendations, public details) | Publish gates (verified, subscription, session present); drafts invisible to the public; series editing leaves booked sessions alone; search and geo correctness |
-| M5 | Bookings, Waitlists, Attendance | **Concurrency suite (DATABASE_DESIGN §8)**; every state transition, including illegal ones; phone disclosure; ICS and ticket only when approved; offer expiry and hand-over |
+| M5 | Bookings, Waitlists, Attendance | **Concurrency suite (DATABASE_DESIGN §8)**; every state transition, including illegal ones; phone disclosure; ICS and ticket only when approved; offer expiry and hand-over. **BR-ACC-9** deletion block for club owners with future approved bookings. **Extend anonymization:** bookings are kept, with the author anonymized. |
 | M6 | Notifications (in-app, push devices, Expo push through the outbox), reminders, announcements | Outbox retry and backoff; reminder sent only once; `DeviceNotRegistered` disables the device |
-| M7 | Social (follows, friends, mutual connections, mute), Safety (blocks, reports) | Blocks enforced across social and people search; clubs cannot follow |
-| M8 | Messaging (REST and Socket.IO gateway), broadcasts | Handshake authentication; room isolation; read receipts; idempotent sends; tests from WEBSOCKET_EVENTS.md |
-| M9 | Community (posts, media links, likes, comments, stories, memberships, pin and hide, club reports and escalation) | Visibility matrix (public, followers, members, blocked); moderation permissions |
-| M10 | Reviews | Eligibility rules; one review per booking; reply permissions |
+| M7 | Social (follows, friends, mutual connections, mute), Safety (blocks, reports) | Blocks enforced across social and people search; clubs cannot follow. **Extend anonymization:** delete follows, blocks and memberships. |
+| M8 | Messaging (REST and Socket.IO gateway), broadcasts | Handshake authentication; room isolation; read receipts; idempotent sends; tests from WEBSOCKET_EVENTS.md. The pending-deletion restriction (an HTTP interceptor) does not cover Socket.IO: the handshake must refuse `pending_deletion` and `suspended` accounts itself. |
+| M9 | Community (posts, media links, likes, comments, stories, memberships, pin and hide, club reports and escalation) | Visibility matrix (public, followers, members, blocked); moderation permissions. **Extend anonymization:** delete posts, comments, stories and likes. |
+| M10 | Reviews | Eligibility rules; one review per booking; reply permissions. **Extend anonymization:** keep reviews, with the author anonymized. |
 | M11 | Campaigns | Audience resolution (muted followers excluded); idempotent fan-out; scheduled send and cancel |
 | M12 | Analytics and Exports | Aggregates match seeded fixtures; CSV injection escaping; exports audit-logged; no phone numbers outside the disclosure rule |
 | M13 | Administration (dashboard, statistics, users, clubs, activities, reports, campaigns, audit logs) | Every admin write audited in the same transaction; admins cannot suspend admins |

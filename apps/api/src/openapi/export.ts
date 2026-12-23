@@ -27,6 +27,7 @@ const EXPORT_ENV: Record<string, string> = {
   AUTH_JWT_SECRET: 'openapi-export-placeholder-not-a-real-secret-000',
   PASSWORD_RESET_URL: 'http://localhost:3000/reset-password',
   MAIL_TRANSPORT: 'memory',
+  JOBS_ENABLED: 'false',
 };
 
 export const OPENAPI_FILE = fileURLToPath(new URL('../../openapi.json', import.meta.url));

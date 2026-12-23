@@ -75,7 +75,7 @@ When access is denied, the API returns 404 if the caller may not know the resour
 | `accounts.getMe` | AUTH | own account incl. private fields (phone, DOB) |
 | `accounts.updateMe` | AUTH | own profile; avatarMediaId must be caller-owned |
 | `accounts.replaceInterests` | EXPLORER | active categories, max 20 |
-| `accounts.requestDeletion` | AUTH | password confirmation; BR-ACC-8/9 |
+| `accounts.requestDeletion` | AUTH (not admin) | password confirmation; BR-ACC-8/9; admin accounts get 403 (`AccountPolicy`) |
 | `accounts.cancelDeletion` | AUTH | only during grace period (Q-08) |
 
 ### Discovery

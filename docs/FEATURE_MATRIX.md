@@ -14,12 +14,12 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Login and logout | E C A | `auth.login`, `auth.logout`, `auth.refreshToken` | F4 ✅ |
 | | Session management and revocation | E C A | `auth.listSessions`, `auth.revokeSession`, `auth.revokeOtherSessions` | F4 ✅ |
 | | Password reset and change | E C A | `auth.requestPasswordReset`, `auth.resetPassword`, `auth.changePassword` | F4 ✅ |
-| | Profile management | E C | `accounts.getMe`, `accounts.updateMe` | M1 |
-| | Interests onboarding | E | `discovery.listCategories`, `accounts.replaceInterests` | M1 |
-| | Account deletion and cancellation | E C | `accounts.requestDeletion`, `accounts.cancelDeletion`, plus the S anonymization job | M1 |
+| | Profile management | E C | `accounts.getMe`, `accounts.updateMe` | M1 ✅ (avatar in M2) |
+| | Interests onboarding | E | `discovery.listCategories`, `accounts.replaceInterests` | M1 ✅ |
+| | Account deletion and cancellation | E C | `accounts.requestDeletion`, `accounts.cancelDeletion`, plus the S anonymization job | M1 ✅ (BR-ACC-9 in M5) |
 | | Role-based authorization | all | Global deny-by-default guard and policies (D-003) | F4 (framework ✅); club-staff policies in M3 |
 | Discovery | Browse and search activities | E (and anonymous visitors) | `discovery.searchActivities` | M4 |
-| | Browse categories | E | `discovery.listCategories` | M1 |
+| | Browse categories | E | `discovery.listCategories` | M1 ✅ |
 | | Location and advanced filters | E | `discovery.searchActivities` (geo, date, price, availability) | M4 |
 | | Personalized recommendations | E | `discovery.listRecommendedActivities` | M4 |
 | | Discover clubs | E | `discovery.searchClubs` | M4 |

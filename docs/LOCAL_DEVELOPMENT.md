@@ -55,9 +55,10 @@ Run these from the repository root.
 | `pnpm --filter api db:generate --name <change>` | Generates a SQL migration from schema changes. **Review the SQL** before committing it. |
 | `pnpm --filter api db:check` | Checks the migration history for consistency. |
 | `pnpm --filter api db:migrate` | Applies committed migrations, using `MIGRATION_DATABASE_URL`, else `DATABASE_URL`. Requires a build. |
+| `pnpm --filter api db:seed` | Adds the synthetic development accounts. Local hosts only; requires a build. |
 | `pnpm --filter api admin:create --email <email> [--name <name>]` | Creates a platform admin. The password is read without echo, or from stdin when piped. Requires a build. |
 | `docker build -f apps/api/Dockerfile -t hobbi-api .` | Builds the production API image. |
 
 **Test isolation.** The integration and e2e suites always use the `hobbi_test` database and the `hobbi-test` bucket, never the development data. If `hobbi_test` is missing, they create it in the same container, refusing any database name not ending in `_test`, and then migrate it. Tables are truncated between suites. Override the targets with `TEST_DATABASE_URL` and `TEST_STORAGE_*`, as CI does.
 
-**Seed data** (`db:seed`) arrives in milestone M1 together with categories.
+**Seed data:** `pnpm --filter api db:seed` (after a build) adds five synthetic accounts to the local database: an admin, three explorers and a club account, all `@example.com`. The command refuses production and non-local hosts. It is additive and repeatable. The first run prints a random development password **once**. To get a new one, either use the password-reset flow (`POST /v1/auth/password/forgot` with `LOG_LEVEL=debug`, then follow the logged link), or delete only the seed accounts by their fixed ids, `DELETE FROM users WHERE id::text LIKE '0b8f9a2e-5c1d-4e3f-8a7b-%'`, and run the seed again. Avoid deleting by email pattern, which would also remove accounts you registered yourself. Categories come from a migration, not the seed.

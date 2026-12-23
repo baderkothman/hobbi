@@ -2,6 +2,54 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-23: M1 (categories and accounts)
+
+The same environment as Phase 2, on branch `feat/backend-foundation`.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks |
+| `pnpm test` (unit) | ✅ 56: validation 36 (new contract examples included), api-client 4, API 16 (seed safety and the anonymized-email format included) |
+| `pnpm test:int` | ✅ 17 (auth store contract suite) |
+| `pnpm test:e2e` | ✅ 54 (16 new in M1), listed below |
+| Contract | ✅ 18 operations in `openapi.json`. Each method, path and `operationId` matches FEATURE_ENDPOINT_MATRIX exactly. |
+| Migrations on the development database | ✅ `0001` and `0002` applied, leaving 12 categories |
+| `db:seed`, run twice | ✅ The first run created 5 accounts with interests; the second changed nothing. The printed dev password was redacted from the transcript and nobody has seen it; reset it as described in LOCAL_DEVELOPMENT.md. |
+| Rebuilt image, fresh database, jobs enabled | ✅ The image's `node dist/database/migrate.js` applied migrations `0000` to `0002`, the custom catalogue SQL included, leaving 12 categories. The app booted with `JOBS_ENABLED` at its default (on): the scheduler initialized, readiness returned 200, `GET /v1/categories` returned 12, and the container exited with code 0 on stop. The temporary database was dropped. |
+
+**M1 end-to-end cases:**
+
+- **Categories:**
+  - The catalogue is public, ordered, and has stable ids.
+  - Inactive categories are hidden.
+- **Profile:**
+  - Private fields are visible only to the owner.
+  - `PATCH` sets fields, `null` clears them, and omitted fields stay as they were.
+  - Usernames are unique case-insensitively (409 on a clash).
+  - Bad phone numbers, coordinates and usernames are refused, and so are attempts to change the date of birth or email, and empty updates.
+- **Interests:**
+  - Replacing the set is idempotent, and an empty list clears it.
+  - Unknown categories get 422; duplicates and more than 20 get 400.
+  - Club accounts get 403. This was the first real `@Can(Policy)` route.
+- **Deletion:**
+  - The request needs the password, ends the other sessions, and returns a 14-day schedule.
+  - The account then reaches only its allow-listed routes, including after signing in again. `PATCH /me`, interests, a repeated deletion request and password change all get 403 `ACCOUNT_PENDING_DELETION`.
+  - Cancelling is idempotent and restores the account.
+  - Admin accounts cannot request their own deletion (403).
+- **Anonymization:**
+  - Only due accounts are anonymized: their PII, interests, tokens and families are cleared and sign-in stops working. An account that is pending but not yet due is untouched, and a second sweep does nothing.
+  - **Four parallel sweeps over 150 due accounts anonymized each exactly once** (SKIP LOCKED).
+  - The hourly sweep is registered only when `JOBS_ENABLED=true`.
+- **Interests double submit:** four overlapping replaces from one user all succeed and leave one consistent set. The replace is now serialized by a row lock; I did not demonstrate that the test fails without it.
+
+**Found and fixed during M1:**
+
+- The pending-deletion check was first written as a global guard, which ran before authentication. The e2e test caught it, and the check moved into a global interceptor (DECISIONS, M1 notes).
+- Anonymized emails used `@invalid`, which `z.email()` rejects, so any later response about a deleted user would have returned 500. They now use `@deleted.invalid`, and a unit test guards the format.
+- Test truncation was emptying the migrated `categories` table. Reference tables are now excluded, and the test database's catalogue was restored with the idempotent migration SQL.
+
+**Not run:** GitHub Actions. The branch is committed locally and has not been pushed.
+
 ## 2026-12-23: Phase 2 foundation (F0 to F5)
 
 **Environment:**

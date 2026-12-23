@@ -31,10 +31,14 @@ export async function prepareTestDatabase(url: string): Promise<void> {
   }
 }
 
-/** Empties every application table between tests (keeps the migration history). */
+/** Reference data shipped by migrations (e.g. the category catalogue); never truncated. */
+const REFERENCE_TABLES = ['categories'];
+
+/** Empties every application table between tests (keeps migration history and reference data). */
 export async function truncateAll(pool: Pool): Promise<void> {
   const { rows } = await pool.query<{ tablename: string }>(
-    "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
+    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND NOT (tablename = ANY($1))",
+    [REFERENCE_TABLES],
   );
   if (rows.length === 0) return;
   const tables = rows.map((row) => `"public"."${row.tablename}"`).join(', ');

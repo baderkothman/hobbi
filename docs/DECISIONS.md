@@ -173,6 +173,17 @@ This is not in the brief. **Proposed default:** out of scope for v1. A club has 
 - **Option A (proposed):** accept Expo's standard ESLint setup in `apps/mobile` as a small, separate scaffold fix that you approve. This touches only mobile tooling, not the UI.
 - **Option B:** leave mobile as it is, and exclude it from `pnpm lint` in CI.
 
+### Q-21 Category catalogue (raised in M1)
+
+Categories are product content the brief does not list. Because `db:seed` never runs in production and the API has no admin category endpoints, the catalogue ships as a reviewed **data migration** (`apps/api/drizzle/0002_seed_category_catalogue.sql`). Every environment therefore gets the same ids and slugs.
+
+- **Proposed:** 12 flat categories: Sports, Outdoors & Adventure, Fitness & Wellness, Dance, Music, Arts & Crafts, Food & Drink, Games, Learning & Languages, Technology, Social & Community, Volunteering. The names are in English only (Q-06).
+- **TBD:** please confirm or replace the list, and say whether you want subcategories. The schema already supports them through `parent_id`. Changes ship as new migrations; ids are never reused.
+
+### Q-22 Changing the email address (raised in M1)
+
+The brief and the endpoint inventory have no "change email" operation, and doing it safely needs a confirmation link sent to the new address. **Proposed:** out of scope until email verification is decided (Q-10). `PATCH /v1/me` does not accept `email`.
+
 ---
 
 ## Part B: Architectural decisions
@@ -337,5 +348,11 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 | (d) Dependency policy | ✅ `pnpm add` of packages published 2026-12-22 passed "Lockfile passes supply-chain policies", so the release-age policy admits them. Peer warnings come from existing dependencies (the Nest CLI's chokidar, and web's ESLint 10 against `eslint-plugin-*`), not from the new ones. | `@nestjs/drizzle` is not used (D-005). |
 
 **Development storage (revised the same day):** the upstream `minio/minio` and `minio/mc` repositories can no longer be pulled from Docker Hub ("pull access denied"), and `quay.io` requires authentication. A fresh machine or CI could not have started the storage profile. Compose and CI therefore use Chainguard's maintained builds, `cgr.dev/chainguard/minio` (`RELEASE.2026-12-21`) and `cgr.dev/chainguard/minio-client`. Both pull publicly and support amd64 and arm64. The free tier publishes only `latest`, so both are pinned by digest; refresh the digests deliberately. These images contain no `curl`, `wget` or `grep`, and the client has no shell. The healthcheck is therefore a raw HTTP probe using bash builtins, and the buckets are created with an `MC_HOST_*` alias. The new volume is `object_storage_data`; the previous `minio_data` volume was left untouched and is now unused.
+
+**M1 implementation notes (2026-12-23):**
+
+- **The pending-deletion restriction is a global interceptor, not a guard.** Nest orders global guards by module registration order, and the first version, a guard, ran *before* authentication, so it never saw the user. The e2e test caught this. Interceptors always run after every guard and before validation, so the check sees the resolved user and is deny-by-default for every route added later.
+- **Admin accounts cannot request their own deletion** (`AccountPolicy.requestDeletion`); admin accounts are managed internally (Q-15).
+- **The date of birth cannot be changed** through `PATCH /v1/me`, because the 18+ check runs once, at sign-up. Avatars wait for media (M2).
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

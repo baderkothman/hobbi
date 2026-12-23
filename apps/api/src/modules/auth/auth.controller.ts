@@ -16,6 +16,7 @@ import {
   TokenPair,
 } from '@hobbi/validation';
 import { CredentialAttempt, PasswordResetRequest } from '../../common/throttling/throttling.module.js';
+import { AllowPendingDeletion } from './account-status.interceptor.js';
 import { ApiEndpoint } from '../../common/swagger/api-endpoint.decorator.js';
 import { AuthService, type CurrentAuth } from './auth.service.js';
 import type { Principal } from './principal.js';
@@ -92,6 +93,7 @@ export class AuthController {
 
   @Post('logout')
   @Can.Anyone()
+  @AllowPendingDeletion()
   @ApiBody({ required: false, schema: { $ref: '#/components/schemas/LogoutRequest' } })
   @ApiEndpoint({
     tag: 'Authentication',
@@ -113,6 +115,7 @@ export class AuthController {
 
   @Get('sessions')
   @Can.Anyone()
+  @AllowPendingDeletion()
   @ApiEndpoint({
     tag: 'Authentication',
     operationId: 'auth.listSessions',
@@ -129,6 +132,7 @@ export class AuthController {
 
   @Delete('sessions/:sessionId')
   @Can.Anyone()
+  @AllowPendingDeletion()
   @ApiParam({ name: 'sessionId', description: 'An `id` from `GET /v1/auth/sessions`', schema: { type: 'string' } })
   @ApiEndpoint({
     tag: 'Authentication',
@@ -149,6 +153,7 @@ export class AuthController {
 
   @Post('sessions/revoke-others')
   @Can.Anyone()
+  @AllowPendingDeletion()
   @ApiEndpoint({
     tag: 'Authentication',
     operationId: 'auth.revokeOtherSessions',

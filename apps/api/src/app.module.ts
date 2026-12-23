@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { AuthorizationModule } from '@nestjs/authorization';
+import { ScheduleModule } from '@nestjs/schedule';
 import { createObserveModule } from '@nestjs/observe';
-import { AppConfigModule } from './common/config/app-config.module.js';
+import { AppConfig, AppConfigModule } from './common/config/app-config.module.js';
 import { ProblemDetailsFilter } from './common/http/problem-details.filter.js';
 import { ResponseSchemaInterceptor } from './common/http/response-schema.interceptor.js';
 import { ProblemValidationPipe } from './common/http/validation.js';
@@ -10,7 +11,9 @@ import { ThrottlingModule } from './common/throttling/throttling.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { AppMailModule } from './infrastructure/mail/mail.module.js';
 import { AppStorageModule } from './infrastructure/storage/storage.module.js';
+import { AccountsModule } from './modules/accounts/accounts.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CategoriesModule } from './modules/categories/categories.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -32,7 +35,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     AuthorizationModule.forRoot(),
     ThrottlingModule,
+    ScheduleModule.forRootAsync({
+      inject: [AppConfig],
+      useFactory: ({ env }: AppConfig) => ({ cronJobs: env.JOBS_ENABLED, intervals: env.JOBS_ENABLED, timeouts: env.JOBS_ENABLED }),
+    }),
     HealthModule,
+    CategoriesModule,
+    AccountsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },

@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AuthenticationModule, type SessionRequest } from '@nestjs/authentication';
 import { AppConfig } from '../../common/config/app-config.module.js';
+import { AccountStatusInterceptor } from './account-status.interceptor.js';
 import { AuthController } from './auth.controller.js';
 import { BearerAuth, SessionAuth } from './auth.providers.js';
 import { AuthService } from './auth.service.js';
@@ -59,7 +61,9 @@ const userAgentOf = (request: SessionRequest) => {
     BearerAuth,
     AppPasswordResetHandler,
     AuthService,
+    // Restricts accounts pending deletion to allow-listed routes (runs after every guard).
+    { provide: APP_INTERCEPTOR, useClass: AccountStatusInterceptor },
   ],
-  exports: [PrincipalLoader, UsersRepository],
+  exports: [PrincipalLoader, UsersRepository, AuthService],
 })
 export class AuthModule {}

@@ -393,7 +393,9 @@ erDiagram
 - `auth_refresh_token_families`: one row per native sign-in, holding its opaque `session_handle` (the access token's `sid` claim), user agent, and revocation, which also covers tokens saved later.
 - `auth_email_tokens`: password-reset links.
 
-None of these tables stores a raw token. `user_profiles.date_of_birth` is nullable only for admins; the service requires it for explorers and club accounts.
+None of these tables stores a raw token.
+
+**Implemented in M1:** `categories` and `user_interests` (migration `0001`), plus the catalogue data (migration `0002`, Q-21). Test truncation never empties `categories`, because it is reference data shipped by migrations. Anonymization is implemented for the tables that exist (§7); each later milestone extends it for its own tables. `user_profiles.date_of_birth` is nullable only for admins; the service requires it for explorers and club accounts.
 
 ## 3. Constraints and indexes
 
@@ -515,7 +517,7 @@ Like, comment, follower and unread counts are **computed** with indexed `count` 
 
 | Entity | On user deletion (after the grace period) | Notes |
 |---|---|---|
-| `users` and `user_profiles` | Anonymized: email becomes `deleted+<id>@invalid`, PII fields are nulled, `status = 'deleted'` | The row stays, so foreign keys from retained records still resolve. |
+| `users` and `user_profiles` | Anonymized: email becomes `deleted+<id>@deleted.invalid` (a reserved, undeliverable domain that still passes the API's email schema), PII fields are nulled, `status = 'deleted'` | The row stays, so foreign keys from retained records still resolve. |
 | Sessions, tokens and push devices | Hard-deleted | |
 | Posts, comments, stories and likes | Hard-deleted, with media objects purged by a job | |
 | Bookings, attendance and reviews | Kept with the anonymized author | Clubs keep their history [Q-09]. |

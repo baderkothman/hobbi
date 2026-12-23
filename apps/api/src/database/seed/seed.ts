@@ -1,0 +1,105 @@
+/**
+ * Development seed (DATABASE_DESIGN §9): synthetic accounts for local work. Repeatable and
+ * additive: rows with the fixed ids are inserted once and never overwritten.
+ *
+ *   pnpm --filter api build && pnpm --filter api db:seed
+ *
+ * Refuses to run when NODE_ENV=production or against a non-local database host. Categories are
+ * not seeded here: the catalogue ships in a migration so every environment has it. Later
+ * milestones extend this file with clubs, activities and bookings.
+ */
+import { randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { PasswordHasher } from '@nestjs/authentication';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
+import { z } from 'zod';
+import { buildPoolConfig } from '../pool-config.js';
+import * as schema from '../schema/index.js';
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', 'postgres', 'host.docker.internal']);
+
+const Env = z.object({
+  NODE_ENV: z.string().default('development'),
+  DATABASE_URL: z.url(),
+  AUTH_PASSWORD_LOG_N: z.coerce.number().int().min(10).max(20).default(17),
+});
+
+const SPORTS = '6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b01';
+const OUTDOORS = '6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b02';
+const MUSIC = '6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b05';
+
+interface SeedAccount {
+  id: string;
+  email: string;
+  accountType: 'explorer' | 'club' | 'admin';
+  displayName: string;
+  username: string | null;
+  dateOfBirth: string | null;
+  city: string | null;
+  interests: string[];
+}
+
+/** Fixed, valid v4 UUIDs so other seeds and docs can reference them. All addresses are example.com. */
+export const SEED_ACCOUNTS: SeedAccount[] = [
+  { id: '0b8f9a2e-5c1d-4e3f-8a7b-000000000001', email: 'admin@example.com', accountType: 'admin', displayName: 'Hobbi Admin', username: null, dateOfBirth: null, city: null, interests: [] },
+  { id: '0b8f9a2e-5c1d-4e3f-8a7b-000000000011', email: 'alex@example.com', accountType: 'explorer', displayName: 'Alex', username: 'alex.explores', dateOfBirth: '1994-05-17', city: 'Budapest', interests: [SPORTS, OUTDOORS] },
+  { id: '0b8f9a2e-5c1d-4e3f-8a7b-000000000012', email: 'bea@example.com', accountType: 'explorer', displayName: 'Bea', username: 'bea.plays', dateOfBirth: '1988-11-02', city: 'Debrecen', interests: [MUSIC] },
+  { id: '0b8f9a2e-5c1d-4e3f-8a7b-000000000013', email: 'chris@example.com', accountType: 'explorer', displayName: 'Chris', username: null, dateOfBirth: '2001-07-23', city: null, interests: [] },
+  { id: '0b8f9a2e-5c1d-4e3f-8a7b-000000000021', email: 'club.owner@example.com', accountType: 'club', displayName: 'Dana (club owner)', username: null, dateOfBirth: '1985-02-14', city: 'Budapest', interests: [] },
+];
+
+export function assertSafeTarget(env: z.infer<typeof Env>): void {
+  if (env.NODE_ENV === 'production') throw new Error('Refusing to seed: NODE_ENV=production');
+  const host = new URL(env.DATABASE_URL).hostname;
+  if (!LOCAL_HOSTS.has(host)) throw new Error(`Refusing to seed a non-local database host (${host})`);
+}
+
+async function main(): Promise<void> {
+  const env = Env.parse(process.env);
+  assertSafeTarget(env);
+
+  const pool = new Pool(buildPoolConfig({ url: env.DATABASE_URL, ssl: 'disable', max: 2, queryTimeoutMs: 60_000, applicationName: 'hobbi-seed' }));
+  const db = drizzle({ client: pool, schema, casing: 'snake_case' });
+  try {
+    // One random password per run, hashed once (scrypt at logN 17 costs ~128 MiB per hash).
+    const password = randomBytes(9).toString('base64url');
+    const passwordHash = await new PasswordHasher({ logN: env.AUTH_PASSWORD_LOG_N }).hash(password);
+
+    const created = await db.transaction(async (tx) => {
+      const inserted = await tx
+        .insert(schema.users)
+        .values(SEED_ACCOUNTS.map((a) => ({ id: a.id, email: a.email, passwordHash, accountType: a.accountType })))
+        .onConflictDoNothing()
+        .returning({ id: schema.users.id });
+      const newIds = new Set(inserted.map((row) => row.id));
+      const fresh = SEED_ACCOUNTS.filter((a) => newIds.has(a.id));
+      if (fresh.length > 0) {
+        await tx
+          .insert(schema.userProfiles)
+          .values(fresh.map((a) => ({ userId: a.id, displayName: a.displayName, username: a.username, dateOfBirth: a.dateOfBirth, city: a.city })))
+          .onConflictDoNothing();
+        const interests = fresh.flatMap((a) => a.interests.map((categoryId) => ({ userId: a.id, categoryId })));
+        if (interests.length > 0) await tx.insert(schema.userInterests).values(interests).onConflictDoNothing();
+      }
+      return fresh;
+    });
+
+    if (created.length > 0) {
+      console.log(`Seeded ${created.length} account(s): ${created.map((a) => `${a.email} (${a.accountType})`).join(', ')}`);
+      // Shown once, for local development only; accounts seeded on earlier runs keep their password.
+      console.log(`Development password for these accounts: ${password}`);
+    } else {
+      console.log('Seed accounts already present; nothing changed (their passwords are unchanged).');
+    }
+  } finally {
+    await pool.end();
+  }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  });
+}

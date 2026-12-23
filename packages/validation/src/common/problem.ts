@@ -29,6 +29,9 @@ export const ERROR_CODES = [
   'PASSWORD_RESET_INVALID',
   'ACCOUNT_SUSPENDED',
   'ACCOUNT_PENDING_DELETION',
+  'DELETION_ALREADY_REQUESTED',
+  // Categories
+  'UNKNOWN_CATEGORY',
 ] as const;
 
 export const ErrorCode = z.enum(ERROR_CODES).meta({ id: 'ErrorCode', description: 'Stable error code' });
