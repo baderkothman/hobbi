@@ -3140,6 +3140,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bookings/{bookingId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review a booking
+         * @description BR-REV-1: your own approved booking, once its session has ended (not cancelled), unless the club recorded you as absent. One review per booking, final once posted (Q-14). Rating 1 to 5, optional text up to 2000 characters (BR-REV-2).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The booking’s explorer.
+         */
+        post: operations["reviews.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your reviews
+         * @description Newest first, with each club’s reply. Reviews removed by Hobbi are listed with their status and no text (Q-52).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Explorer accounts.
+         */
+        get: operations["reviews.listMine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A club’s reviews
+         * @description Active reviews, newest first, with the rating summary (BR-REV-3). Reviews by suspended authors are left out of both; anonymized authors show as “Deleted user” and still count (Q-50). The summary is the same for everyone; signed-in viewers do not see reviews by someone in a block with them (Q-49).
+         *
+         *     **Authentication:** optional (cookie session or bearer token)
+         *     **Access:** Anyone.
+         */
+        get: operations["reviews.listForClub"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reviews/{reviewId}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reply to a review
+         * @description The club’s one reply, created or replaced (BR-REV-2). It shows the club, never the staff member. The reviewer is notified of the first reply only. Not for suspended clubs (Q-51).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Staff with `community.moderate` of the reviewed club.
+         */
+        put: operations["reviews.upsertReply"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/dashboard": {
         parameters: {
             query?: never;
@@ -3149,7 +3241,7 @@ export interface paths {
         };
         /**
          * Platform dashboard
-         * @description The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users. Reviews and campaigns join with their milestones.
+         * @description The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users. Campaigns join with M11.
          *
          *     **Authentication:** required (cookie session or bearer token)
          *     **Access:** Platform admins only (BR-ADM-1).
@@ -3172,7 +3264,7 @@ export interface paths {
         };
         /**
          * Platform statistics
-         * @description Daily counts in UTC from `from` to `to` (inclusive, at most 366 days): sign-ups, new clubs, bookings requested and approved, messages and reports.
+         * @description Daily counts in UTC from `from` to `to` (inclusive, at most 366 days): sign-ups, new clubs, bookings requested and approved, messages, reports and reviews.
          *
          *     **Authentication:** required (cookie session or bearer token)
          *     **Access:** Platform admins only (BR-ADM-1).
@@ -3666,7 +3758,7 @@ export interface components {
          * @description Stable error code
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR" | "CLUB_SLUG_TAKEN" | "INVALID_CLUB_MEDIA" | "ALREADY_STAFF" | "INVITATION_EXISTS" | "INVITATION_INVALID" | "INVITATION_EMAIL_MISMATCH" | "OWNER_CANNOT_LEAVE" | "CANNOT_CHANGE_OWNER" | "VERIFICATION_ALREADY_OPEN" | "VERIFICATION_NOT_ALLOWED" | "REQUEST_NOT_OPEN" | "INVALID_DOCUMENT" | "OWNS_CLUBS" | "CLUB_NOT_VERIFIED" | "SUBSCRIPTION_REQUIRED" | "ACTIVITY_INCOMPLETE" | "ACTIVITY_NOT_DRAFT" | "ACTIVITY_INVALID_STATE" | "ACTIVITY_LOCKED_BY_ADMIN" | "NO_UPCOMING_SESSION" | "INVALID_LOCATION" | "INVALID_TIMEZONE" | "INVALID_ACTIVITY_MEDIA" | "SESSION_IN_PAST" | "SESSION_INVALID_STATE" | "CAPACITY_BELOW_RESERVED" | "SERIES_INVALID_STATE" | "SESSION_FULL" | "SESSION_NOT_BOOKABLE" | "SESSION_NOT_FULL" | "BOOKING_EXISTS" | "BOOKING_INVALID_STATE" | "WAITLIST_ENTRY_EXISTS" | "WAITLIST_INVALID_STATE" | "WAITLIST_OFFER_PENDING" | "OFFER_EXPIRED" | "NO_FREE_SEAT" | "ATTENDANCE_WINDOW_CLOSED" | "TICKET_NOT_VALID" | "CANNOT_FOLLOW_SELF" | "CANNOT_BLOCK_SELF" | "CANNOT_REPORT_SELF" | "NOT_FOLLOWING" | "ALREADY_REPORTED" | "CANNOT_MESSAGE" | "CANNOT_MESSAGE_SELF" | "CLIENT_MESSAGE_ID_REUSED" | "CANNOT_SUSPEND_ADMIN" | "USER_INVALID_STATE" | "CLUB_INVALID_STATE" | "REPORT_NOT_OPEN" | "POST_NOT_ALLOWED" | "INVALID_POST_MEDIA" | "PIN_LIMIT_REACHED" | "MEMBERSHIP_EXISTS" | "MEMBERSHIP_INVALID_STATE" | "NOT_A_MEMBER" | "REPORT_NOT_CLUB" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_KEY_IN_USE";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR" | "CLUB_SLUG_TAKEN" | "INVALID_CLUB_MEDIA" | "ALREADY_STAFF" | "INVITATION_EXISTS" | "INVITATION_INVALID" | "INVITATION_EMAIL_MISMATCH" | "OWNER_CANNOT_LEAVE" | "CANNOT_CHANGE_OWNER" | "VERIFICATION_ALREADY_OPEN" | "VERIFICATION_NOT_ALLOWED" | "REQUEST_NOT_OPEN" | "INVALID_DOCUMENT" | "OWNS_CLUBS" | "CLUB_NOT_VERIFIED" | "SUBSCRIPTION_REQUIRED" | "ACTIVITY_INCOMPLETE" | "ACTIVITY_NOT_DRAFT" | "ACTIVITY_INVALID_STATE" | "ACTIVITY_LOCKED_BY_ADMIN" | "NO_UPCOMING_SESSION" | "INVALID_LOCATION" | "INVALID_TIMEZONE" | "INVALID_ACTIVITY_MEDIA" | "SESSION_IN_PAST" | "SESSION_INVALID_STATE" | "CAPACITY_BELOW_RESERVED" | "SERIES_INVALID_STATE" | "SESSION_FULL" | "SESSION_NOT_BOOKABLE" | "SESSION_NOT_FULL" | "BOOKING_EXISTS" | "BOOKING_INVALID_STATE" | "WAITLIST_ENTRY_EXISTS" | "WAITLIST_INVALID_STATE" | "WAITLIST_OFFER_PENDING" | "OFFER_EXPIRED" | "NO_FREE_SEAT" | "ATTENDANCE_WINDOW_CLOSED" | "TICKET_NOT_VALID" | "CANNOT_FOLLOW_SELF" | "CANNOT_BLOCK_SELF" | "CANNOT_REPORT_SELF" | "NOT_FOLLOWING" | "ALREADY_REPORTED" | "CANNOT_MESSAGE" | "CANNOT_MESSAGE_SELF" | "CLIENT_MESSAGE_ID_REUSED" | "CANNOT_SUSPEND_ADMIN" | "USER_INVALID_STATE" | "CLUB_INVALID_STATE" | "REPORT_NOT_OPEN" | "POST_NOT_ALLOWED" | "INVALID_POST_MEDIA" | "PIN_LIMIT_REACHED" | "MEMBERSHIP_EXISTS" | "MEMBERSHIP_INVALID_STATE" | "NOT_A_MEMBER" | "REPORT_NOT_CLUB" | "REVIEW_NOT_ALLOWED" | "REVIEW_EXISTS" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_KEY_IN_USE";
         ProblemFieldError: {
             /** @description Location of the invalid value, e.g. `body.email` or `query.limit` */
             path: string;
@@ -7982,6 +8074,222 @@ export interface components {
         };
         /**
          * @example {
+         *       "rating": 5,
+         *       "body": "Friendly coaches and clean walls."
+         *     }
+         */
+        CreateReviewRequest: {
+            rating: number;
+            /** @description Optional text, up to 2000 characters */
+            body?: string;
+        };
+        /**
+         * @example {
+         *       "id": "1c3e5a7b-9d1f-4b3c-8e5a-7b9d1f3c5e7a",
+         *       "club": {
+         *         "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *         "slug": "boulder-buda",
+         *         "name": "Boulder Buda",
+         *         "verified": true
+         *       },
+         *       "activity": {
+         *         "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *         "title": "Beginner bouldering"
+         *       },
+         *       "sessionStartsAt": "2027-01-20T17:00:00Z",
+         *       "author": {
+         *         "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *         "displayName": "Alex",
+         *         "username": "alex.explores",
+         *         "avatar": null
+         *       },
+         *       "rating": 5,
+         *       "body": "Friendly coaches and clean walls.",
+         *       "status": "active",
+         *       "reply": {
+         *         "body": "Thank you, see you next week!",
+         *         "createdAt": "2027-01-21T09:00:00Z",
+         *         "editedAt": null
+         *       },
+         *       "createdAt": "2027-01-20T19:30:00Z"
+         *     }
+         */
+        ReviewView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            club: components["schemas"]["ClubSummary"];
+            activity: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                id: string;
+                title: string;
+            };
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            sessionStartsAt: string;
+            /** @description Null when the author deleted their account: show “Deleted user” (Q-09) */
+            author: components["schemas"]["PersonSummary"] | null;
+            rating: number;
+            /** @description Null when there is no text, or the review was removed */
+            body: string | null;
+            /**
+             * @description Others only ever see `active`; your own list shows removed reviews too
+             * @enum {string}
+             */
+            status: "active" | "hidden" | "removed";
+            reply: components["schemas"]["ReviewReply"] | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+        };
+        ReviewReply: {
+            body: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            editedAt: string | null;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "1c3e5a7b-9d1f-4b3c-8e5a-7b9d1f3c5e7a",
+         *           "club": {
+         *             "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *             "slug": "boulder-buda",
+         *             "name": "Boulder Buda",
+         *             "verified": true
+         *           },
+         *           "activity": {
+         *             "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *             "title": "Beginner bouldering"
+         *           },
+         *           "sessionStartsAt": "2027-01-20T17:00:00Z",
+         *           "author": {
+         *             "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *             "displayName": "Alex",
+         *             "username": "alex.explores",
+         *             "avatar": null
+         *           },
+         *           "rating": 5,
+         *           "body": "Friendly coaches and clean walls.",
+         *           "status": "active",
+         *           "reply": {
+         *             "body": "Thank you, see you next week!",
+         *             "createdAt": "2027-01-21T09:00:00Z",
+         *             "editedAt": null
+         *           },
+         *           "createdAt": "2027-01-20T19:30:00Z"
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        ReviewPage: {
+            data: components["schemas"]["ReviewView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "1c3e5a7b-9d1f-4b3c-8e5a-7b9d1f3c5e7a",
+         *           "club": {
+         *             "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *             "slug": "boulder-buda",
+         *             "name": "Boulder Buda",
+         *             "verified": true
+         *           },
+         *           "activity": {
+         *             "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *             "title": "Beginner bouldering"
+         *           },
+         *           "sessionStartsAt": "2027-01-20T17:00:00Z",
+         *           "author": {
+         *             "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *             "displayName": "Alex",
+         *             "username": "alex.explores",
+         *             "avatar": null
+         *           },
+         *           "rating": 5,
+         *           "body": "Friendly coaches and clean walls.",
+         *           "status": "active",
+         *           "reply": {
+         *             "body": "Thank you, see you next week!",
+         *             "createdAt": "2027-01-21T09:00:00Z",
+         *             "editedAt": null
+         *           },
+         *           "createdAt": "2027-01-20T19:30:00Z"
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       },
+         *       "summary": {
+         *         "average": 4.6,
+         *         "count": 23,
+         *         "distribution": {
+         *           "1": 0,
+         *           "2": 1,
+         *           "3": 1,
+         *           "4": 5,
+         *           "5": 16
+         *         }
+         *       }
+         *     }
+         */
+        ClubReviewPage: {
+            data: components["schemas"]["ReviewView"][];
+            page: components["schemas"]["PageInfo"];
+            summary: components["schemas"]["RatingSummary"];
+        };
+        RatingSummary: {
+            /** @description Rounded to one decimal; null without reviews */
+            average: number | null;
+            count: number;
+            distribution: {
+                1: number;
+                2: number;
+                3: number;
+                4: number;
+                5: number;
+            };
+        };
+        /**
+         * @example {
+         *       "body": "Thank you, see you next week!"
+         *     }
+         */
+        UpsertReplyRequest: {
+            body: string;
+        };
+        /**
+         * @example {
          *       "queues": {
          *         "reports": 3,
          *         "moderationOpen": 5,
@@ -7999,7 +8307,8 @@ export interface components {
          *         "upcomingSessions": 410,
          *         "bookingsLast30Days": 860,
          *         "visiblePosts": 5400,
-         *         "liveStories": 120
+         *         "liveStories": 120,
+         *         "activeReviews": 310
          *       },
          *       "generatedAt": "2027-01-12T10:00:00Z"
          *     }
@@ -8029,6 +8338,8 @@ export interface components {
                 visiblePosts: number;
                 /** @description Unexpired stories (M9) */
                 liveStories: number;
+                /** @description Reviews not removed (M10) */
+                activeReviews: number;
             };
             /**
              * Format: date-time
@@ -8050,7 +8361,8 @@ export interface components {
          *           "bookingsRequested": 40,
          *           "bookingsApproved": 33,
          *           "messagesSent": 210,
-         *           "reportsFiled": 2
+         *           "reportsFiled": 2,
+         *           "reviewsPosted": 3
          *         }
          *       ]
          *     }
@@ -8085,6 +8397,7 @@ export interface components {
                 /** @description Messages written that day (a broadcast counts once per recipient) */
                 messagesSent: number;
                 reportsFiled: number;
+                reviewsPosted: number;
             }[];
         };
         /**
@@ -21160,6 +21473,338 @@ export interface operations {
             };
             /** @description `REPORT_NOT_OPEN` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reviews.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking id */
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The review */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such booking of yours, or the club is suspended */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `REVIEW_EXISTS` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `REVIEW_NOT_ALLOWED`: not approved, not ended yet, or recorded absent */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reviews.listMine": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of reviews */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reviews.listForClub": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reviews and the summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubReviewPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club, or suspended */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "reviews.upsertReply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Review id */
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description The review with the reply */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such review */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `REVIEW_NOT_ALLOWED`: the club is suspended */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

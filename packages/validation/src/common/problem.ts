@@ -108,6 +108,9 @@ export const ERROR_CODES = [
   'MEMBERSHIP_INVALID_STATE',
   'NOT_A_MEMBER',
   'REPORT_NOT_CLUB',
+  // Reviews
+  'REVIEW_NOT_ALLOWED',
+  'REVIEW_EXISTS',
   // Idempotency-Key (API_STANDARDS §11), raised by @nestjs/idempotency
   'IDEMPOTENCY_KEY_REQUIRED',
   'IDEMPOTENCY_KEY_INVALID',

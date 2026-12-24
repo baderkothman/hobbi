@@ -72,10 +72,10 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Push device registration | E C | `notifications.registerPushDevice`, `notifications.unregisterPushDevice` | M6 ✅ |
 | | Booking, membership, messaging and waitlist notifications | S | Outbox producers in each module (BR-NTF-2) | M6 onward (bookings, waitlists, sessions, decisions ✅) |
 | | Activity reminders | S | Reminder sweep at T-24 h and T-2 h (BR-NTF-3) | M6 ✅ |
-| Reviews | Booking-linked reviews | E | `reviews.create` | M10 |
-| | Personal review history | E | `reviews.listMine` | M10 |
-| | Club reviews | anyone | `reviews.listForClub` | M10 |
-| | Club replies | C | `reviews.upsertReply` | M10 |
+| Reviews | Booking-linked reviews | E | `reviews.create` | M10 ✅ |
+| | Personal review history | E | `reviews.listMine` | M10 ✅ |
+| | Club reviews | anyone | `reviews.listForClub` | M10 ✅ |
+| | Club replies | C | `reviews.upsertReply` | M10 ✅ |
 | Media | Initiate and complete uploads | E C | `media.initiateUpload`, `media.completeUpload` | M2 ✅ (avatar purpose; others in M3/M9) |
 | | Images and videos | S | Purpose and type allowlist (BR-MED-1) | M2 ✅ images; video inspection built, opens in M9 |
 | | Process and validate | S | Validation on complete (BR-MED-2, Q-12), lossless metadata stripping (Q-23) | M2 ✅ (video metadata in M9) |

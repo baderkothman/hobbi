@@ -30,5 +30,6 @@ import { StoriesService } from './stories.service.js';
     ClubReportActionsController,
   ],
   providers: [PostsService, StoriesService, MembershipsService, ClubReportsService, CommunityPolicy],
+  exports: [PostsService],
 })
 export class CommunityModule {}

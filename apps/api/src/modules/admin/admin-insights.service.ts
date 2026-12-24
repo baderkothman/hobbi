@@ -20,7 +20,7 @@ interface AuditRow extends Record<string, unknown> {
 
 /**
  * Read-only platform views (M13): the dashboard, daily statistics and the audit log. Only what
- * exists is counted: reviews and campaigns join with M10 and M11. Admin accounts are never
+ * exists is counted: campaigns join with M11. Admin accounts are never
  * counted as users.
  */
 @Injectable()
@@ -47,7 +47,8 @@ export class AdminInsightsService {
         (SELECT count(*)::int FROM activity_sessions WHERE status = 'scheduled' AND starts_at > now()) AS upcoming_sessions,
         (SELECT count(*)::int FROM bookings WHERE created_at > now() - interval '30 days') AS bookings_30d,
         (SELECT count(*)::int FROM posts WHERE status = 'active') AS visible_posts,
-        (SELECT count(*)::int FROM stories WHERE status = 'active' AND expires_at > now()) AS live_stories`);
+        (SELECT count(*)::int FROM stories WHERE status = 'active' AND expires_at > now()) AS live_stories,
+        (SELECT count(*)::int FROM reviews WHERE status = 'active') AS active_reviews`);
     const r = rows[0]!;
     return {
       queues: {
@@ -68,6 +69,7 @@ export class AdminInsightsService {
         bookingsLast30Days: r.bookings_30d!,
         visiblePosts: r.visible_posts!,
         liveStories: r.live_stories!,
+        activeReviews: r.active_reviews!,
       },
       generatedAt: new Date().toISOString(),
     };
@@ -90,6 +92,7 @@ export class AdminInsightsService {
         daily('ba', 'booking_events', "t.to_status = 'approved'"),
         daily('m', 'messages', 'true'),
         daily('r', 'reports', 'true'),
+        daily('rv', 'reviews', 'true'),
       ],
       sql`, `,
     );
@@ -98,10 +101,10 @@ export class AdminInsightsService {
       SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
              coalesce(e.n, 0) AS new_explorers, coalesce(ca.n, 0) AS new_club_accounts, coalesce(k.n, 0) AS new_clubs,
              coalesce(b.n, 0) AS bookings_requested, coalesce(ba.n, 0) AS bookings_approved,
-             coalesce(m.n, 0) AS messages_sent, coalesce(r.n, 0) AS reports_filed
+             coalesce(m.n, 0) AS messages_sent, coalesce(r.n, 0) AS reports_filed, coalesce(rv.n, 0) AS reviews_posted
       FROM days d
       LEFT JOIN e USING (day) LEFT JOIN ca USING (day) LEFT JOIN k USING (day) LEFT JOIN b USING (day)
-      LEFT JOIN ba USING (day) LEFT JOIN m USING (day) LEFT JOIN r USING (day)
+      LEFT JOIN ba USING (day) LEFT JOIN m USING (day) LEFT JOIN r USING (day) LEFT JOIN rv USING (day)
       ORDER BY d.day`);
     return {
       from: query.from,
@@ -115,6 +118,7 @@ export class AdminInsightsService {
         bookingsApproved: r.bookings_approved as number,
         messagesSent: r.messages_sent as number,
         reportsFiled: r.reports_filed as number,
+        reviewsPosted: r.reviews_posted as number,
       })),
     };
   }

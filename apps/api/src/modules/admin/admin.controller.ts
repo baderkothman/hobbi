@@ -52,7 +52,7 @@ export class AdminOverviewController {
     operationId: 'admin.getDashboard',
     summary: 'Platform dashboard',
     description:
-      'The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users. Reviews and campaigns join with their milestones.',
+      'The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users. Campaigns join with M11.',
     auth: 'required',
     access: ADMIN,
     success: { status: 200, description: 'The dashboard', schema: AdminDashboard },
@@ -66,7 +66,7 @@ export class AdminOverviewController {
     tag: 'Administration',
     operationId: 'admin.getPlatformStats',
     summary: 'Platform statistics',
-    description: 'Daily counts in UTC from `from` to `to` (inclusive, at most 366 days): sign-ups, new clubs, bookings requested and approved, messages and reports.',
+    description: 'Daily counts in UTC from `from` to `to` (inclusive, at most 366 days): sign-ups, new clubs, bookings requested and approved, messages, reports and reviews.',
     auth: 'required',
     access: ADMIN,
     success: { status: 200, description: 'One row per day', schema: PlatformStats },

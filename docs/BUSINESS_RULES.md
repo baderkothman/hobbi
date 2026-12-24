@@ -203,9 +203,9 @@ stateDiagram-v2
 
 | ID | Rule |
 |---|---|
-| BR-REV-1 | A review needs an approved booking for a session that has ended, made by the reviewer, with attendance not recorded as `absent` [Q-14]. There can be one review per booking. |
-| BR-REV-2 | The rating is 1 to 5 and the body up to 2000 characters. Clubs can reply once, through staff with `community.moderate`, and can edit the reply. |
-| BR-REV-3 | A club's rating summary is computed from reviews with `active` status. |
+| BR-REV-1 | A review needs an approved booking for a session that has ended, made by the reviewer, with attendance not recorded as `absent` [Q-14]. There can be one review per booking. *As built in M10:* the club must be active [Q-51]; final once posted [Q-14]; no deadline [Q-53]. |
+| BR-REV-2 | The rating is 1 to 5 and the body up to 2000 characters. Clubs can reply once, through staff with `community.moderate`, and can edit the reply. *As built in M10:* the reply shows the club only; the reviewer is notified of the first reply. |
+| BR-REV-3 | A club's rating summary is computed from reviews with `active` status. *As built in M10:* suspended authors excluded while suspended; the same summary for every viewer [Q-49, Q-50]. |
 
 ## 12. Media and moderation
 

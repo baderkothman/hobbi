@@ -352,8 +352,15 @@ erDiagram
     uuid activity_id FK
     uuid author_user_id FK
     smallint rating "CHECK 1..5"
-    text body
+    text body "up to 2000"
     content_status status
+  }
+  review_replies {
+    uuid review_id PK,FK
+    uuid club_id FK
+    uuid author_user_id FK "club records only"
+    text body "1..2000"
+    timestamptz edited_at
   }
   media {
     uuid id PK

@@ -320,8 +320,16 @@ export class AdminContentService {
           }
           break;
         }
+        case 'review': {
+          const { rows } = await tx.execute<{ author_user_id: string }>(sql`
+            UPDATE reviews SET status = 'removed', updated_at = now() WHERE id = ${targetId}::uuid AND status <> 'removed' RETURNING author_user_id`);
+          if (rows[0]) {
+            responsible = { userId: rows[0].author_user_id };
+            await this.notifyRemoval(tx, admin, responsible, 'community.moderate', 'Your review was removed', input.reason, { reviewId: targetId });
+          }
+          break;
+        }
         default:
-          // Reviews cannot be reported before M10.
           throw ProblemException.notFound('Nothing to remove.');
       }
       let suspended: string | null = null;
@@ -454,6 +462,12 @@ export class AdminContentService {
               body: r.body,
             }
           : GONE;
+      }
+      case 'review': {
+        const r = await one<{ body: string | null; rating: number; status: string; author_user_id: string; club_id: string }>(
+          sql`SELECT body, rating, status, author_user_id, club_id FROM reviews WHERE id = ${id}::uuid`,
+        );
+        return r ? { exists: true, label: `${r.rating}/5`, status: r.status, ownerUserId: r.author_user_id, clubId: r.club_id, body: r.body } : GONE;
       }
       default:
         return GONE;

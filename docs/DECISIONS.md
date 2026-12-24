@@ -140,6 +140,7 @@ Each item is a proposed default:
 - Each booking can have one review, editable for 7 days.
 - A club can post one reply, which it can edit.
 - **TBD:** whether explorers can delete their reviews, and whether a "verified attendance" badge is needed.
+- **As built in M10:** the endpoint inventory has only `reviews.create`, so a review is **final once posted**: no editing and no deletion by its author, as archiving was handled in Q-25. The 7-day edit needs an inventory change (a new operation), as does author deletion. No "verified attendance" badge: every review already rests on an approved, ended booking not marked absent.
 
 ### Q-15 Admin tiers and bootstrap
 
@@ -386,6 +387,34 @@ BR-SOC-2: muting a followed club stops "that club's posts" from appearing in the
   - Posts **made as the club**, and its stories, leave your feed.
   - Posts by people in its community still appear if you follow those people or are a member. A muted club no longer brings its community into your feed by itself.
 - **Option not taken:** mute the whole community (the first version built in M9).
+
+### Q-49 Reviews, blocks and reports (raised in M10)
+
+- **Decided (2026-12-24): the default, as built.**
+  - **The rating summary is the same for everyone.** Signed-in viewers do not see, in the list, reviews by someone in a block with them; the summary still counts those reviews. This is the exception to the M7 rule that counts match what the viewer sees: a club's rating should not change with who is looking.
+  - **The club's moderators see every review of their club** in the list, whatever the blocks (Q-45 applied to reviews). Otherwise someone could block every staff account and leave a review nobody at the club could find or answer; listing is how a club learns of new reviews, since BR-NTF-2 has no type for it.
+  - **Reports about reviews always go to the admins**, even when the reviewed club's own staff file them: a club never judges reviews of itself.
+
+### Q-50 Reviews by suspended and deleted authors (raised in M10)
+
+- **Decided (2026-12-24): the default, as built.**
+  - **Suspended authors (BR-ACC-7):** their reviews leave the list and the summary while they are suspended, and come back on restore.
+  - **Anonymized authors (Q-09):** their reviews stay, shown with `author: null` ("Deleted user"), and still count.
+
+### Q-51 Reviews and suspended clubs (raised in M10)
+
+- **Decided (2026-12-24): the default, as built.** a suspended club takes no new reviews (404, as elsewhere for hidden clubs), its staff cannot reply (422), and its reviews are hidden with the club (404).
+
+### Q-52 Your own removed reviews (raised in M10)
+
+- **Decided (2026-12-24): the default, as built.** `reviews.listMine` lists reviews removed by Hobbi with `status: removed` and no text, so the author knows why the booking's one review slot is used.
+
+### Q-53 How long after a session a review can be written (raised in M10)
+
+BR-REV-1 sets when reviews open, not when they close.
+
+- **Decided (2026-12-24): the default, as built.** no deadline.
+- **Option not taken:** close reviews a fixed time after the session ends (for example 30 days).
 
 ### Q-30 Seats held during the deletion grace period (raised in M5)
 
@@ -836,5 +865,26 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **Pins:** at most 3 per community, serialized with a per-club advisory lock. Pinned posts come first on the first page of the club's list; later pages hold only unpinned posts.
 - **Reports:** Q-40 routing; the admin dashboard counts the same queue as the admin list. Club moderators resolve with `hide` (the content is hidden, and every open community report about it is actioned) or `dismiss`, or escalate. Every decision is audit-logged.
 - **Anonymization** (Q-41) deletes personal posts, comments, likes, stories and memberships, and keeps club content (closing the M7 membership hand-off).
+
+**M10 implementation notes (2026-12-24):**
+
+- **Eligibility (BR-REV-1)** is one query on the booking, locked for the transaction:
+  - the reviewer's own booking (else 404);
+  - status `approved`;
+  - the session has ended and was not cancelled;
+  - no attendance record of `absent` (`present`, `excused` and no record are allowed);
+  - the club is active (Q-51).
+
+  A double submit meets `unique(booking_id)` and gets 409 `REVIEW_EXISTS` (tested with two concurrent requests).
+- **Replies:**
+  - One per review, created or replaced with `PUT`, by staff with `community.moderate` of the reviewed club, whatever the blocks (Q-34 and Q-45 logic).
+  - The staff member is kept for the club's records and never returned.
+  - The reviewer gets `review.replied` on the first reply only, and never once anonymized.
+- **The summary (BR-REV-3)** counts active reviews whose authors are not suspended: the average to one decimal (null without reviews), the count, and the distribution by stars.
+- **Removal** by admins (Q-38) sets `removed`. The review leaves the list and the summary, and its author gets `content.removed`.
+- **Admin dashboard and statistics** count active reviews and reviews posted per day. Only campaigns (M11) are still missing.
+- **Anonymization** keeps reviews and replies (roadmap); nothing more is deleted.
+- **Mutation checks:** removing any of the 5 eligibility clauses (own booking, approved, ended, not absent, active club), the 2 summary filters, the block filter in the list or its moderator exception, the first-reply-only rule, or the skip for anonymized authors fails a test.
+- **Not built:** a notification when a club receives a review (no BR-NTF-2 type); clubs find new reviews by listing them.
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

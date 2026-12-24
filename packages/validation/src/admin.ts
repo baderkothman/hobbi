@@ -311,7 +311,7 @@ export type AuditLogPage = z.infer<typeof AuditLogPage>;
 
 // ------------------------------------------------------ dashboard and stats
 
-/** Counts of what exists today. Reviews and campaigns join with their milestones. */
+/** Counts of what exists today. Campaigns join with M11. */
 export const AdminDashboard = z
   .object({
     queues: z.object({
@@ -332,6 +332,7 @@ export const AdminDashboard = z
       bookingsLast30Days: z.int(),
       visiblePosts: z.int().meta({ description: 'Posts not hidden or removed (M9)' }),
       liveStories: z.int().meta({ description: 'Unexpired stories (M9)' }),
+      activeReviews: z.int().meta({ description: 'Reviews not removed (M10)' }),
     }),
     generatedAt: Timestamp,
   })
@@ -340,7 +341,7 @@ export const AdminDashboard = z
     examples: [
       {
         queues: { reports: 3, moderationOpen: 5, moderationEscalated: 1, verificationRequests: 2 },
-        totals: { explorers: 1200, clubAccounts: 40, suspendedUsers: 2, clubs: 35, verifiedClubs: 30, suspendedClubs: 1, publishedActivities: 90, upcomingSessions: 410, bookingsLast30Days: 860, visiblePosts: 5400, liveStories: 120 },
+        totals: { explorers: 1200, clubAccounts: 40, suspendedUsers: 2, clubs: 35, verifiedClubs: 30, suspendedClubs: 1, publishedActivities: 90, upcomingSessions: 410, bookingsLast30Days: 860, visiblePosts: 5400, liveStories: 120, activeReviews: 310 },
         generatedAt: EXAMPLE_AT,
       },
     ],
@@ -363,6 +364,7 @@ const EXAMPLE_DAY = {
   bookingsApproved: 33,
   messagesSent: 210,
   reportsFiled: 2,
+  reviewsPosted: 3,
 } as const;
 
 export const PlatformStats = z
@@ -379,6 +381,7 @@ export const PlatformStats = z
         bookingsApproved: z.int().meta({ description: 'Bookings that reached `approved` that day' }),
         messagesSent: z.int().meta({ description: 'Messages written that day (a broadcast counts once per recipient)' }),
         reportsFiled: z.int(),
+        reviewsPosted: z.int(),
       }),
     ),
   })

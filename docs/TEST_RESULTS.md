@@ -2,6 +2,41 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-24: M10 (reviews)
+
+Committed on `feat/backend-foundation` after M9 (`faaacb8`). Nothing is pushed: the repository has no remote.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks. Lint has 4 warnings, all in code from before M5. |
+| `pnpm test` (unit) | ✅ 241: validation 185, api-client 4, API 52 |
+| `pnpm test:int` | ✅ 64 |
+| `pnpm test:e2e` | ✅ 251: 3 new review tests, listed below |
+| Contract | ✅ 177 operations, each matching FEATURE_ENDPOINT_MATRIX exactly: the 4 `reviews.*` operations added. Generation is deterministic; `openapi:check` runs after the commit. |
+| Migrations | ✅ `0014` (reviews, review replies) generated; a further `drizzle-kit generate` finds no changes. Applied to the development database. |
+| Rebuilt image, fresh database | ✅ Rebuilt after the review fixes: 15 migrations; ready with jobs on; your reviews and posting a review 401 anonymously, an unknown club's reviews 404; no error logged; exit code 0. The temporary database was dropped. |
+| Mutation checks | ✅ Removing any of the 5 eligibility clauses (own booking, approved, ended, not absent, active club), the active-status or suspended-author summary filters, the block filter in the list or its moderator exception, the first-reply-only rule, or the skip for anonymized authors makes a test fail. |
+
+**M10 end-to-end cases:**
+
+- **Eligibility:**
+  - Refused with 422 `REVIEW_NOT_ALLOWED`: a session that has not ended; pending, rejected and cancelled bookings; attendance recorded as absent.
+  - Someone else's booking and an unknown booking get 404. A rating of 0, 6 or 2.5, or text of 2001 characters, gets 400.
+  - Allowed: present, excused, and no attendance record.
+  - A second review gets 409, and two concurrent submissions get 201 and 409. A club account gets 403.
+  - A suspended club takes none (404), and takes them again once restored.
+- **Listing and summary:**
+  - Four reviews give an average of 4 with their distribution, newest first, and paging gives no repeats.
+  - A viewer's block hides one review from their list, but their summary stays the same.
+  - A suspended author's review leaves the list and the summary, and returns on restore.
+  - An anonymized author's review shows with `author: null` and still counts.
+  - A review reported by the club's own staff goes to the admins (`escalated`), and its author reporting it gets 422. The admins' removal drops it from the summary, and the author's own list shows it `removed` with no text.
+  - The dashboard counts active reviews, and a suspended club's reviews get 404.
+- **Replies:**
+  - A manager without `community.moderate`, another club's owner and the explorer get 403; an unknown review gets 404.
+  - The owner still sees the review in the club's list after the reviewer blocked them (Q-49), and the first reply is created. An edit sets `editedAt`, and the staff member's id never appears.
+  - Exactly one `review.replied` notification reaches the reviewer; an anonymized reviewer gets none. A suspended club cannot reply (422).
+
 ## 2026-12-24: M9 (community: posts, comments, stories, memberships, community reports)
 
 Committed on `feat/backend-foundation` after M13 (`aa7ad5a`). Nothing is pushed: the repository has no remote.

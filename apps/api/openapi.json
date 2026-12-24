@@ -17546,9 +17546,496 @@
         ]
       }
     },
+    "/v1/bookings/{bookingId}/review": {
+      "post": {
+        "description": "BR-REV-1: your own approved booking, once its session has ended (not cancelled), unless the club recorded you as absent. One review per booking, final once posted (Q-14). Rating 1 to 5, optional text up to 2000 characters (BR-REV-2).\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** The booking’s explorer.",
+        "operationId": "reviews.create",
+        "parameters": [
+          {
+            "name": "bookingId",
+            "required": true,
+            "in": "path",
+            "description": "Booking id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such booking of yours, or the club is suspended",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`REVIEW_EXISTS`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`REVIEW_NOT_ALLOWED`: not approved, not ended yet, or recorded absent",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Review a booking",
+        "tags": [
+          "Reviews"
+        ]
+      }
+    },
+    "/v1/me/reviews": {
+      "get": {
+        "description": "Newest first, with each club’s reply. Reviews removed by Hobbi are listed with their status and no text (Q-52).\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Explorer accounts.",
+        "operationId": "reviews.listMine",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1–100, default 20)",
+            "schema": {
+              "default": 20,
+              "description": "Page size (1–100, default 20)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from `page.nextCursor` of the previous page",
+            "schema": {
+              "description": "Opaque cursor from `page.nextCursor` of the previous page",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of reviews",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Your reviews",
+        "tags": [
+          "Reviews"
+        ]
+      }
+    },
+    "/v1/clubs/{clubId}/reviews": {
+      "get": {
+        "description": "Active reviews, newest first, with the rating summary (BR-REV-3). Reviews by suspended authors are left out of both; anonymized authors show as “Deleted user” and still count (Q-50). The summary is the same for everyone; signed-in viewers do not see reviews by someone in a block with them (Q-49).\n\n**Authentication:** optional (cookie session or bearer token)\n**Access:** Anyone.",
+        "operationId": "reviews.listForClub",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "description": "Club id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1–100, default 20)",
+            "schema": {
+              "default": 20,
+              "description": "Page size (1–100, default 20)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from `page.nextCursor` of the previous page",
+            "schema": {
+              "description": "Opaque cursor from `page.nextCursor` of the previous page",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reviews and the summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubReviewPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such club, or suspended",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "A club’s reviews",
+        "tags": [
+          "Reviews"
+        ]
+      }
+    },
+    "/v1/reviews/{reviewId}/reply": {
+      "put": {
+        "description": "The club’s one reply, created or replaced (BR-REV-2). It shows the club, never the staff member. The reviewer is notified of the first reply only. Not for suspended clubs (Q-51).\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Staff with `community.moderate` of the reviewed club.",
+        "operationId": "reviews.upsertReply",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "required": true,
+            "in": "path",
+            "description": "Review id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertReplyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The review with the reply",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such review",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`REVIEW_NOT_ALLOWED`: the club is suspended",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Reply to a review",
+        "tags": [
+          "Reviews"
+        ]
+      }
+    },
     "/v1/admin/dashboard": {
       "get": {
-        "description": "The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users. Reviews and campaigns join with their milestones.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Platform admins only (BR-ADM-1).",
+        "description": "The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users. Campaigns join with M11.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Platform admins only (BR-ADM-1).",
         "operationId": "admin.getDashboard",
         "parameters": [],
         "responses": {
@@ -17629,7 +18116,7 @@
     },
     "/v1/admin/stats": {
       "get": {
-        "description": "Daily counts in UTC from `from` to `to` (inclusive, at most 366 days): sign-ups, new clubs, bookings requested and approved, messages and reports.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Platform admins only (BR-ADM-1).",
+        "description": "Daily counts in UTC from `from` to `to` (inclusive, at most 366 days): sign-ups, new clubs, bookings requested and approved, messages, reports and reviews.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Platform admins only (BR-ADM-1).",
         "operationId": "admin.getPlatformStats",
         "parameters": [
           {
@@ -20142,6 +20629,8 @@
           "MEMBERSHIP_INVALID_STATE",
           "NOT_A_MEMBER",
           "REPORT_NOT_CLUB",
+          "REVIEW_NOT_ALLOWED",
+          "REVIEW_EXISTS",
           "IDEMPOTENCY_KEY_REQUIRED",
           "IDEMPOTENCY_KEY_INVALID",
           "IDEMPOTENCY_KEY_REUSED",
@@ -27764,6 +28253,388 @@
           "note": "Possible threat; needs the Hobbi team."
         }
       },
+      "CreateReviewRequest": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "body": {
+            "description": "Optional text, up to 2000 characters",
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "rating"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "rating": 5,
+          "body": "Friendly coaches and clean walls."
+        }
+      },
+      "ReviewView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "club": {
+            "$ref": "#/components/schemas/ClubSummary"
+          },
+          "activity": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "description": "UUID",
+                "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          "sessionStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          },
+          "author": {
+            "nullable": true,
+            "description": "Null when the author deleted their account: show “Deleted user” (Q-09)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonSummary"
+              }
+            ]
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "body": {
+            "nullable": true,
+            "description": "Null when there is no text, or the review was removed",
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "hidden",
+              "removed"
+            ],
+            "description": "Others only ever see `active`; your own list shows removed reviews too"
+          },
+          "reply": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewReply"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "club",
+          "activity",
+          "sessionStartsAt",
+          "author",
+          "rating",
+          "body",
+          "status",
+          "reply",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "1c3e5a7b-9d1f-4b3c-8e5a-7b9d1f3c5e7a",
+          "club": {
+            "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+            "slug": "boulder-buda",
+            "name": "Boulder Buda",
+            "verified": true
+          },
+          "activity": {
+            "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+            "title": "Beginner bouldering"
+          },
+          "sessionStartsAt": "2027-01-20T17:00:00Z",
+          "author": {
+            "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+            "displayName": "Alex",
+            "username": "alex.explores",
+            "avatar": null
+          },
+          "rating": 5,
+          "body": "Friendly coaches and clean walls.",
+          "status": "active",
+          "reply": {
+            "body": "Thank you, see you next week!",
+            "createdAt": "2027-01-21T09:00:00Z",
+            "editedAt": null
+          },
+          "createdAt": "2027-01-20T19:30:00Z"
+        }
+      },
+      "ReviewReply": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          },
+          "editedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          }
+        },
+        "required": [
+          "body",
+          "createdAt",
+          "editedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewView"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "id": "1c3e5a7b-9d1f-4b3c-8e5a-7b9d1f3c5e7a",
+              "club": {
+                "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+                "slug": "boulder-buda",
+                "name": "Boulder Buda",
+                "verified": true
+              },
+              "activity": {
+                "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+                "title": "Beginner bouldering"
+              },
+              "sessionStartsAt": "2027-01-20T17:00:00Z",
+              "author": {
+                "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+                "displayName": "Alex",
+                "username": "alex.explores",
+                "avatar": null
+              },
+              "rating": 5,
+              "body": "Friendly coaches and clean walls.",
+              "status": "active",
+              "reply": {
+                "body": "Thank you, see you next week!",
+                "createdAt": "2027-01-21T09:00:00Z",
+                "editedAt": null
+              },
+              "createdAt": "2027-01-20T19:30:00Z"
+            }
+          ],
+          "page": {
+            "nextCursor": null,
+            "hasMore": false
+          }
+        }
+      },
+      "ClubReviewPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewView"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/RatingSummary"
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "summary"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "id": "1c3e5a7b-9d1f-4b3c-8e5a-7b9d1f3c5e7a",
+              "club": {
+                "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+                "slug": "boulder-buda",
+                "name": "Boulder Buda",
+                "verified": true
+              },
+              "activity": {
+                "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+                "title": "Beginner bouldering"
+              },
+              "sessionStartsAt": "2027-01-20T17:00:00Z",
+              "author": {
+                "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+                "displayName": "Alex",
+                "username": "alex.explores",
+                "avatar": null
+              },
+              "rating": 5,
+              "body": "Friendly coaches and clean walls.",
+              "status": "active",
+              "reply": {
+                "body": "Thank you, see you next week!",
+                "createdAt": "2027-01-21T09:00:00Z",
+                "editedAt": null
+              },
+              "createdAt": "2027-01-20T19:30:00Z"
+            }
+          ],
+          "page": {
+            "nextCursor": null,
+            "hasMore": false
+          },
+          "summary": {
+            "average": 4.6,
+            "count": 23,
+            "distribution": {
+              "1": 0,
+              "2": 1,
+              "3": 1,
+              "4": 5,
+              "5": 16
+            }
+          }
+        }
+      },
+      "RatingSummary": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "nullable": true,
+            "description": "Rounded to one decimal; null without reviews",
+            "type": "number"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "distribution": {
+            "type": "object",
+            "properties": {
+              "1": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "2": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "3": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "4": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "5": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "average",
+          "count",
+          "distribution"
+        ],
+        "additionalProperties": false
+      },
+      "UpsertReplyRequest": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "body": "Thank you, see you next week!"
+        }
+      },
       "AdminDashboard": {
         "type": "object",
         "properties": {
@@ -27862,6 +28733,12 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991,
                 "description": "Unexpired stories (M9)"
+              },
+              "activeReviews": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Reviews not removed (M10)"
               }
             },
             "required": [
@@ -27875,7 +28752,8 @@
               "upcomingSessions",
               "bookingsLast30Days",
               "visiblePosts",
-              "liveStories"
+              "liveStories",
+              "activeReviews"
             ],
             "additionalProperties": false
           },
@@ -27911,7 +28789,8 @@
             "upcomingSessions": 410,
             "bookingsLast30Days": 860,
             "visiblePosts": 5400,
-            "liveStories": 120
+            "liveStories": 120,
+            "activeReviews": 310
           },
           "generatedAt": "2027-01-12T10:00:00Z"
         }
@@ -27982,6 +28861,11 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "reviewsPosted": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -27992,7 +28876,8 @@
                 "bookingsRequested",
                 "bookingsApproved",
                 "messagesSent",
-                "reportsFiled"
+                "reportsFiled",
+                "reviewsPosted"
               ],
               "additionalProperties": false
             }
@@ -28016,7 +28901,8 @@
               "bookingsRequested": 40,
               "bookingsApproved": 33,
               "messagesSent": 210,
-              "reportsFiled": 2
+              "reportsFiled": 2,
+              "reviewsPosted": 3
             }
           ]
         }

@@ -15,3 +15,4 @@ export * from './messaging.js';
 export * from './realtime.js';
 export * from './admin.js';
 export * from './community.js';
+export * from './reviews.js';

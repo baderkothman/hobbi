@@ -18,8 +18,8 @@ import { visibleComment, visiblePost, visibleStory } from '../community/visibili
  * straight to the admins (`escalated`, per the report state machine) with no `club_id`: a club never
  * sees reports about itself, its activities or its media (BR-SAF-4). Posts and comments inside a
  * club community (M9) go to that community's moderators as `open` (Q-40); stories and personal
- * content go to the admins. Messages (M8) are private, so they go to the admins too. Reviews
- * arrive with M10.
+ * content go to the admins. Messages (M8) are private, so they go to the admins too, and so do
+ * reviews (M10): a club never judges reviews of itself.
  */
 @Injectable()
 export class ReportsService {
@@ -110,8 +110,18 @@ export class ReportsService {
         if (verdict === 'own') throw ProblemException.businessRule('CANNOT_REPORT_SELF', 'You cannot report your own message');
         return verdict === 'reportable';
       }
+      case 'review': {
+        // Q-49: always the admins' (a club never judges reviews of itself). Visible to the reporter, blocks aside.
+        const { rows } = await this.db.execute<{ author_user_id: string }>(sql`
+          SELECT r.author_user_id FROM reviews r JOIN clubs k ON k.id = r.club_id AND k.status = 'active' AND k.deleted_at IS NULL
+          WHERE r.id = ${id}::uuid AND r.status = 'active'
+            AND EXISTS (SELECT 1 FROM users ra WHERE ra.id = r.author_user_id AND ra.status <> 'suspended')`);
+        if (!rows[0]) return false;
+        if (rows[0].author_user_id === reporter.id) throw ProblemException.businessRule('CANNOT_REPORT_SELF', 'You cannot report your own review');
+        return true;
+      }
       default:
-        return false; // review: not built yet (M10)
+        return false;
     }
   }
 }

@@ -1,5 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { check, index, integer, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { activities } from './activities.js';
+import { bookings } from './bookings.js';
 import { clubs } from './clubs.js';
 import { contentStatus, membershipStatus, postVisibility } from './enums.js';
 import { users } from './identity.js';
@@ -136,4 +138,57 @@ export const stories = pgTable(
     index('stories_expiry_idx').on(t.expiresAt),
     check('stories_caption_ck', sql`${t.caption} IS NULL OR char_length(${t.caption}) <= 200`),
   ],
+);
+
+/**
+ * Reviews (BR-REV-1..3): one per approved booking of an ended session, final once posted (Q-14).
+ * Kept when the author is anonymized (Q-09).
+ */
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'restrict' }),
+    clubId: uuid()
+      .notNull()
+      .references(() => clubs.id, { onDelete: 'cascade' }),
+    activityId: uuid()
+      .notNull()
+      .references(() => activities.id, { onDelete: 'cascade' }),
+    authorUserId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    rating: smallint().notNull(),
+    body: text(),
+    status: contentStatus().notNull().default('active'),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('reviews_booking_uq').on(t.bookingId),
+    index('reviews_club_idx').on(t.clubId, t.status, t.createdAt.desc(), t.id.desc()),
+    index('reviews_author_idx').on(t.authorUserId, t.createdAt.desc()),
+    check('reviews_rating_ck', sql`${t.rating} BETWEEN 1 AND 5`),
+    check('reviews_body_ck', sql`${t.body} IS NULL OR char_length(${t.body}) <= 2000`),
+  ],
+);
+
+/** The club's one reply to a review (BR-REV-2). `author_user_id` is for the club's records only. */
+export const reviewReplies = pgTable(
+  'review_replies',
+  {
+    reviewId: uuid()
+      .primaryKey()
+      .references(() => reviews.id, { onDelete: 'cascade' }),
+    clubId: uuid()
+      .notNull()
+      .references(() => clubs.id, { onDelete: 'cascade' }),
+    authorUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    body: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    editedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [check('review_replies_body_ck', sql`char_length(${t.body}) BETWEEN 1 AND 2000`)],
 );
