@@ -39,3 +39,8 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## In this repo
+- pnpm workspace: run scripts with `pnpm --filter mobile <script>` from the root. Typed routes regenerate only while Metro runs, so `tsc` rejects a new route until Metro has seen it.
+- EAS builds, submits and updates publish beyond this machine: ask first (root `AGENTS.md`). Testing uses Expo Go. Admin screens are web-only (FD-03).
+- Maestro: `.maestro/README.md`. Journeys run as `E2E_PASSWORD=… node .maestro/jN/run.mjs --device <id> --app-id <Expo Go bundle id>` against the e2e API, with Metro started with `EXPO_PUBLIC_API_URL=http://localhost:3012` and, on Android, `adb reverse` for ports 8081, 3012 and 9000. Run one platform at a time, and don't edit `apps/mobile` or `packages/*` during a run: Metro reloads mid-flow.

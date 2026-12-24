@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Hobbi web end-to-end
+- Playwright needs a production build on port 3000. `NEXT_PUBLIC_*` values are inlined at build time, and the X03 gallery tests fail without the gallery flag: `NEXT_PUBLIC_API_URL=http://localhost:3012 NEXT_PUBLIC_DEV_GALLERY=true pnpm build`, then `pnpm start --port 3000`. Stop the old server by PID (`lsof -tiTCP:3000 -sTCP:LISTEN`) first.
+- Run: `E2E_API_URL=http://localhost:3012 E2E_PASSWORD=… pnpm e2e [spec]`. Projects: `chromium-desktop`, `chromium-mobile`, `webkit-desktop`. Without `E2E_API_URL` the suite targets the dev API on 3002.
