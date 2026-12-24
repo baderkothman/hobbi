@@ -28,6 +28,11 @@ export default function AppLayout() {
         <Stack.Screen name="club/activity/new" options={{ title: m.editor.newTitle, headerLargeTitle: false }} />
         <Stack.Screen name="club/activity/[activityId]/edit" options={{ title: m.editor.editTitle, headerLargeTitle: false }} />
         <Stack.Screen name="club/activity/[activityId]/schedule" options={{ title: m.schedule.title, headerLargeTitle: false }} />
+        <Stack.Screen name="clubs/[clubId]" options={{ title: '', headerLargeTitle: false }} />
+        <Stack.Screen name="post/[postId]" options={{ title: m.community.comment, headerLargeTitle: false }} />
+        <Stack.Screen name="conversation/[conversationId]" options={{ title: m.messages.title, headerLargeTitle: false }} />
+        <Stack.Screen name="person/[userId]" options={{ title: '', headerLargeTitle: false }} />
+        <Stack.Screen name="club/members" options={{ title: m.members.title, headerLargeTitle: false }} />
         <Stack.Screen name="notifications" options={{ title: m.notifications.title, headerLargeTitle: false }} />
         <Stack.Screen name="waitlist/[entryId]" options={{ title: m.offer.title, headerLargeTitle: false }} />
         <Stack.Screen name="security" options={{ title: m.security.title, headerLargeTitle: false }} />

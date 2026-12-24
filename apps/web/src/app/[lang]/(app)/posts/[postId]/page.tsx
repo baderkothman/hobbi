@@ -29,8 +29,14 @@ export default function PostDetail() {
     getNextPageParam: nextCursor,
   });
   const [body, setBody] = useState('');
+  // Comment counts also show in the feed and on club pages.
   const refresh = () =>
-    Promise.all([queryClient.invalidateQueries({ queryKey: apiKey('/v1/posts/{postId}/comments', params) }), queryClient.invalidateQueries({ queryKey: apiKey('/v1/posts/{postId}', params) })]);
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: apiKey('/v1/posts/{postId}/comments', params) }),
+      queryClient.invalidateQueries({ queryKey: apiKey('/v1/posts/{postId}', params) }),
+      queryClient.invalidateQueries({ queryKey: apiKey('/v1/feed') }),
+      queryClient.invalidateQueries({ queryKey: apiKey('/v1/clubs/{clubId}/posts') }),
+    ]);
   const add = useMutation({
     mutationFn: () => unwrap(api().POST('/v1/posts/{postId}/comments', { params, body: { body: body.trim() } })),
     onSuccess: async () => {

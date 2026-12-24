@@ -1,0 +1,20 @@
+# J5 (native): the club approves the request to join in C14.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: dashboard-members
+    timeout: 60000
+- tapOn:
+    id: dashboard-members
+- extendedWaitUntil:
+    visible: ${NAME}
+    timeout: 20000
+- tapOn:
+    id: membership-approve
+- extendedWaitUntil:
+    visible:
+      id: member
+    timeout: 20000

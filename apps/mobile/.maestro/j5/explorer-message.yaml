@@ -1,0 +1,37 @@
+# J5 (native): the explorer messages the club from its profile and keeps the thread open; the club
+# reads and replies through the API meanwhile, and both arrive live (no reload).
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- openLink: ${APP_URL}/--/clubs/${CLUB_ID}
+- extendedWaitUntil:
+    visible:
+      id: club-message
+    timeout: 30000
+- tapOn:
+    id: club-message
+- extendedWaitUntil:
+    visible:
+      id: message-input
+    timeout: 20000
+- tapOn:
+    id: message-input
+- inputText: Hello, is there parking nearby?
+- tapOn:
+    id: message-send
+- extendedWaitUntil:
+    visible: Hello, is there parking nearby\?
+    timeout: 20000
+# The harness now marks it read and replies as the club.
+- extendedWaitUntil:
+    visible: Yes, free parking behind the studio.
+    timeout: 90000
+- extendedWaitUntil:
+    visible: '.* · Seen'
+    timeout: 30000
+- takeScreenshot: screenshots/j5-thread

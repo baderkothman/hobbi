@@ -1,0 +1,28 @@
+# J5 (native): the club opens its inbox (C18) and replies as the club.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: dashboard-verification
+    timeout: 60000
+- tapOn: Inbox
+- extendedWaitUntil:
+    visible:
+      id: conversation
+    timeout: 20000
+- tapOn:
+    id: conversation
+- extendedWaitUntil:
+    visible:
+      id: message-input
+    timeout: 20000
+- tapOn:
+    id: message-input
+- inputText: See you at the session!
+- tapOn:
+    id: message-send
+- extendedWaitUntil:
+    visible: See you at the session!
+    timeout: 20000

@@ -39,7 +39,7 @@ export function harness({ API, DEVICE, APP_ID, APP_URL, PASSWORD }, flowsDir) {
       if (!expect.includes(r.status)) throw new Error(`${method} ${path}: ${r.status} ${text.slice(0, 300)}`);
       return text ? JSON.parse(text) : undefined;
     };
-    return { get: (p) => call('GET', p), post: (p, b) => call('POST', p, b ?? {}), put: (p, b) => call('PUT', p, b) };
+    return { get: (p) => call('GET', p), post: (p, b) => call('POST', p, b ?? {}), put: (p, b) => call('PUT', p, b), patch: (p, b) => call('PATCH', p, b) };
   }
 
   async function register(accountType, displayName) {

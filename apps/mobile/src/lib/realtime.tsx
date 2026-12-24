@@ -1,4 +1,5 @@
 import { createRealtime, type IoFactory, type RealtimeClient, type RealtimeEvents } from '@hobbi/api-client';
+import { addMessage, clubUnreadKey, conversationKey, messagesKey } from '@/features/message-cache';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
@@ -54,7 +55,16 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       client.on('unread.counts', (data) => {
         setValue({ client, connected: true });
         if ('notifications' in data) queryClient.setQueryData(unreadKey, data);
+        else queryClient.setQueryData(clubUnreadKey(data.clubId), data.conversations);
       }),
+      // Messaging (E18, E19, C18): delivery is at most once; a reconnect refetches everything.
+      client.on('message.created', ({ message }) => {
+        addMessage(queryClient, message);
+        void queryClient.invalidateQueries({ queryKey: ['hobbi', '/v1/conversations'] });
+      }),
+      client.on('message.removed', ({ conversationId }) => void queryClient.invalidateQueries({ queryKey: messagesKey(conversationId) })),
+      client.on('conversation.read', ({ conversationId }) => void queryClient.invalidateQueries({ queryKey: conversationKey(conversationId) })),
+      client.on('conversation.updated', () => void queryClient.invalidateQueries({ queryKey: ['hobbi', '/v1/conversations'] })),
       client.on('notification.created', ({ notification }) => {
         void queryClient.invalidateQueries({ queryKey: ['hobbi', '/v1/notifications'] });
         // Booking and waitlist decisions change lists the person may have open (E07, E08, E10, C10).

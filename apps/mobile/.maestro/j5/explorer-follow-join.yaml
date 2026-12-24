@@ -1,0 +1,43 @@
+# J5 (native): from an activity, the explorer opens the club (E06), follows it and asks to join.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- tapOn:
+    id: discover-q
+- inputText: ${TITLE}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: '${TITLE}, .*'
+    timeout: 20000
+- tapOn: '${TITLE}, .*'
+- extendedWaitUntil:
+    visible:
+      id: activity-club
+    timeout: 20000
+- tapOn:
+    id: activity-club
+- extendedWaitUntil:
+    visible:
+      id: club-follow
+    timeout: 20000
+- tapOn:
+    id: club-follow
+- extendedWaitUntil:
+    visible:
+      id: club-unfollow
+    timeout: 20000
+- assertVisible: Request to join
+- tapOn:
+    id: club-join
+- tapOn:
+    text: OK
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: club-withdraw
+    timeout: 20000

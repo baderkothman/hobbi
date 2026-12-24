@@ -135,7 +135,11 @@ export default function ActivityScreen() {
             {a.title}
           </Text>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-            <Text tone="muted">{a.club.name}</Text>
+            <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/clubs/[clubId]', params: { clubId: a.club.id } })} hitSlop={8} testID="activity-club">
+              <Text tone="accent" weight="semibold">
+                {a.club.name}
+              </Text>
+            </Pressable>
             {a.club.verified ? <VerifiedMark /> : null}
           </View>
         </View>
