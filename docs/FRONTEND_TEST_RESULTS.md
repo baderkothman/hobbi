@@ -1,0 +1,73 @@
+# Frontend Test Results
+
+Phase 3 (foundation), 2026-12-24, branch `feat/frontend-foundation`. Every result below was run against the **real local API** (`node --env-file=.env dist/main.js`, PostgreSQL 17 and MinIO in Docker). There are no mocks; the only fixtures are the isolated component galleries. Untested areas are listed at the end and are **not** claimed as working.
+
+## Workspace checks
+
+| Check | Result |
+|---|---|
+| `pnpm lint` (8 tasks, web ESLint and `expo lint` included) | ✅ pass |
+| `pnpm typecheck` (13 tasks) | ✅ pass |
+| `pnpm build` (7 tasks). The web production build ran **with the API stopped**. | ✅ pass |
+| `pnpm test` (10 tasks: API, validation, design-tokens, i18n, api-client) | ✅ pass |
+| `pnpm check:clients` (now also checks design-tokens and i18n for server-only imports) | ✅ pass |
+| `pnpm openapi:check` | ✅ contract in sync (the backend contract is unchanged) |
+| `node scripts/check-screen-matrix.mjs` | ✅ 193 of 193 operations mapped |
+| `npx expo-doctor` | ✅ 20/20 |
+| `npx expo export --platform ios --platform android` | ✅ Hermes bundles: iOS 5.3 MB, Android 5.5 MB |
+
+## Unit tests added
+
+| Package | Tests | Notable assertions |
+|---|---|---|
+| `@hobbi/design-tokens` | 19 | WCAG AA for ink and muted text on every surface. Ink on chrome, regular and thick glass (plus the Android dense fills) composited over **black and white**. Muted text on the thick and calm materials. Every status badge, all 12 category pairs, the primary button and links, in light and dark. The token CSS declares each light token on `:root`, redeclares it for both dark selectors, and has all three opaque fallbacks. |
+| `@hobbi/api-client` | 18, with type checks | Failure classification and field-error mapping. **Five concurrent 401s cause exactly one refresh**, and every request is replayed with the new token. A rejected refresh token ends the session without retrying. A failed login never triggers a refresh. A POST body is replayed. A failed refresh returns the original 401 instead of throwing. Query keys, cursors, UUID v4 idempotency keys. The realtime envelope, unsubscribe and reconnect. The event types equal `@hobbi/validation/realtime` (checked by `vitest --typecheck`). |
+| `@hobbi/i18n` | 4, plus the type check | The Arabic and English keys match. Every Arabic string contains Arabic script. All 99 error codes are covered (also enforced by `Record<ErrorCode, …>`). Western digits in Arabic. |
+
+## Web end-to-end (Playwright 1.66, `apps/web/e2e`)
+
+**47 passed, 4 skipped on purpose.** The skipped tests are UI sign-in tests that run in one project only, to stay inside the API's login rate limit. The app was served from a production build.
+
+| Area | Desktop Chromium | Mobile Chromium (Pixel 7) | Desktop WebKit |
+|---|---|---|---|
+| Locale: Accept-Language redirect to `/ar`, `lang`/`dir` rendered on the server, query string kept on the API's fixed links, cookie wins, unknown locale returns 404 | ✅ | ✅ | ✅ |
+| Theme and material: the cookie applies before hydration; the OS dark preference is followed | ✅ | ✅ | ✅ |
+| Sign-in: signed-out redirect with `next`, client validation, localized API error in Arabic (`INVALID_CREDENTIALS`), sign-in to `next`, sign-out notice | ✅ | validation and redirect ✅ (sign-in skipped) | validation and redirect ✅ (sign-in skipped) |
+| Explorer shell, settings (language → `/ar` RTL, dark, reduce transparency, all persisted), security (this device, confirmation before signing out other devices), no horizontal overflow | ✅ | ✅ | ✅ |
+| Session-ended dialog after the cookie is lost mid-session, then sign-in with `reason=expired&next` | ✅ | ✅ | ✅ |
+| Club shell with the no-club state; admin console shell | ✅ | ✅ | ✅ |
+| Gallery in `en` and `ar`: the four material combinations, the opaque fill value, `blur(24px)` on glass, **text colour inside themed subtrees**, no overflow | ✅ | ✅ | ✅ |
+| No console errors or hydration errors (checked on every test) | ✅ | ✅ | ✅ |
+
+**Defect found by visual review and fixed:** text inside a dark subtree of the gallery rendered in the light theme's ink. The shadcn aliases were declared on `:root` only, so custom properties resolved at the root. They are now also declared on `[data-theme]` and `[data-material]`, and a test assertion covers it.
+
+## Native (Maestro, Expo Go, `apps/mobile/.maestro`)
+
+| Flow | iOS 26.5 simulator (iPhone 17 Pro) | Android API 36 emulator (Pixel 9 Pro) |
+|---|---|---|
+| `explorer-session`: client validation, sign-in with tokens in SecureStore, settings, sessions list with "This device", back, sign-out with notice | ✅ | ✅ |
+| `club-shell`: club account routing, no-club state, sign-out | ✅ | ✅ |
+| `admin-web-only`: FD-03 screen for admins | ✅ | ✅ |
+| `rtl-language`: Arabic UI and back to English (in Expo Go: Arabic text, left-to-right layout, restart notice, per G-13) | ✅ | ✅ |
+
+No runtime errors were logged by Metro during the final runs. Visual checks: iOS 26 renders the system Liquid Glass on the welcome panel and the native back button; Android renders the tinted material.
+
+**Defects found on devices and fixed:**
+
+1. A realtime refresh loop on native, which reached 429 on the refresh endpoint. The root cause is G-15. Fixed with long-polling plus at most one bounded refresh.
+2. A "Session ended" notice on a first launch with no previous session.
+3. An unhandled rejection when a refresh failed inside the fetch wrapper.
+4. Hermes missing `Intl` crashed the security screen (G-16).
+5. An endless RTL reload loop in Expo Go (G-13).
+6. The "You signed out" notice was overwritten by the post-logout socket.
+7. The sign-in screen had no visible back control.
+
+## Not tested or blocked (not claimed)
+
+- **Physical devices:** no iPhone or Android phone was tested, so physical-phone networking is untested. Simulator and emulator only.
+- **Development builds:** not built (FD-08 bundle ids). On-device iOS 26 glass, RTL layout mirroring on native, push and `expo-updates` reload are untested.
+- **iOS < 26 and Android < 12 material fallbacks:** the code paths exist but have not been run on those OS versions.
+- **Performance:** no profiling of glass rendering yet (Chrome trace and React Native perf monitor). The LIQUID_GLASS matrix §4 plan still applies.
+- **Accessibility tooling:** no axe scan (no package approved yet), no VoiceOver or TalkBack pass, no Dynamic Type or font-scale pass. Contrast is covered by the token tests.
+- **Web e2e in CI:** not wired yet. It needs a running API with a CI environment in the workflow. CI already runs lint, typecheck, build, unit tests, the client checks and the screen-matrix check. The workflow has never run on GitHub (no remote).
+- **Realtime event delivery to the UI:** the connection was verified (web through the provider, native over polling), but there are no consumer screens until Phase 4.

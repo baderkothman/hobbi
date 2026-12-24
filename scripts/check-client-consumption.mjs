@@ -50,7 +50,7 @@ for (const app of ['web', 'mobile']) {
 
 const SERVER_ONLY = /from ['"](node:[^'"]+|pg|drizzle-orm[^'"]*|@nestjs\/[^'"]+)['"]|require\(['"](node:|pg|@nestjs)/;
 const walk = (dir) => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]));
-for (const pkg of ['api-client', 'types', 'validation']) {
+for (const pkg of ['api-client', 'types', 'validation', 'design-tokens', 'i18n']) {
   const hits = walk(join(root, 'packages', pkg, 'dist')).filter((file) => /\.(js|d\.ts)$/.test(file) && SERVER_ONLY.test(readFileSync(file, 'utf8')));
   if (hits.length) {
     failed = true;

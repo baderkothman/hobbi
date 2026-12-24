@@ -88,13 +88,33 @@ Status: **Reviewed 2026-12-24.** G-07 is approved as an additive API change (FD-
 | **Evidence** | `community.listStoryFeed` returns stories from accounts you follow, plus your own. No operation returns one club's stories. |
 | **Interim** | The club profile shows no stories rail. C15 shows the club's own stories from the feed. |
 
+### G-15: native realtime is refused over WebSocket (High; found in Phase 3)
+
+| | |
+|---|---|
+| **Affected screens** | Every native realtime consumer: E18, E19, E20, C18, badges |
+| **Evidence** | WEBSOCKET_EVENTS rejects a handshake with an `Origin` outside `CORS_ORIGINS` "whatever the credential". React Native's WebSocket sends an `Origin`. Reproduced on 2026-12-24 with `socket.io-client` and a valid native bearer token against the local API: no `Origin` → connected; `Origin: http://localhost:8081` or `http://localhost:3002` → `connect_error {code: UNAUTHORIZED}`. On the simulators this produced a reconnect-and-refresh loop until the refresh endpoint answered 429 (now fixed on the client). |
+| **Effect** | Native realtime can't use the WebSocket transport. |
+| **Expected capability** | Apply the Origin check only to cookie-authenticated handshakes. A bearer token isn't an ambient credential, so cross-site WebSocket hijacking doesn't apply to it. The other option is to allowlist the native origins explicitly. |
+| **Interim (in place)** | Native uses the Socket.IO long-polling transport (`transports: ['polling']`), whose XHR requests send no `Origin`. It was verified to connect and receive `unread.counts`. It uses more requests than a WebSocket and needs re-measuring before production. No header is spoofed. |
+
+### G-14: the API dev script serves no CORS headers (High for local development; found in Phase 3)
+
+| | |
+|---|---|
+| **Affected** | Every web flow during local development |
+| **Evidence** | `pnpm --filter api dev` (`PORT=3002 nest start --watch`) answers `OPTIONS` preflights with 404 and sends no `Access-Control-*` or `Vary: Origin` headers. Its CSRF trusted-origin list behaves as if empty, so a browser sign-in from `http://localhost:3000` gets `403 CSRF_REJECTED`. The same compiled `dist/main.js` started with `node --env-file=.env dist/main.js` sends correct CORS headers and accepts the trusted origin. The API's own CORS e2e test passes, because it builds the app differently. `.env` parses to `CORS_ORIGINS=["http://localhost:3000"]`. |
+| **Likely area** | The order in which `.env` is loaded under `nest start --watch` (ConfigModule) relative to `configureApp`. Not investigated further, because it is backend tooling. |
+| **Interim** | LOCAL_DEVELOPMENT §5 runs the built API with `--env-file`. Needs a backend fix, for example `node --env-file-if-exists=.env` in the dev script. |
+
 ## Platform and configuration gaps (frontend-owned, listed for visibility)
 
 | ID | Gap | Affected | Proposal |
 |---|---|---|---|
 | G-09 | Password-reset and invitation links point to web routes (`PASSWORD_RESET_URL`, `CLUB_INVITATION_URL`). Native has no universal or app links. | A05, A07 on native | Phase 3: the web routes work on phones. Later, with your approval: associated domains (iOS) and verified app links (Android), served by `apps/web` on the production domain. That needs the production domain and an app identity (FD-08). |
-| G-12 | Push delivery needs Q-11 credentials, `PUSH_TRANSPORT=expo` and a development build. Expo Go has no remote push in SDK 58. | E30 | Registration code is built and marked **blocked** until it is configured and tested on a device. |
-| G-13 | Changing RTL at runtime on native needs `Updates.reloadAsync()`, which doesn't work in Expo Go. | Language switch (N) | Use a development build for RTL QA. Expo Go shows "restart the app to apply". |
+| G-12 | Push delivery needs Q-11 credentials, `PUSH_TRANSPORT=expo` and a development build. Expo Go has no remote push in SDK 58. | E30 | Not built yet (Phase 4). It stays **blocked** until push is configured and tested on a device. |
+| G-13 | Changing RTL at runtime on native needs `Updates.reloadAsync()`, which doesn't work in Expo Go. | Language switch (N) | **Verified in Phase 3:** in Expo Go, `forceRTL` doesn't take effect, even after a reload. The app reloads once, then shows Arabic text in a left-to-right layout with a "restart the app" notice. The reload loop this caused was fixed. Full RTL layout QA needs a development build (blocked by FD-08). |
+| G-16 | Hermes in Expo Go SDK 58 ships without `Intl.DateTimeFormat` or `Intl.RelativeTimeFormat` ("undefined cannot be used as a constructor"). It probably lacks `Intl.PluralRules` too. | Every native date, time, relative-time and plural label | Phase 3 has guarded fallbacks (an unambiguous `YYYY-MM-DD HH:mm`). **Before the date-heavy Phase 4 screens:** check a development build. If Intl is still missing, add the `@formatjs/intl-*` polyfills (needs dependency approval). |
 
 ## Design and asset gaps (need your approval; see FRONTEND_ARCHITECTURE §6)
 

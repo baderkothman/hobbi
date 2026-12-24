@@ -66,3 +66,49 @@ Run these from the repository root.
 **Notifications and push:** with `PUSH_TRANSPORT=log` (the default), pushes are printed as a summary (count and types, never tokens or text) instead of being sent; in-app notifications are at `GET /v1/notifications`. The outbox relay and the reminder sweep run only when `JOBS_ENABLED=true`. Queued messages are in the `outbox` schema (`SELECT topic, attempts, last_error FROM outbox.messages`).
 
 **Seed data:** `pnpm --filter api db:seed` (after a build) adds five synthetic accounts to the local database: an admin, three explorers and a club account, all `@example.com`. The command refuses production and non-local hosts. It is additive and repeatable. The first run prints a random development password **once**. To get a new one, either use the password-reset flow (`POST /v1/auth/password/forgot` with `LOG_LEVEL=debug`, then follow the logged link), or delete only the seed accounts by their fixed ids, `DELETE FROM users WHERE id::text LIKE '0b8f9a2e-5c1d-4e3f-8a7b-%'`, and run the seed again. Avoid deleting by email pattern, which would also remove accounts you registered yourself. Categories come from a migration, not the seed. The seed also adds two clubs owned by `club.owner@example.com`: `budapest-climbing` (verified, active subscription, one location) and `debrecen-chess` (unverified, inactive). `budapest-climbing` gets a published activity, *Beginner bouldering*, with a weekly series (Tuesday and Thursday, 18:30 Budapest time). Its sessions cover the 90 days after the day you seed, and the daily job extends them while the API runs with `JOBS_ENABLED`. `alex@example.com` holds an approved booking, with a ticket, on the first session. This is added only when the activity itself is first seeded.
+
+## 5. Frontend (web and mobile)
+
+Added in Phase 3 (2026-12-24). Architecture and decisions: [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md).
+
+**Run the API for the frontends:**
+
+```bash
+pnpm --filter api build
+cd apps/api && node --env-file=.env dist/main.js     # http://localhost:3002
+```
+
+⚠ `pnpm --filter api dev` (`nest start --watch`) currently answers **without CORS headers and with an empty CSRF trusted-origin list**, so every browser call from `http://localhost:3000` fails (preflight 404, `403 CSRF_REJECTED`). The built API started as above behaves correctly. This is tracked as G-14 in [FRONTEND_API_GAPS.md](FRONTEND_API_GAPS.md) and is waiting on a backend decision.
+
+**Web (`apps/web`, http://localhost:3000):**
+
+```bash
+cp apps/web/.env.example apps/web/.env.local   # NEXT_PUBLIC_API_URL=http://localhost:3002
+pnpm --filter web dev
+```
+
+- Pages live under `/{lang}` (`/en/...`, `/ar/...`). The component gallery is at `/en/dev/gallery`.
+- Signing in needs an account in the local database. Register one through the API (`POST /v1/auth/register`) or use the seed accounts.
+
+**Mobile (`apps/mobile`, Expo SDK 58, Expo Go):**
+
+```bash
+cd apps/mobile
+npx expo start            # i = iOS simulator, a = Android emulator, or scan the QR code with Expo Go
+```
+
+- Without `EXPO_PUBLIC_API_URL`, the app calls the API on the machine running Metro (`hostUri`) at port 3002.
+- **Physical phone:** join the same Wi-Fi as the computer; no IP address needs to be configured. The API already binds `0.0.0.0`, and native requests send no `Origin`, so `CORS_ORIGINS` doesn't apply.
+- **Android emulator:** `adb reverse tcp:8081 tcp:8081 && adb reverse tcp:3002 tcp:3002`.
+- **Development builds:** these are needed for right-to-left layout switching, push notifications and on-device iOS 26 glass. They are blocked until the iOS bundle id and Android package are chosen (FD-08).
+- Don't start Metro with `CI=1` while editing code. It disables file watching, so the app keeps running the bundle from when Metro started.
+
+**Tests:**
+
+| Command | What it does |
+|---|---|
+| `pnpm --filter web e2e` | Playwright against the real API: desktop Chromium, mobile Chromium, WebKit. Needs `E2E_PASSWORD` and the `web-e2e-*@example.com` accounts (see `apps/web/e2e/global-setup.ts`). |
+| `maestro test apps/mobile/.maestro/<flow>.yaml …` | Native flows. Instructions are in `apps/mobile/.maestro/README.md`. |
+| `node scripts/check-screen-matrix.mjs` | Every API operation is mapped to a screen. |
+
+**Test accounts:** create the admin with `pnpm --filter api admin:create --email web-e2e-admin@example.com` (the password is read from stdin). The explorer and club accounts are registered by the Playwright global setup.

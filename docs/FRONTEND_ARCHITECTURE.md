@@ -1,6 +1,31 @@
 # Frontend Architecture
 
-Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECISIONS.md) Part C). Nothing under `apps/web`, `apps/mobile` or `packages/*` has been changed, and no dependency has been installed. The decisions that need approval are listed in §11, numbered FD-01 to FD-14. Once approved, they will be recorded in [DECISIONS.md](DECISIONS.md).
+Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECISIONS.md) Part C). **Phase 3 (foundation) implemented** on 2026-12-24. See §0 for what differs from the plan, and [FRONTEND_TEST_RESULTS.md](FRONTEND_TEST_RESULTS.md).
+
+## 0. Phase 3 implementation notes (as built)
+
+- **Packages:**
+  - `@hobbi/design-tokens`: tokens plus the generated `tokens.css`. Theme and material attributes work on any element.
+  - `@hobbi/i18n`: new.
+  - `@hobbi/api-client`: errors, single-flight refresh, query and realtime helpers.
+- **Web:**
+  - shadcn/ui on Radix with `rtl: true`. Utilities come from `cn` (shadcn's maintained replacement for clsx plus tailwind-merge).
+  - Glass is a set of Tailwind utilities: `glass`, `glass-chrome`, `glass-regular`, `glass-thick`, `glass-calm`.
+  - `/{lang}` uses `next/root-params`. `dynamicParams` isn't available with Cache Components, so unknown locales get `notFound()`.
+- **Native:**
+  - Role groups use `Stack.Protected`.
+  - **NativeTabs are deferred to Phase 4.** Phase 3 has a single signed-in screen per role, and a one-tab bar would be misleading. `expo-router/native-tabs` is present in 58.1.2.
+  - Glass follows LIQUID_GLASS §2: `GlassView` on iOS 26, `BlurView` with `BlurTargetView` on Android 12+, opaque elsewhere.
+- **Deviations caused by findings:**
+  - Native realtime uses Socket.IO long-polling (G-15).
+  - Native dates fall back without Intl (G-16).
+  - The local API has to be started with `node --env-file=.env dist/main.js` (G-14).
+  - Expo Go can't flip RTL layout (G-13).
+- **Interim landing:** until P01 and each role's home ship, signed-in users land on Settings, and `/{lang}` redirects into the signed-in area. Navigation entries for unbuilt screens are declared but hidden (`ready: false`), so there are no dead links.
+- **Dependencies installed** (FD-09):
+  - Web: TanStack Query, socket.io-client, radix-ui, cva, cn, lucide-react, sonner, tw-animate-css, shadcn (dev), Playwright (dev).
+  - Mobile: TanStack Query, socket.io-client, expo-secure-store, expo-localization, expo-blur, expo-haptics, expo-updates, AsyncStorage, Google fonts, react-native-svg.
+  - Left for Phase 4: the pickers, expo-file-system, expo-notifications wiring, the date/time picker, react-table, the chart library and the QR renderer. Nothing under `apps/web`, `apps/mobile` or `packages/*` has been changed, and no dependency has been installed. The decisions that need approval are listed in §11, numbered FD-01 to FD-14. Once approved, they will be recorded in [DECISIONS.md](DECISIONS.md).
 
 Related documents:
 

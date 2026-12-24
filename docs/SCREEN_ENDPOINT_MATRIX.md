@@ -6,6 +6,8 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 - Operations are named by OpenAPI `operationId`. Paths, roles and errors are in `apps/api/openapi.json` and [FEATURE_ENDPOINT_MATRIX.md](FEATURE_ENDPOINT_MATRIX.md).
 - Realtime events are listed in [WEBSOCKET_EVENTS.md](WEBSOCKET_EVENTS.md).
 
+**Phase 3 (2026-12-24):** the screens marked **Built** below are done. Every other row is still **Planned** for Phase 4. Until P01 and each role's home screen ship, `/{lang}` and sign-in land on Settings.
+
 **Coverage:**
 
 - All **193 operations** map to at least one screen or to a named system consumer (§6).
@@ -19,14 +21,14 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | P01 Public home | Browse categories and activities | `discovery.listCategories`, `discovery.searchActivities` | n/a | Planned |
 | P02 Public activity | Public activity details | `discovery.getActivity`, `discovery.listActivitySessions`, `reviews.listForClub` | n/a | Planned |
 | P03 Public club | Public club details | `discovery.getClub`, `activities.listForClub`, `clubs.listLocations`, `reviews.listForClub` | n/a | Planned |
-| A02 Sign in | Login | `auth.login`, `accounts.getMe` | connect after sign-in | Planned |
+| A02 Sign in | Login | `auth.login`, `accounts.getMe` | connect after sign-in | **Built W N** (Phase 3) |
 | A03 Register | Account registration (18+) | `auth.register` | n/a | Planned |
 | A04 Forgot password | Password reset request | `auth.requestPasswordReset` | n/a | Planned |
 | A05 Reset password | Password reset | `auth.resetPassword` | n/a | Planned ⚠ G-09 (native) |
 | A06 Interests | Interests onboarding | `discovery.listCategories`, `accounts.replaceInterests` | n/a | Planned |
 | A07 Accept invitation | Manager invitations | `clubs.acceptManagerInvitation` | n/a | Planned ⚠ G-09 (native) |
-| A08 Session expired | Session handling | `auth.refreshToken` (native, single-flight) | `session.revoked` | Planned |
-| A09 Pending deletion | Restricted session | `accounts.getMe`, `accounts.cancelDeletion`, `auth.logout` | n/a | Planned |
+| A08 Session expired | Session handling | `auth.refreshToken` (native, single-flight) | `session.revoked` | **Built W N** (W dialog; N returns to welcome with notice) |
+| A09 Pending deletion | Restricted session | `accounts.getMe`, `accounts.cancelDeletion`, `auth.logout` | n/a | **Built W N** (not yet exercised end to end) |
 
 ## 2. Explorer
 
@@ -55,8 +57,8 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | E21 My reviews | Review history | `reviews.listMine` | n/a | Planned |
 | E22 My profile | Own profile | `accounts.getMe`, `community.listPersonPosts` | n/a | Planned |
 | E23 Edit profile | Profile and avatar | `accounts.updateMe`, `media.initiateUpload`, `media.completeUpload`, `media.get` | n/a | Planned |
-| E24 Settings | Preferences, interests | `accounts.replaceInterests`, `discovery.listCategories` | n/a | Planned ⚠ G-06 |
-| E25 Security | Sessions, password, sign out | `auth.listSessions`, `auth.revokeSession`, `auth.revokeOtherSessions`, `auth.changePassword`, `auth.logout` | `session.revoked` | Planned |
+| E24 Settings | Preferences, interests | `accounts.replaceInterests`, `discovery.listCategories` | n/a | **Partly built W N**: language, appearance, transparency; interests in Phase 4 ⚠ G-06 |
+| E25 Security | Sessions, password, sign out | `auth.listSessions`, `auth.revokeSession`, `auth.revokeOtherSessions`, `auth.changePassword`, `auth.logout` | `session.revoked` | **Built W**; **N** without change password |
 | E26 Blocked people | Blocking | `safety.listBlocks`, `safety.unblockPerson` | n/a | Planned |
 | E27 Report | Reporting | `safety.createReport` | n/a | Planned |
 | E28 Delete account | Account deletion | `accounts.requestDeletion`, `accounts.cancelDeletion` | `session.revoked` | Planned |
@@ -119,7 +121,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | Screen | Operations | Notes |
 |---|---|---|
 | X01 Offline / API unreachable | `health.ready` | Polled only while the app is in the offline state. |
-| X03 Component gallery | none | Mock fixtures only, development builds only. |
+| X03 Component gallery | none | Fixtures only, development builds only. **Built W N** |
 
 ## 6. System consumers (no dedicated screen)
 

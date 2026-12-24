@@ -94,6 +94,9 @@ jobs:
       - name: API contract drift (openapi.json and @hobbi/types)
         run: pnpm openapi:check
 
+      - name: Screen map covers every API operation (docs/SCREEN_ENDPOINT_MATRIX.md)
+        run: node scripts/check-screen-matrix.mjs
+
   docker:
     name: API image builds
     runs-on: ubuntu-latest
