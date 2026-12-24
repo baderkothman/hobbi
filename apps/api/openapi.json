@@ -6070,6 +6070,721 @@
         ]
       }
     },
+    "/v1/notifications": {
+      "get": {
+        "description": "Newest first, with `unreadCount` for the badge. `data` carries the ids of the entities concerned for deep links; texts are short and never include phone numbers or email addresses (BR-NTF-5).\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Any signed-in account; its own notifications only.",
+        "operationId": "notifications.list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1–100, default 20)",
+            "schema": {
+              "default": 20,
+              "description": "Page size (1–100, default 20)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from `page.nextCursor` of the previous page",
+            "schema": {
+              "description": "Opaque cursor from `page.nextCursor` of the previous page",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "unread",
+            "required": false,
+            "in": "query",
+            "description": "Only unread notifications",
+            "schema": {
+              "description": "Only unread notifications",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of notifications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "List my notifications",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/v1/notifications/read-all": {
+      "post": {
+        "description": "Marks every unread notification of the caller as read.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Any signed-in account; its own notifications only.",
+        "operationId": "notifications.markAllRead",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "How many were marked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkAllReadResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Mark all as read",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/v1/notifications/{notificationId}/read": {
+      "post": {
+        "description": "Idempotent: marking it again keeps the first read time.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Any signed-in account; its own notifications only.",
+        "operationId": "notifications.markRead",
+        "parameters": [
+          {
+            "name": "notificationId",
+            "required": true,
+            "in": "path",
+            "description": "Notification id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The notification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such notification of the caller",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Mark as read",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/v1/notifications/{notificationId}": {
+      "delete": {
+        "description": "Deletes it from the caller’s list. A push not yet sent for it is skipped.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Any signed-in account; its own notifications only.",
+        "operationId": "notifications.delete",
+        "parameters": [
+          {
+            "name": "notificationId",
+            "required": true,
+            "in": "path",
+            "description": "Notification id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such notification of the caller",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Dismiss a notification",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/v1/push-devices": {
+      "post": {
+        "description": "Registers the app’s Expo push token for the caller. Registering a known token moves it to the caller and enables it again (a phone signed in to another account, or a token Expo had reported as unregistered). The token is never returned.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Any signed-in account.",
+        "operationId": "notifications.registerPushDevice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPushDeviceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushDeviceView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Register a push device",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/v1/push-devices/{deviceId}": {
+      "delete": {
+        "description": "Stops pushes to that device, for example on sign-out.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** The account the device belongs to, also while its deletion is pending.",
+        "operationId": "notifications.unregisterPushDevice",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "required": true,
+            "in": "path",
+            "description": "Device id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unregistered"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such device of the caller",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Unregister a push device",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/v1/sessions/{sessionId}/announcements": {
+      "post": {
+        "description": "Notifies every approved participant of the session, in the app and by push (BR-ATT-3). It is not a chat message. The text travels in the notification, so keep it short (500 characters). Allowed until 7 days after the session ends, not for cancelled sessions; limited per account per hour.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Club staff with `bookings.manage`.",
+        "operationId": "attendance.sendAnnouncement",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "description": "Session id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnnouncementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The announcement and how many participants it reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not this club’s staff, or missing `bookings.manage`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`SESSION_INVALID_STATE`: cancelled, or ended more than 7 days ago",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Send an announcement to participants",
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
     "/v1/activities": {
       "get": {
         "description": "Published activities of verified clubs that have an upcoming scheduled session, each with its next matching session. `q` matches words in the title and description by prefix (accents must match). Filters: categories (a parent includes its sub-categories), a point with radius (default 25 km, measured to the session’s venue), a time window, `priceMax` with `currency` (no conversion between currencies), `free`, `hasAvailability` and `clubId`. Sorted by soonest session, or by distance when `lat`/`lng` are given. Prices are informational: payment happens with the club.\n\n**Authentication:** none\n**Access:** Anyone.",
@@ -14084,6 +14799,301 @@
               "createdAt": "2027-01-05T09:00:00Z"
             }
           ]
+        }
+      },
+      "NotificationPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationView"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          },
+          "unreadCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "All unread notifications of the caller, not just this page"
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "unreadCount"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "id": "2f4a6c8e-0b1d-4e3f-9a5b-7c9d1e3f5a7b",
+              "type": "booking.approved",
+              "title": "Booking approved",
+              "body": "Beginner bouldering",
+              "data": {
+                "bookingId": "4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f",
+                "sessionId": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+                "activityId": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d"
+              },
+              "readAt": null,
+              "createdAt": "2027-01-15T09:00:00Z"
+            }
+          ],
+          "page": {
+            "nextCursor": null,
+            "hasMore": false
+          },
+          "unreadCount": 1
+        }
+      },
+      "NotificationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NotificationType"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Ids of the entities concerned (bookingId, sessionId, …), for deep links"
+          },
+          "readAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "body",
+          "data",
+          "readAt",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "2f4a6c8e-0b1d-4e3f-9a5b-7c9d1e3f5a7b",
+          "type": "booking.approved",
+          "title": "Booking approved",
+          "body": "Beginner bouldering",
+          "data": {
+            "bookingId": "4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f",
+            "sessionId": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+            "activityId": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d"
+          },
+          "readAt": null,
+          "createdAt": "2027-01-15T09:00:00Z"
+        }
+      },
+      "NotificationType": {
+        "type": "string",
+        "enum": [
+          "booking.requested",
+          "booking.approved",
+          "booking.rejected",
+          "booking.cancelled",
+          "waitlist.offered",
+          "waitlist.offer_expiring",
+          "membership.requested",
+          "membership.approved",
+          "message.received",
+          "activity.reminder",
+          "session.changed",
+          "session.cancelled",
+          "announcement",
+          "campaign",
+          "verification.decided",
+          "moderation.decided",
+          "review.replied"
+        ]
+      },
+      "MarkAllReadResult": {
+        "type": "object",
+        "properties": {
+          "markedRead": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "unreadCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "markedRead",
+          "unreadCount"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "markedRead": 3,
+          "unreadCount": 0
+        }
+      },
+      "RegisterPushDeviceRequest": {
+        "type": "object",
+        "properties": {
+          "expoPushToken": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^(ExponentPushToken|ExpoPushToken)\\[[A-Za-z0-9_-]+\\]$"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          }
+        },
+        "required": [
+          "expoPushToken",
+          "platform"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "expoPushToken": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]",
+          "platform": "ios"
+        }
+      },
+      "PushDeviceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "platform",
+          "enabled",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "description": "The token itself is never returned",
+        "example": {
+          "id": "7b9d1f3a-5c7e-4a9b-8d1f-3a5c7e9b1d3f",
+          "platform": "ios",
+          "enabled": true,
+          "createdAt": "2027-01-10T08:00:00Z"
+        }
+      },
+      "CreateAnnouncementRequest": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "message": "Bring warm clothes: we climb outside today."
+        }
+      },
+      "AnnouncementView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "message": {
+            "type": "string"
+          },
+          "recipientCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "message",
+          "recipientCount",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "9d1f3a5c-7e9b-4b1d-8f3a-5c7e9b1d3f5a",
+          "sessionId": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+          "message": "Bring warm clothes: we climb outside today.",
+          "recipientCount": 9,
+          "createdAt": "2027-01-20T10:00:00Z"
         }
       },
       "ActivitySearchPage": {

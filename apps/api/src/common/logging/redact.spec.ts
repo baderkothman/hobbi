@@ -24,6 +24,12 @@ describe('redact', () => {
     expect(text).toContain('a=1');
   });
 
+  it('masks Expo push tokens in free text', () => {
+    expect(redactString('send to ExponentPushToken[abc123XYZ] and ExpoPushToken[q-w_e]')).toBe(
+      `send to ExponentPushToken[${REDACTED}] and ExpoPushToken[${REDACTED}]`,
+    );
+  });
+
   it('serialises errors safely and handles cycles', () => {
     const cyclic: Record<string, unknown> = { name: 'x' };
     cyclic.self = cyclic;

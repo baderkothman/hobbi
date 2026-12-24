@@ -10,7 +10,8 @@ import type {
 } from '@hobbi/validation';
 import { ProblemException } from '../../common/http/problem.exception.js';
 import { Cursors } from '../../common/pagination/cursor.js';
-import { DRIZZLE, type Database } from '../../database/database.module.js';
+import { DRIZZLE, type Database, type Transaction } from '../../database/database.module.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { isUniqueViolation } from '../../database/errors.js';
 import { activities, activitySessions, bookings, clubLocations, userProfiles, waitlistEntries } from '../../database/schema/index.js';
 import { transactionWithRetry } from '../../database/transactions.js';
@@ -42,6 +43,7 @@ export class BookingsService {
     private readonly views: BookingViews,
     private readonly clubAccess: ClubAccess,
     private readonly cursors: Cursors,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ---------------------------------------------------------------- access
@@ -108,6 +110,14 @@ export class BookingsService {
         .set({ status: 'left', updatedAt: sql`now()` })
         .where(and(eq(waitlistEntries.sessionId, sessionId), eq(waitlistEntries.userId, user.id), eq(waitlistEntries.status, 'waiting')));
       await this.ledger.recordEvents(tx, [{ bookingId: created!.id, fromStatus: null, toStatus: 'pending', actor: 'explorer', actorUserId: user.id }]);
+      const session = (await this.ledger.readSession(tx, sessionId))!; // locked by the claim
+      await this.notifications.toClubStaff(
+        tx,
+        session.clubId,
+        'bookings.manage',
+        { type: 'booking.requested', title: 'New booking request', body: session.activityTitle, data: { ...this.ledger.refs(session), bookingId: created!.id } },
+        user.id,
+      );
       return created!.id;
     });
     if (!id) throw await this.whyNotBookable(user, sessionId);
@@ -129,6 +139,23 @@ export class BookingsService {
     return ProblemException.conflict('SESSION_FULL', 'Session full', 'Join the waitlist to be offered the next free seat.');
   }
 
+  /** A decision on the explorer's booking, told to the explorer (never to the staff member who made it). */
+  private async notifyExplorer(
+    tx: Transaction,
+    booking: BookingRow,
+    type: 'booking.approved' | 'booking.rejected' | 'booking.cancelled',
+    title: string,
+    actorUserId: string,
+  ): Promise<void> {
+    const session = (await this.ledger.readSession(tx, booking.sessionId))!;
+    await this.notifications.toUsers(
+      tx,
+      [booking.explorerId],
+      { type, title, body: session.activityTitle, data: { ...this.ledger.refs(session), bookingId: booking.id } },
+      actorUserId,
+    );
+  }
+
   private bookingExists() {
     return ProblemException.conflict('BOOKING_EXISTS', 'Already booked', 'You already have a pending or approved booking for this session.');
   }
@@ -137,7 +164,7 @@ export class BookingsService {
 
   /** BR-BKG-6: pending only, before the session starts; issues the ticket. No seat changes hands. */
   async approve(user: Principal, bookingId: string): Promise<BookingView> {
-    await this.require(user, bookingId, ['manager']);
+    const { booking } = await this.require(user, bookingId, ['manager']);
     await this.db.transaction(async (tx) => {
       const [row] = await tx
         .update(bookings)
@@ -152,6 +179,7 @@ export class BookingsService {
         .returning({ id: bookings.id });
       if (!row) throw invalidState('Only pending bookings of sessions that have not started can be approved.');
       await this.ledger.recordEvents(tx, [{ bookingId, fromStatus: 'pending', toStatus: 'approved', actor: 'club', actorUserId: user.id }]);
+      await this.notifyExplorer(tx, booking, 'booking.approved', 'Booking approved', user.id);
     });
     return (await this.views.bookings([bookingId], true))[0]!;
   }
@@ -168,6 +196,7 @@ export class BookingsService {
         .returning({ id: bookings.id });
       if (!row) throw invalidState('Only pending bookings can be rejected.');
       await this.ledger.recordEvents(tx, [{ bookingId, fromStatus: 'pending', toStatus: 'rejected', actor: 'club', actorUserId: user.id, reason }]);
+      await this.notifyExplorer(tx, booking, 'booking.rejected', 'Booking not accepted', user.id);
       await this.ledger.releaseSeat(tx, session);
     });
     return (await this.views.bookings([bookingId], true))[0]!;
@@ -203,6 +232,17 @@ export class BookingsService {
       await this.ledger.recordEvents(tx, [
         { bookingId, fromStatus: before!.status, toStatus: 'cancelled', actor: byClub ? 'club' : 'explorer', actorUserId: user.id, reason },
       ]);
+      if (byClub) {
+        await this.notifyExplorer(tx, booking, 'booking.cancelled', 'Booking cancelled by the club', user.id);
+      } else {
+        await this.notifications.toClubStaff(
+          tx,
+          session.clubId,
+          'bookings.manage',
+          { type: 'booking.cancelled', title: 'Booking cancelled', body: session.activityTitle, data: { ...this.ledger.refs(session), bookingId } },
+          user.id,
+        );
+      }
       await this.ledger.releaseSeat(tx, session);
     });
     return (await this.views.bookings([bookingId], byClub))[0]!;

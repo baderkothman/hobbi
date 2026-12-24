@@ -64,3 +64,24 @@ export const bookingActor = pgEnum('booking_actor', ['explorer', 'club', 'system
 export const waitlistStatus = pgEnum('waitlist_status', ['waiting', 'offered', 'accepted', 'declined', 'expired', 'left', 'removed']);
 export const attendanceStatus = pgEnum('attendance_status', ['present', 'absent', 'excused']);
 export const checkinMethod = pgEnum('checkin_method', ['manual', 'ticket']);
+/** BR-NTF-2: every type, defined up front so later producers need no enum migration. */
+export const notificationType = pgEnum('notification_type', [
+  'booking.requested',
+  'booking.approved',
+  'booking.rejected',
+  'booking.cancelled',
+  'waitlist.offered',
+  'waitlist.offer_expiring',
+  'membership.requested',
+  'membership.approved',
+  'message.received',
+  'activity.reminder',
+  'session.changed',
+  'session.cancelled',
+  'announcement',
+  'campaign',
+  'verification.decided',
+  'moderation.decided',
+  'review.replied',
+]);
+export const devicePlatform = pgEnum('device_platform', ['ios', 'android']);

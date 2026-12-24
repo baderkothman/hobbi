@@ -18,6 +18,7 @@ import { ActivitiesService, type ActivityRow } from './activities.service.js';
 import { isValidTimeZone } from './zoned-time.js';
 import { transactionWithRetry } from '../../database/transactions.js';
 import { SeatLedger } from '../bookings/seat-ledger.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 export type SessionRow = typeof activitySessions.$inferSelect;
 
@@ -55,6 +56,7 @@ export class SessionsService {
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly activities: ActivitiesService,
     private readonly ledger: SeatLedger,
+    private readonly notifications: NotificationsService,
     private readonly cursors: Cursors,
   ) {}
 
@@ -121,6 +123,19 @@ export class SessionsService {
       if (updated && patch.capacity !== undefined) {
         const locked = (await this.ledger.lockSession(tx, sessionId))!;
         await this.ledger.offerFreeSeats(tx, locked);
+      }
+      // BR-ACT-7: a new start time or place is news for everyone holding a seat.
+      const moved = patch.startsAt !== undefined && Date.parse(patch.startsAt) !== session.startsAt.getTime();
+      const relocated = patch.locationId !== undefined && patch.locationId !== session.locationId;
+      if (updated && (moved || relocated)) {
+        const current = (await this.ledger.readSession(tx, sessionId))!;
+        await this.notifications.toSessionBookers(
+          tx,
+          sessionId,
+          ['pending', 'approved'],
+          { type: 'session.changed', title: 'Session changed', body: `${current.activityTitle}: new ${moved ? 'time' : 'place'}`, data: this.ledger.refs(current) },
+          user.id,
+        );
       }
       return updated;
     });

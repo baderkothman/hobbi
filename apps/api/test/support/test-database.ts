@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { Client, type Pool } from 'pg';
+import { Client, Pool } from 'pg';
 import { MIGRATIONS_FOLDER, runMigrations } from '../../src/database/migrate.js';
 
 const SAFE_IDENTIFIER = /^[a-z_][a-z0-9_]{0,62}$/;
@@ -29,6 +29,18 @@ export async function prepareTestDatabase(url: string): Promise<void> {
   if (existsSync(join(MIGRATIONS_FOLDER, 'meta', '_journal.json'))) {
     await runMigrations(url, 'disable');
   }
+  // Queued messages from an earlier run would otherwise be relayed during this one.
+  const pool = new Pool({ connectionString: url, max: 1 });
+  try {
+    await clearOutbox(pool);
+  } finally {
+    await pool.end();
+  }
+}
+
+/** Empties the outbox (D-017): messages, dead letters and the inbox. */
+export async function clearOutbox(pool: Pool): Promise<void> {
+  await pool.query('TRUNCATE outbox.messages, outbox.dead_letters, outbox.inbox');
 }
 
 /** Reference data shipped by migrations (e.g. the category catalogue); never truncated. */
@@ -43,4 +55,5 @@ export async function truncateAll(pool: Pool): Promise<void> {
   if (rows.length === 0) return;
   const tables = rows.map((row) => `"public"."${row.tablename}"`).join(', ');
   await pool.query(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
+  await clearOutbox(pool);
 }

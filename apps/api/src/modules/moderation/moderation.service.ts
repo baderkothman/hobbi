@@ -7,7 +7,15 @@ import { Cursors } from '../../common/pagination/cursor.js';
 import { DRIZZLE, type Database } from '../../database/database.module.js';
 import { media, moderationCases } from '../../database/schema/index.js';
 import type { Principal } from '../auth/principal.js';
-import { MediaService } from '../media/media.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+
+const PURPOSE_LABELS: Record<string, string> = {
+  avatar: 'Your profile photo',
+  club_logo: 'Club logo',
+  club_cover: 'Club cover image',
+  activity_cover: 'Activity cover image',
+};
+import { MediaService, CLUB_PURPOSE_NEED } from '../media/media.service.js';
 
 type Decision = 'approved' | 'rejected';
 
@@ -49,6 +57,7 @@ export class ModerationService {
     private readonly mediaService: MediaService,
     private readonly audit: AuditLogService,
     private readonly cursors: Cursors,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** Oldest first, so the queue is worked in order. Deleted media drops out of the queue. */
@@ -135,10 +144,25 @@ export class ModerationService {
         .where(and(eq(moderationCases.id, caseId), inArray(moderationCases.status, ['open', 'escalated'])))
         .returning({ mediaId: moderationCases.mediaId, kind: moderationCases.kind });
       if (!row) throw await this.notOpen(caseId);
-      await tx
+      const [decided] = await tx
         .update(media)
         .set({ status: decision, moderatedAt: sql`now()`, updatedAt: sql`now()` })
-        .where(and(eq(media.id, row.mediaId), eq(media.status, 'pending_moderation')));
+        .where(and(eq(media.id, row.mediaId), eq(media.status, 'pending_moderation')))
+        .returning({ ownerUserId: media.ownerUserId, ownerClubId: media.ownerClubId, purpose: media.purpose });
+      if (decided) {
+        // Club media concerns the club's profile editors; personal media its owner (BR-MED-6).
+        const content = {
+          type: 'moderation.decided' as const,
+          title: decision === 'approved' ? 'Image approved' : 'Image rejected',
+          body: PURPOSE_LABELS[decided.purpose] ?? 'Your upload',
+          data: { mediaId: row.mediaId, caseId, ...(decided.ownerClubId ? { clubId: decided.ownerClubId } : {}) },
+        };
+        // The permission that governs the media governs who hears about it.
+        const need = CLUB_PURPOSE_NEED[decided.purpose as keyof typeof CLUB_PURPOSE_NEED] as (typeof CLUB_PURPOSE_NEED)[keyof typeof CLUB_PURPOSE_NEED] | undefined;
+        if (decided.ownerClubId && need === 'owner') await this.notifications.toClubOwner(tx, decided.ownerClubId, content, admin.id);
+        else if (decided.ownerClubId && need && need !== 'owner') await this.notifications.toClubStaff(tx, decided.ownerClubId, need, content, admin.id);
+        else if (decided.ownerUserId) await this.notifications.toUsers(tx, [decided.ownerUserId], content, admin.id);
+      }
       await this.audit.record(tx, {
         actor: admin,
         action: `moderation.case.${decision}`,

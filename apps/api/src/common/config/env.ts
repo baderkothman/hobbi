@@ -85,6 +85,17 @@ export const EnvSchema = z
     /** `log` prints mail (dev), `memory` keeps it (tests), `smtp` sends it (hosted; provider per Q-10). */
     MAIL_TRANSPORT: z.enum(['log', 'memory', 'smtp']).default('log'),
     MAIL_SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+
+    /** Push delivery (Q-11): `log` prints a redacted summary, `memory` keeps messages for tests, `expo` calls the Expo Push Service. */
+    PUSH_TRANSPORT: z.enum(['log', 'memory', 'expo']).default('log'),
+    /** Expo's send endpoint; overridable so tests can point it at a local server. */
+    EXPO_PUSH_URL: z.url({ protocol: /^https?$/ }).default('https://exp.host/--/api/v2/push/send'),
+    /** Optional: required only when "enhanced push security" is enabled for the Expo project. */
+    EXPO_ACCESS_TOKEN: z.string().min(20).optional(),
+    /** Where outbox messages live (D-009, D-017): `postgres`, or `memory` only for the OpenAPI export, which has no database. */
+    OUTBOX_DRIVER: z.enum(['postgres', 'memory']).default('postgres'),
+    /** Session announcements per account per hour (BR-ATT-3). */
+    ANNOUNCEMENT_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(30),
     MAIL_FROM: z.string().min(3).default('Hobbi <no-reply@example.com>'),
 
     /** HMAC key for opaque pagination cursors (API_STANDARDS §6): at least 32 random characters. */
@@ -143,6 +154,15 @@ export const EnvSchema = z
       }
       if (env.MAIL_TRANSPORT !== 'smtp') {
         ctx.addIssue({ code: 'custom', path: ['MAIL_TRANSPORT'], message: 'Must be smtp in production' });
+      }
+      if (env.PUSH_TRANSPORT !== 'expo') {
+        ctx.addIssue({ code: 'custom', path: ['PUSH_TRANSPORT'], message: 'Must be expo in production' });
+      }
+      if (!env.EXPO_PUSH_URL.startsWith('https://')) {
+        ctx.addIssue({ code: 'custom', path: ['EXPO_PUSH_URL'], message: 'Must be https in production' });
+      }
+      if (env.OUTBOX_DRIVER !== 'postgres') {
+        ctx.addIssue({ code: 'custom', path: ['OUTBOX_DRIVER'], message: 'Must be postgres in production' });
       }
       if (!env.CLUB_INVITATION_URL.startsWith('https://')) {
         ctx.addIssue({ code: 'custom', path: ['CLUB_INVITATION_URL'], message: 'Must be https in production' });

@@ -44,6 +44,8 @@ Status: **Prerequisites and plan only** (2026-12-23). The API image builds and w
   - Create the EAS project and link it to `apps/mobile`.
   - Configure push credentials (Q-11).
   - Set `EXPO_PUBLIC_API_URL` for each build profile.
+  - On the API: `PUSH_TRANSPORT=expo` (required in production). If enhanced push security is enabled for the project, store `EXPO_ACCESS_TOKEN` in the secret store.
+  - Watch the outbox: `SELECT count(*) FROM outbox.dead_letters` should stay at zero. Dead letters hold notification ids only, and can be requeued after a fix (`@nestjs/outbox`'s `OutboxDeadLetters`).
 - [ ] **Vercel:**
   - Create the project with root directory `apps/web`.
   - Set `NEXT_PUBLIC_API_URL`.

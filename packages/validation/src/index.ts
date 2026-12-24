@@ -9,3 +9,4 @@ export * from './media.js';
 export * from './clubs.js';
 export * from './activities.js';
 export * from './bookings.js';
+export * from './notifications.js';

@@ -2,6 +2,78 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-24: M6 (notifications, push, reminders, announcements)
+
+Uncommitted on `feat/backend-foundation`; M5 is committed (`07ebed1`). Nothing is pushed: the repository has no remote.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks on the final tree. Lint has 4 warnings, all in code from before M5. |
+| `pnpm test` (unit) | ✅ 175: validation 123, api-client 4, API 48 (Expo-token redaction, the new production rules, request batching) |
+| `pnpm test:int` | ✅ 64: `@nestjs/outbox`'s store and inbox contracts (27 cases, concurrency included) against our migrated schema through `fromDrizzle`, plus the earlier 37 |
+| `pnpm test:e2e` | ✅ 179 (16 new in M6), listed below; the booking suites, concurrency proof included, still pass with notifications written inside the seat transactions |
+| Contract | ✅ 101 operations, each matching FEATURE_ENDPOINT_MATRIX exactly (the 6 `notifications.*` operations and `attendance.sendAnnouncement`). The OpenAPI export runs without a database (`OUTBOX_DRIVER=memory`). Generation is deterministic; `openapi:check` runs after the commit. |
+| Migrations | ✅ `0007` (notifications, push devices, announcements, keys) and `0009` (`notifications.pushed_at`) generated; `0008_outbox` is a custom migration from `PostgresOutboxStore.migrationSql`; a further `drizzle-kit generate` finds no changes. |
+| Rebuilt image, fresh database | ✅ Rebuilt after the review fixes: 10 migrations, outbox schema version 1. Ready with `JOBS_ENABLED=true` (the relay and sweeps running), notification routes 401 anonymously, no error logged, exit code 0. The temporary database was dropped. |
+| Development database | ✅ `0007` to `0009` applied. |
+
+**M6 end-to-end cases:**
+
+- **Booking notifications:**
+  - A request reaches the owner and the manager with `bookings.manage`. A manager without that permission gets nothing, and neither does the explorer.
+  - An approval reaches the explorer only, never the approving manager.
+  - The push carries the notification id and entity ids. No push, title, body or data anywhere contains the explorer's phone number or an email address.
+  - A second relay run claims nothing.
+- **A rolled-back booking** (`BOOKING_EXISTS`) leaves the notification and outbox counts unchanged.
+- **Cancellations:** an explorer's cancellation goes to the staff; a club's cancellation goes to the explorer.
+- **Waitlist offers:** an automatic offer after a cancellation, the hand-over after a decline, and a manual staff offer each notify exactly the person offered.
+- **Sessions:**
+  - A capacity change notifies no one, and a new start time notifies the bookers.
+  - A cancellation sends one `session.cancelled` to each booker and waiting person, with no extra `booking.cancelled`.
+- **Reminders:**
+  - Three concurrent sweeps send one 24 h reminder.
+  - A booking approved inside the window gets none.
+  - At 90 minutes before the start the 2 h reminder follows, once.
+  - A reminder queued before the session was cancelled is not pushed.
+- **The API:**
+  - Pages come with the unread count; the unread filter works.
+  - Mark-read is idempotent and keeps the first read time.
+  - Mark-all-read and dismiss work; another user's notification gets 404.
+- **Push devices:**
+  - Tokens are never returned, and registering a token again moves it to the new account.
+  - A bad token gets 400, and another user's device gets 404.
+  - `DeviceNotRegistered` disables the device and later pushes skip it; registering again enables it.
+- **Announcements:**
+  - Approved participants get the text and pending bookings do not; `recipientCount` is 1.
+  - Staff without `bookings.manage` get 403, and so does an explorer. Over 500 characters gets 400, an unknown session 404, and a cancelled session 409.
+- **Earlier milestones:** a verification approval reaches the club owner, and a rejected avatar reaches its owner. The admin is never notified of their own decisions.
+- **Anonymization:** the deleted user's notifications and devices are gone, and the club heard about the freed seat.
+- **Expo transport against a local stand-in for Expo:**
+  - 503, then 429, are retried; then it delivers.
+  - The bearer token and JSON content type are sent.
+  - Both devices are in the batch, and only the one whose ticket says `DeviceNotRegistered` is disabled.
+  - A 400 is dead-lettered without retry, and the disabled device is skipped.
+  - Dead letters hold no tokens, text or contact data.
+- **Retries never re-send accepted pushes:** 60 recipients with 2 devices each give 120 messages, sent as two requests. Expo answers 200, then 503, then 200, and every device receives exactly one push; no request exceeds 100 messages. **Confirmed to fail against the previous code** (4 requests, duplicates).
+- **Appeals and club media:** an approved appeal notifies the owner. An activity cover's decision reaches the manager with `activities.manage`, not the one with only `club.profile`.
+- **Pending deletion:** the restricted session can unregister a device (204) and still cannot list notifications (403).
+- **Moved sessions and housekeeping:** a session moved after its reminder gets one more. Housekeeping deletes a 40-day-old reminder key and prunes week-old inbox records.
+- **Announcement rate limit:** with a limit of 1, the second announcement gets 429 `RATE_LIMITED`.
+- **Jobs:** `activity-reminders` is registered only with `JOBS_ENABLED=true`.
+
+**Found and fixed during M6:**
+
+- The outbox store checked its schema in `onModuleInit`, so the API no longer started with the database down. The readiness e2e test caught it. The check now runs in the background, and the store retries on first use.
+- A test expectation assumed pushes queued before a device was registered would never be sent. They are sent, as intended, once a device exists.
+- **Found in review:** a 429 or 5xx on a later Expo request made the retry re-send the requests already accepted. Each request is now its own unit (`pushed_at`, requests cut at notification boundaries, at most 10 devices per recipient).
+- **Found in review:** the background schema check had also hidden a missed migration. A schema error now stops the boot; only an unreachable database is tolerated.
+- **Found in review:** a device could not be unregistered during the deletion grace period. Unregistering is now allowed.
+- **Found in review:** two tables grew without bound, the outbox inbox and reminder keys. Housekeeping now prunes both.
+- **Found in review:** activity cover decisions went to `club.profile` holders. They now go to holders of the governing permission.
+- The housekeeping test caught an injection mistake: an optional parameter typed with a union emits `Object` as its metadata, so the store was never injected. It now uses an explicit `@Inject`.
+
+**Not run:** GitHub Actions (no remote), `openapi:check` (needs the commit). Nothing was sent to the real Expo service, and push receipts are not polled (DECISIONS, M6 notes).
+
 ## 2026-12-24: M5 (bookings, waitlists, attendance)
 
 Uncommitted on `feat/backend-foundation`; M4 is committed (`815422e`). Nothing is pushed: the repository has no remote.

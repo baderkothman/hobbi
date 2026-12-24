@@ -25,6 +25,8 @@ export const TEST_ENV: Record<string, string> = {
   CLUB_INVITATION_URL: 'http://localhost:3000/club-invitations/accept',
   INVITATION_RATE_LIMIT_PER_HOUR: '10000',
   MAIL_TRANSPORT: 'memory',
+  PUSH_TRANSPORT: 'memory',
+  ANNOUNCEMENT_RATE_LIMIT_PER_HOUR: '10000',
   JOBS_ENABLED: 'false',
   CURSOR_SIGNING_SECRET: 'test-only-cursor-secret-0123456789-abcdefghijk',
   MEDIA_UPLOAD_RATE_LIMIT_PER_HOUR: '10000',

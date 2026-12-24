@@ -15,8 +15,7 @@ import {
   media,
   userInterests,
   userProfiles,
-  users,
-} from '../../database/schema/index.js';
+  users, notifications, pushDevices } from '../../database/schema/index.js';
 import { ProblemException } from '../../common/http/problem.exception.js';
 import { SeatLedger } from '../bookings/seat-ledger.js';
 import { ANONYMIZED_EMAIL_DOMAIN } from './anonymized-email.js';
@@ -198,6 +197,9 @@ export class AccountsRepository {
 
       // Their future bookings and open waitlist entries end, releasing seats; past bookings stay as history.
       for (const id of ids) await this.ledger.withdrawUser(tx, id);
+      // After the withdrawal (which notifies clubs and the next in line, never the deleted user).
+      await tx.delete(notifications).where(inArray(notifications.recipientUserId, ids));
+      await tx.delete(pushDevices).where(inArray(pushDevices.userId, ids));
 
       await tx
         .update(userProfiles)

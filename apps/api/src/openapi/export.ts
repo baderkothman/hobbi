@@ -30,6 +30,8 @@ const EXPORT_ENV: Record<string, string> = {
   MAIL_TRANSPORT: 'memory',
   JOBS_ENABLED: 'false',
   CURSOR_SIGNING_SECRET: 'openapi-export-placeholder-cursor-secret-0000',
+  OUTBOX_DRIVER: 'memory',
+  PUSH_TRANSPORT: 'memory',
 };
 
 export const OPENAPI_FILE = fileURLToPath(new URL('../../openapi.json', import.meta.url));

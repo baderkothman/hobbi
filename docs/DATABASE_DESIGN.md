@@ -318,6 +318,8 @@ erDiagram
     uuid id PK
     uuid recipient_user_id FK
     notification_type type
+    text title "short display text"
+    text body "short display text"
     jsonb data "entity refs only"
     timestamptz read_at
   }
@@ -380,13 +382,15 @@ erDiagram
     jsonb metadata "redacted"
     text request_id
   }
-  outbox_events {
+  session_announcements {
     uuid id PK
-    text type
-    jsonb payload
-    timestamptz available_at
-    int attempts
-    timestamptz processed_at
+    uuid session_id FK
+    uuid author_user_id FK
+    text message "1..500 chars"
+    int recipient_count
+  }
+  notification_keys {
+    text key PK "exactly-once sweep notifications"
   }
 ```
 
@@ -478,7 +482,8 @@ Each is listed with the query it serves.
 | `moderation_cases (status, created_at)` | moderation queue |
 | `reports (status, created_at)` and `reports (club_id, status)` | report queues |
 | `audit_logs (created_at desc)`, `(actor_user_id)`, `(target_type, target_id)` | audit search |
-| `outbox_events (available_at) where processed_at is null` | outbox worker |
+| `outbox.messages`, `outbox.dead_letters`, `outbox.inbox` | `@nestjs/outbox`'s own schema and indexes (D-017), from migration `0008_outbox` |
+| `push_devices (user_id) where disabled_at is null` | a recipient's enabled devices |
 
 ## 4. Roles and permissions model
 
@@ -575,7 +580,7 @@ RETURNING s.id;
 INSERT INTO bookings (session_id, explorer_id, status, ...) VALUES (..., 'pending', ...);
 -- A unique violation rolls back the whole transaction, seat claim included, and returns 409 BOOKING_EXISTS.
 
--- 3. Insert booking_events and outbox_events (notify the club staff). COMMIT.
+-- 3. Insert booking_events, the staff notifications, and their push message in the outbox (D-017). COMMIT.
 ```
 
 **Releasing a seat** (reject, cancel, expire, or a declined or expired offer) happens in one transaction, and **locks in the same order as booking creation**:

@@ -9,6 +9,8 @@ const BEARER = /\b(Bearer)\s+[A-Za-z0-9._~+/=-]+/gi;
 const COOKIE_PAIR = /\b(__Host-sid|sid)=[^;\s]+/gi;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const SIGNED_QUERY = /([?&]X-Amz-(Signature|Credential|Security-Token)=)[^&\s]+/gi;
+/** Expo push tokens identify a device: never in logs. */
+const EXPO_TOKEN = /\b(ExponentPushToken|ExpoPushToken)\[[^\]\s]*\]/g;
 
 export const REDACTED = '[REDACTED]';
 const MAX_DEPTH = 6;
@@ -18,7 +20,8 @@ export function redactString(value: string): string {
     .replace(BEARER, `$1 ${REDACTED}`)
     .replace(COOKIE_PAIR, `$1=${REDACTED}`)
     .replace(SIGNED_QUERY, `$1${REDACTED}`)
-    .replace(EMAIL, REDACTED);
+    .replace(EMAIL, REDACTED)
+    .replace(EXPO_TOKEN, `$1[${REDACTED}]`);
 }
 
 export function redact(value: unknown, depth = 0, seen = new WeakSet<object>()): unknown {

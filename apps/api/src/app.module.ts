@@ -18,6 +18,8 @@ import { ActivitiesModule } from './modules/activities/activities.module.js';
 import { BookingsModule } from './modules/bookings/bookings.module.js';
 import { SeatLedgerModule } from './modules/bookings/seat-ledger.js';
 import { AppIdempotencyModule } from './infrastructure/idempotency/idempotency.module.js';
+import { AppOutboxModule } from './infrastructure/outbox/outbox.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { ClubAccessModule } from './modules/clubs/club-access.service.js';
 import { ClubsModule } from './modules/clubs/clubs.module.js';
@@ -46,6 +48,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthorizationModule.forRoot(),
     ThrottlingModule,
     AppIdempotencyModule,
+    AppOutboxModule,
     ScheduleModule.forRootAsync({
       inject: [AppConfig],
       useFactory: ({ env }: AppConfig) => ({ cronJobs: env.JOBS_ENABLED, intervals: env.JOBS_ENABLED, timeouts: env.JOBS_ENABLED }),
@@ -59,6 +62,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     MediaModule,
     ModerationModule,
     ClubsModule,
+    NotificationsModule,
     SeatLedgerModule,
     ActivitiesModule,
     BookingsModule,

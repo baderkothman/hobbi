@@ -159,7 +159,7 @@ apps/api/src/
 | `media.ts` | `media`, `moderation_cases` |
 | `safety.ts` | `reports` |
 | `campaigns.ts` | `campaigns`, `campaign_deliveries` |
-| `platform.ts` | `audit_logs`, `outbox_events`, `idempotency_keys` |
+| `platform.ts` | `audit_logs`, `idempotency_keys` (the outbox lives in its own `outbox` schema, D-017) |
 | `index.ts` | re-exports everything, plus relations |
 
 `drizzle.config.ts` reads `MIGRATION_DATABASE_URL`. Migrations live in `apps/api/drizzle/`. Hand-written SQL for CHECK constraints, partial indexes and generated `tsvector` columns uses Drizzle's `check()`, `.where()` and `sql` helpers wherever they support it. Otherwise it goes in a reviewed custom migration.

@@ -43,7 +43,7 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Offer expiration | S | Offer-expiry sweep (D-009) | M5 ✅ |
 | Attendance | Participant lists | C | `attendance.listParticipants` | M5 ✅ |
 | | Record attendance | C | `attendance.recordAttendance`, `attendance.checkInByTicket` | M5 ✅ |
-| | Participant announcements | C | `attendance.sendAnnouncement` | M6 |
+| | Participant announcements | C | `attendance.sendAnnouncement` | M6 ✅ |
 | Social | Search and view people | E | `social.searchPeople`, `social.getPerson` | M7 |
 | | Follow and unfollow people | E | `social.followPerson`, `social.unfollowPerson` | M7 |
 | | Follow and unfollow clubs | E | `social.followClub`, `social.unfollowClub` | M7 |
@@ -67,11 +67,11 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Read indicators and unread counts | E C | `messaging.markConversationRead`, `messaging.getUnreadCount`, `conversation.read` event | M8 |
 | | Mute conversations | E C | `messaging.muteConversation`, `messaging.unmuteConversation` | M8 |
 | | Broadcast to participants | C | `messaging.broadcastToParticipants` | M8 |
-| Notifications | Retrieve and manage | E C A | `notifications.list`, `notifications.delete` | M6 |
-| | Mark one or all read | E C A | `notifications.markRead`, `notifications.markAllRead` | M6 |
-| | Push device registration | E C | `notifications.registerPushDevice`, `notifications.unregisterPushDevice` | M6 |
-| | Booking, membership, messaging and waitlist notifications | S | Outbox producers in each module (BR-NTF-2) | M6 onward |
-| | Activity reminders | S | Reminder sweep at T-24 h and T-2 h (BR-NTF-3) | M6 |
+| Notifications | Retrieve and manage | E C A | `notifications.list`, `notifications.delete` | M6 ✅ |
+| | Mark one or all read | E C A | `notifications.markRead`, `notifications.markAllRead` | M6 ✅ |
+| | Push device registration | E C | `notifications.registerPushDevice`, `notifications.unregisterPushDevice` | M6 ✅ |
+| | Booking, membership, messaging and waitlist notifications | S | Outbox producers in each module (BR-NTF-2) | M6 onward (bookings, waitlists, sessions, decisions ✅) |
+| | Activity reminders | S | Reminder sweep at T-24 h and T-2 h (BR-NTF-3) | M6 ✅ |
 | Reviews | Booking-linked reviews | E | `reviews.create` | M10 |
 | | Personal review history | E | `reviews.listMine` | M10 |
 | | Club reviews | anyone | `reviews.listForClub` | M10 |

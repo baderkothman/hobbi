@@ -38,7 +38,8 @@ const PURPOSE_TYPES: Record<string, readonly string[]> = {
 };
 
 /** What a club purpose needs from the uploader (ClubAccess). */
-const CLUB_PURPOSE_NEED = {
+/** The club permission each club media purpose needs (owner-only for verification documents). */
+export const CLUB_PURPOSE_NEED = {
   club_logo: 'club.profile',
   club_cover: 'club.profile',
   activity_cover: 'activities.manage',

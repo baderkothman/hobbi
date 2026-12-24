@@ -15,7 +15,7 @@ The service layer enforces every rule here, and tests cover it. Rules that prote
 | BR-ACC-5 | Changing or resetting a password revokes every other session and refresh token. |
 | BR-ACC-6 | Password reset responses are identical whether or not the email exists, so accounts cannot be enumerated. Reset tokens are single-use, stored as hashes, and expire after 30 minutes. |
 | BR-ACC-7 | A suspended user cannot sign in, and existing sessions are revoked at suspension. Their public content is hidden while they are suspended. |
-| BR-ACC-8 | Requesting deletion needs the current password. The account goes to `pending_deletion` and all its sessions are revoked except the current one. Deletion can be cancelled during the grace period [Q-08]. During that period the user can still sign in, but only to a restricted session: profile, cancel deletion, logout and sessions. Afterwards a job anonymizes the account (DATABASE_DESIGN §7). |
+| BR-ACC-8 | Requesting deletion needs the current password. The account goes to `pending_deletion` and all its sessions are revoked except the current one. Deletion can be cancelled during the grace period [Q-08]. During that period the user can still sign in, but only to a restricted session: profile, cancel deletion, logout, sessions, and (since M6) unregistering push devices. Afterwards a job anonymizes the account (DATABASE_DESIGN §7). |
 | BR-ACC-9 | A club owner cannot delete their account while they still own a club with future approved bookings. They must cancel those bookings or transfer ownership through support first [Q-19]. |
 | BR-ACC-10 | Interests are a set of active category IDs. Replacing them is idempotent and capped at 20. |
 
@@ -75,7 +75,7 @@ The service layer enforces every rule here, and tests cover it. Rules that prote
 | BR-BKG-8 | Pending bookings expire automatically when the session starts. An SLA may expire them earlier [Q-02]. |
 | BR-BKG-9 | **The explorer's phone number is shown to the club only on approved bookings**, only to staff with `bookings.manage`, and only until the disclosure window closes [Q-17]. |
 | BR-BKG-10 | Tickets and calendar exports exist only for `approved` bookings. The ICS file contains no phone numbers or emails. |
-| BR-BKG-11 | Every status change writes a row to `booking_events`, including the actor (`explorer`, `club`, or `system` for sweeps and cascades), and creates a notification for the other party. *As built in M5: the events are written; the notifications arrive with M6.* |
+| BR-BKG-11 | Every status change writes a row to `booking_events`, including the actor (`explorer`, `club`, or `system` for sweeps and cascades), and creates a notification for the other party. *As built in M6:* events and notifications for requests, approvals, rejections and cancellations; expiries notify no one (Q-32, decided). |
 
 ### Booking state machine
 
@@ -128,7 +128,7 @@ stateDiagram-v2
 |---|---|
 | BR-ATT-1 | Staff with `bookings.manage` can see a session's participants. Participants are the approved bookings. |
 | BR-ATT-2 | Attendance can be recorded only for approved bookings, from 1 hour before the session starts until 7 days after it ends, as `present`, `absent` or `excused`. A ticket check-in records `present` with `method = ticket`; the ticket must belong to an approved booking of that session, and checking in twice is harmless. |
-| BR-ATT-3 | Announcements go to approved participants as in-app and push notifications. They are not chat messages; for chat messages to participants, see BR-MSG-6. |
+| BR-ATT-3 | Announcements go to approved participants as in-app and push notifications. They are not chat messages; for chat messages to participants, see BR-MSG-6. At most 500 characters; allowed until 7 days after the session ends and never for a cancelled session; limited per account per hour. |
 
 ## 7. Social and safety
 
@@ -195,8 +195,8 @@ stateDiagram-v2
 |---|---|
 | BR-NTF-1 | Notifications are created in the same transaction as the business event, through the outbox. Push is sent asynchronously, and only to enabled devices. |
 | BR-NTF-2 | Types: `booking.requested`, `booking.approved`, `booking.rejected`, `booking.cancelled`, `waitlist.offered`, `waitlist.offer_expiring`, `membership.requested`, `membership.approved`, `message.received`, `activity.reminder`, `session.changed`, `session.cancelled`, `announcement`, `campaign`, `verification.decided`, `moderation.decided`, `review.replied`. |
-| BR-NTF-3 | Reminders are sent at T-24 h and T-2 h [Q-11], and each is sent only once per booking. |
-| BR-NTF-4 | Expo tokens that come back with `DeviceNotRegistered` are disabled. |
+| BR-NTF-3 | Reminders are sent at T-24 h and T-2 h [Q-11], and each is sent only once per booking. *As built in M6:* for approved bookings of scheduled sessions; a reminder whose moment passed before the booking was approved is skipped, and the 24-hour reminder is never sent inside the last 2 hours. A reminder queued for a session that is then cancelled is not pushed; a session that moves is reminded of again for its new time. |
+| BR-NTF-4 | Expo tokens that come back with `DeviceNotRegistered` are disabled. Registering the token again re-enables it. *As built in M6:* from push tickets; push receipts are not polled yet. |
 | BR-NTF-5 | A user's own actions never notify them. Notification payloads hold only entity IDs and short display text, never phone numbers or emails. |
 
 ## 11. Reviews

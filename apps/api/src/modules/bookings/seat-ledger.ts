@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { AppConfig } from '../../common/config/app-config.module.js';
 import type { DbExecutor, Transaction } from '../../database/database.module.js';
 import { activitySessions, bookingEvents, bookings, waitlistEntries } from '../../database/schema/index.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 type BookingStatus = (typeof bookings.$inferSelect)['status'];
 type Actor = 'explorer' | 'club' | 'system';
@@ -11,6 +12,7 @@ type Actor = 'explorer' | 'club' | 'system';
 export interface LockedSession {
   id: string;
   activityId: string;
+  activityTitle: string;
   clubId: string;
   status: 'scheduled' | 'cancelled' | 'completed';
   startsAt: Date;
@@ -44,7 +46,10 @@ export interface EventInput {
  */
 @Injectable()
 export class SeatLedger {
-  constructor(private readonly config: AppConfig) {}
+  constructor(
+    private readonly config: AppConfig,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   /** Locks the session row (`FOR UPDATE OF s`), or returns null when it does not exist. */
   lockSession(tx: Transaction, sessionId: string): Promise<LockedSession | null> {
@@ -60,6 +65,7 @@ export class SeatLedger {
     const { rows } = await db.execute<{
       id: string;
       activity_id: string;
+      title: string;
       club_id: string;
       status: LockedSession['status'];
       starts_at_ms: number;
@@ -69,7 +75,7 @@ export class SeatLedger {
       bookable: boolean;
       visible: boolean;
     }>(sql`
-      SELECT s.id, s.activity_id, a.club_id, s.status, s.capacity, s.reserved_count,
+      SELECT s.id, s.activity_id, a.title, a.club_id, s.status, s.capacity, s.reserved_count,
              (extract(epoch FROM s.starts_at) * 1000)::float8 AS starts_at_ms,
              (extract(epoch FROM s.ends_at) * 1000)::float8 AS ends_at_ms,
              (a.status = 'published' AND c.status = 'active' AND c.deleted_at IS NULL AND c.verification_status = 'verified') AS bookable,
@@ -84,6 +90,7 @@ export class SeatLedger {
     return {
       id: row.id,
       activityId: row.activity_id,
+      activityTitle: row.title,
       clubId: row.club_id,
       status: row.status,
       startsAt: new Date(row.starts_at_ms),
@@ -131,7 +138,7 @@ export class SeatLedger {
   async releaseSeat(tx: Transaction, session: LockedSession): Promise<string | null> {
     const deadline = this.offerDeadline(session);
     if (deadline) {
-      const offered = await this.offerNext(tx, session.id, deadline, null);
+      const offered = await this.offerNext(tx, session, deadline);
       if (offered) return offered;
     }
     await this.adjust(tx, session, -1);
@@ -143,7 +150,7 @@ export class SeatLedger {
     const deadline = this.offerDeadline(session);
     let offered = 0;
     while (deadline && session.reservedCount < session.capacity) {
-      if (!(await this.offerNext(tx, session.id, deadline, null))) break;
+      if (!(await this.offerNext(tx, session, deadline))) break;
       await this.adjust(tx, session, +1);
       offered++;
     }
@@ -167,7 +174,7 @@ export class SeatLedger {
    */
   async cancelSessionCascade(tx: Transaction, session: LockedSession, reason: string, actorUserId: string | null): Promise<number> {
     const active = await tx
-      .select({ id: bookings.id, status: bookings.status })
+      .select({ id: bookings.id, status: bookings.status, explorerId: bookings.explorerId })
       .from(bookings)
       .where(and(eq(bookings.sessionId, session.id), inArray(bookings.status, ['pending', 'approved'])))
       .for('update');
@@ -182,11 +189,19 @@ export class SeatLedger {
       tx,
       active.map((b) => ({ bookingId: b.id, fromStatus: b.status, toStatus: 'cancelled' as const, actor: 'club' as const, actorUserId, reason })),
     );
-    await tx
+    const waiting = await tx
       .update(waitlistEntries)
       .set({ status: 'expired', updatedAt: sql`now()` })
-      .where(and(eq(waitlistEntries.sessionId, session.id), inArray(waitlistEntries.status, ['waiting', 'offered'])));
+      .where(and(eq(waitlistEntries.sessionId, session.id), inArray(waitlistEntries.status, ['waiting', 'offered'])))
+      .returning({ userId: waitlistEntries.userId });
     await this.adjust(tx, session, -session.reservedCount);
+    // One `session.cancelled` per person affected, not a `booking.cancelled` per booking (BR-ACT-8).
+    await this.notifications.toUsers(
+      tx,
+      [...active.map((b) => b.explorerId), ...waiting.map((w) => w.userId)],
+      { type: 'session.cancelled', title: 'Session cancelled', body: session.activityTitle, data: this.refs(session) },
+      actorUserId,
+    );
     return cancelled.length;
   }
 
@@ -216,6 +231,15 @@ export class SeatLedger {
           .set({ status: 'cancelled', cancelledBy: 'system', reason, cancelledAt: sql`now()`, updatedAt: sql`now()` })
           .where(inArray(bookings.id, held.map((b) => b.id)));
         await this.recordEvents(tx, held.map((b) => ({ bookingId: b.id, fromStatus: b.status, toStatus: 'cancelled' as const, actor: 'system' as const, actorUserId: null, reason })));
+        for (const b of held) {
+          await this.notifications.toClubStaff(
+            tx,
+            session.clubId,
+            'bookings.manage',
+            { type: 'booking.cancelled', title: 'Booking cancelled', body: session.activityTitle, data: { ...this.refs(session), bookingId: b.id } },
+            null,
+          );
+        }
         for (const _ of held) await this.releaseSeat(tx, session);
       }
       const entries = await tx
@@ -238,20 +262,35 @@ export class SeatLedger {
     await tx.insert(bookingEvents).values(events.map((e) => ({ ...e, reason: e.reason ?? null })));
   }
 
+  /** `waitlist.offered` to the person now holding an offer: every offer path ends here (BR-WL-3/4). */
+  async notifyOffered(tx: Transaction, session: LockedSession, entryId: string, userId: string, actorUserId: string | null): Promise<void> {
+    await this.notifications.toUsers(
+      tx,
+      [userId],
+      { type: 'waitlist.offered', title: 'A seat is free for you', body: session.activityTitle, data: { ...this.refs(session), entryId } },
+      actorUserId,
+    );
+  }
+
+  refs(session: LockedSession): Record<string, string> {
+    return { sessionId: session.id, activityId: session.activityId, clubId: session.clubId };
+  }
+
   /** Locks and offers to the first `waiting` entry in queue order; the caller accounts for the seat. */
-  private async offerNext(tx: Transaction, sessionId: string, deadline: Date, offeredBy: string | null): Promise<string | null> {
+  private async offerNext(tx: Transaction, session: LockedSession, deadline: Date): Promise<string | null> {
     const [next] = await tx
-      .select({ id: waitlistEntries.id })
+      .select({ id: waitlistEntries.id, userId: waitlistEntries.userId })
       .from(waitlistEntries)
-      .where(and(eq(waitlistEntries.sessionId, sessionId), eq(waitlistEntries.status, 'waiting')))
+      .where(and(eq(waitlistEntries.sessionId, session.id), eq(waitlistEntries.status, 'waiting')))
       .orderBy(asc(waitlistEntries.createdAt), asc(waitlistEntries.id))
       .limit(1)
       .for('update');
     if (!next) return null;
     await tx
       .update(waitlistEntries)
-      .set({ status: 'offered', offeredAt: sql`now()`, offerExpiresAt: deadline, offeredBy, updatedAt: sql`now()` })
+      .set({ status: 'offered', offeredAt: sql`now()`, offerExpiresAt: deadline, offeredBy: null, updatedAt: sql`now()` })
       .where(eq(waitlistEntries.id, next.id));
+    await this.notifyOffered(tx, session, next.id, next.userId, null);
     return next.id;
   }
 }

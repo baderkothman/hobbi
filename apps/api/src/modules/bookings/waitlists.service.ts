@@ -11,6 +11,7 @@ import type { Principal } from '../auth/principal.js';
 import { ClubAccess, hasPermission } from '../clubs/club-access.service.js';
 import { BookingViews } from './booking-views.js';
 import { SeatLedger } from './seat-ledger.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 type EntryRow = typeof waitlistEntries.$inferSelect;
 type EntryRole = 'owner' | 'manager' | 'staff' | 'none';
@@ -28,6 +29,7 @@ export class WaitlistsService {
     private readonly views: BookingViews,
     private readonly clubAccess: ClubAccess,
     private readonly cursors: Cursors,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -91,6 +93,7 @@ export class WaitlistsService {
         .update(waitlistEntries)
         .set({ status: 'offered', offeredAt: sql`now()`, offerExpiresAt: deadline, offeredBy: user.id, updatedAt: sql`now()` })
         .where(eq(waitlistEntries.id, entryId));
+      await this.ledger.notifyOffered(tx, session, entryId, current.userId, user.id);
     });
     return (await this.views.entries([entryId], true))[0]!;
   }
@@ -132,6 +135,13 @@ export class WaitlistsService {
       await this.ledger.recordEvents(tx, [
         { bookingId: booking!.id, fromStatus: null, toStatus: 'pending', actor: 'explorer', actorUserId: user.id, reason: 'Accepted a waitlist offer' },
       ]);
+      await this.notifications.toClubStaff(
+        tx,
+        session.clubId,
+        'bookings.manage',
+        { type: 'booking.requested', title: 'New booking request', body: session.activityTitle, data: { ...this.ledger.refs(session), bookingId: booking!.id } },
+        user.id,
+      );
       return { bookingId: booking!.id };
     });
     if (outcome === 'expired') throw ProblemException.conflict('OFFER_EXPIRED', 'Offer expired', 'The seat has passed to the next person.');

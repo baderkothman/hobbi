@@ -106,8 +106,8 @@ Password reset and manager invitations need email delivery.
 ### Q-11 Push notifications
 
 - **Proposed default:** the **Expo Push Service**, called over HTTPS with `fetch`. No SDK and no Firebase or APNs keys on the server; EAS manages the credentials.
-- **TBD:** do you confirm Expo push?
-- **TBD:** activity reminder timing. Default: 24 h and 2 h before the session.
+- **TBD:** do you confirm Expo push? **Implemented in M6 with this default** (`PUSH_TRANSPORT=expo` in production).
+- **TBD:** activity reminder timing. Default: 24 h and 2 h before the session. **Implemented in M6 with this default** (BR-NTF-3).
 
 ### Q-12 Media processing scope
 
@@ -240,6 +240,22 @@ A `pending` booking holds a seat (Q-02), and a club may take until the session s
 - **Options:** a cap on active bookings per explorer, or an SLA that expires a pending request after, say, 48 hours (Q-02's follow-up). Both are one setting plus the sweep.
 - Either option can be added later as a setting plus a sweep step.
 
+### Q-31 Reminder before a waitlist offer expires (raised in M6)
+
+BR-NTF-2 lists `waitlist.offer_expiring`, but nothing defines when it is sent.
+
+- **Decided (2026-12-24): the default, as built.** Not produced; the type exists. The offer notification already says the seat is waiting, and the deadline is in the entry (`offerExpiresAt`).
+- **Option:** one reminder when a set time (for example 2 hours) remains, sent once per offer by the reminders sweep through `notification_keys`.
+- Can be added later through the reminders sweep.
+
+### Q-32 Notifications for expiries (raised in M6)
+
+BR-BKG-11 asks for a notification on every booking status change. Two changes happen without anyone acting: a pending booking that expires at the session start, and a waitlist offer that lapses. BR-NTF-2 has no type for either.
+
+- **Decided (2026-12-24): the default, as built.** No notification for these two. `booking_events` records both (actor `system`), and the explorer sees the new status in the app.
+- **Option:** add a `booking.expired` type, and one for a lapsed offer. It is an enum migration plus two producers in the existing sweeps.
+- Can be added later.
+
 ### Q-30 Seats held during the deletion grace period (raised in M5)
 
 During the 14-day grace period (BR-ACC-8) the restricted session allows only the profile, cancelling the deletion, sign-out and sessions. An explorer who requested deletion therefore cannot cancel bookings or leave waitlists, and keeps holding those seats until anonymization releases them. Clubs keep seeing them as participants.
@@ -334,14 +350,32 @@ During the 14-day grace period (BR-ACC-8) the restricted session allows only the
 ### D-009 Background work without Redis. *Accepted*
 
 - **Scheduled work:** `@nestjs/schedule` runs sweeps for offer expiry, reminders, scheduled campaigns, story expiry, deletion grace and pending-booking expiry. Each sweep claims rows with `FOR UPDATE SKIP LOCKED` and is idempotent.
-- **Side effects:** push and email go through an `outbox_events` table, written in the same transaction as the business change. A worker delivers them with bounded retries and backoff.
+- **Side effects:** push and email go through an outbox, written in the same transaction as the business change. A worker delivers them with bounded retries and backoff. *As built in M6:* `@nestjs/outbox` with its own `outbox` schema instead of an `outbox_events` table (D-017).
 - **Jobs so far** (all registered only when `JOBS_ENABLED=true`; times are the container's clock, UTC in the image):
   - `media-sweep`, hourly: stale uploads, the rejected-media purge, staging orphans (M2).
   - `account-deletion-sweep`, hourly: anonymization after the grace period (M1).
   - `series-horizon`, daily at 03:00: extends recurring series to 90 days (M4).
+  - `activity-reminders`, every 5 minutes: 24-hour and 2-hour reminders (M6).
+  - The outbox relay (not a cron job): polls every 2 seconds and delivers pushes (M6, D-017).
   - `bookings-sweep`, every 5 minutes: expires pending bookings and waitlist entries of started sessions, passes on lapsed offers, completes ended sessions, purges old idempotency records (M5).
 - `@nestjs/locks`, with a Drizzle store, is added only when there is more than one instance.
 - **Redis is not used in v1.** It becomes justified only for multi-instance Socket.IO or a distributed rate limiter.
+
+### D-017 Transactional outbox: `@nestjs/outbox`. *Accepted (2026-12-24)*
+
+D-009's outbox is built on the first-party `@nestjs/outbox` 1.0.1 (with `@nestjs/store-kit` 0.1.4) instead of a hand-written `outbox_events` table and worker. You approved this when M6 started; the API's AGENTS.md prefers first-party packages.
+
+- **Store:** `PostgresOutboxStore` through `fromDrizzle(db)`, in the `outbox` schema (`messages`, `dead_letters`, `inbox`, `migrations`). `migrate: false`: the schema ships as Drizzle migration `0008_outbox`, written from `PostgresOutboxStore.migrationSql({ schema: 'outbox' })`.
+  - **Upgrading the package** to a new `schemaVersion` needs a new migration (`migrationSql({ from })`). The store logs `OutboxSchemaError` at boot when the schema is behind.
+  - **Startup:** a schema behind the package (a missed migration) stops the boot. An unreachable database does not: the API starts, reports 503 on readiness, and the store checks again on first use.
+- **Verified:** the package's store and inbox contract suites (27 cases, concurrency included) pass against our schema and pool.
+- **Connection pooling (D-006):** only transaction-scoped advisory locks (`pg_advisory_xact_lock`) are used, which transaction pooling allows. Push messages are unkeyed (`key: null`), so producers take no advisory lock inside booking transactions.
+- **Relay:**
+  - It polls when `JOBS_ENABLED` (every 2 s, leases of 60 s, 4 at a time).
+  - Retries use exponential backoff with full jitter (10 s doubling to 30 min, 8 attempts). Permanent failures (`PermanentDeliveryError`, for example Expo answering 400) go to the dead letters at once.
+  - Handlers use the inbox, so a redelivered message is skipped.
+- **Payloads hold notification ids only.** Dead letters therefore never hold personal data.
+- **OpenAPI export:** has no database, so it uses `OUTBOX_DRIVER=memory`. Production requires `postgres`.
 
 ### D-010 Idempotency. *Accepted*
 
@@ -396,6 +430,7 @@ During the 14-day grace period (BR-ACC-8) the restricted session allows only the
 | `@nestjs/event-emitter` | after-commit in-process events |
 | `@nestjs/websockets`, `@nestjs/platform-socket.io` | realtime |
 | `@nestjs/idempotency` | Idempotency-Key |
+| `@nestjs/outbox` (with `@nestjs/store-kit`) | transactional outbox; added in M6 with your approval (D-017) |
 | `@nestjs/mail` | email, once Q-10 is answered |
 | `helmet` | security headers |
 | `@sentry/nestjs` | optional, enabled only when `SENTRY_DSN` is set |
@@ -507,5 +542,50 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **Moved to M6:** `attendance.sendAnnouncement` (notification-only), and the notifications of BR-BKG-11.
 - **Closing M4's hand-off on draft deletion:** no booking check is needed. A seat can only be claimed on a `published` activity, and an activity never returns to `draft` (unpublishing makes it `unpublished`). The `restrict` foreign key from bookings to sessions is the backstop.
 - **A race found in review:** an explorer `waiting` next to free seats could book directly while staff offered them a seat. The offer check ran before the seat claim, so they could end up holding a pending booking and an offer. The check now runs again under the session lock the claim holds. A deterministic test, in which another connection holds the session lock while the offer lands, fails against the previous code (201) and passes now (409 `WAITLIST_OFFER_PENDING`).
+
+**M6 implementation notes (2026-12-24):**
+
+- **Producers write in the business transaction.**
+  - `NotificationsService.toUsers`, `toClubStaff`, `toClubOwner` and `toSessionBookers` each insert the in-app notifications with one `INSERT … SELECT`, leaving the actor out (BR-NTF-5).
+  - They queue push work as outbox messages of up to 500 notification ids.
+  - A rolled-back change therefore leaves neither a notification nor a push (tested).
+- **Choke points:**
+  - Every waitlist offer, automatic or manual, notifies in the seat ledger.
+  - A session cancellation sends one `session.cancelled` per affected person (bookers and waiting people), not one `booking.cancelled` per booking.
+  - `session.changed` is sent only when the start time or the place changes, and only to pending and approved bookings.
+- **Produced now:**
+  - Bookings: `booking.requested`, `.approved`, `.rejected` and `.cancelled`.
+  - Waitlists: `waitlist.offered`.
+  - Reminders: `activity.reminder`.
+  - Sessions: `session.changed` and `session.cancelled`.
+  - Announcements: `announcement`.
+  - Decisions: `verification.decided` (deferred from M3) and `moderation.decided` (deferred from M2).
+  - The other types are in the enum for later milestones: memberships in M9, messages in M8, campaigns in M11, reviews in M10, and `waitlist.offer_expiring` per Q-31.
+  - Expired pending bookings send nothing, because BR-NTF-2 has no such type.
+- **Push delivery is built when sent.**
+  - The handler loads the notification, the recipient's status and their enabled devices at delivery.
+  - It skips recipients that are deleted or suspended, notifications that were dismissed or read, and reminders whose session is no longer scheduled.
+  - **Each Expo request is its own unit.** Requests hold at most 100 messages and are cut only at notification boundaries, using each recipient's 10 most recently registered devices. Once Expo accepts a request, its notifications get `pushed_at`, so a retry after a 429 or 5xx on a later request sends only the rest. This was found in review and fixed; the test fails against the earlier code.
+  - 429, 5xx and network failures are retried; other 4xx answers go to the dead letters. A ticket saying `DeviceNotRegistered` disables that device (BR-NTF-4), and registering it again re-enables it.
+  - **Known limitations:**
+    - Expo push *receipts* (fetched minutes later) are not polled yet, so a `DeviceNotRegistered` that only appears there is not seen.
+    - A crash between Expo accepting a request and the `pushed_at` write can repeat that request's pushes once.
+- **Reminders:**
+  - Sent 24 h and 2 h before the start, for approved bookings of scheduled sessions. Each is sent exactly once, through a `notification_keys` row inserted with `ON CONFLICT` in the notification's own transaction; tested with three concurrent sweeps.
+  - A reminder whose moment had already passed when the booking was approved is skipped, because the approval itself was the news.
+  - The 24 h reminder is never sent inside the last 2 hours.
+  - The key includes the start time, so a session that moves gets its reminders again for the new time.
+- **Announcements:** up to 500 characters, sent in the notification itself (there is no read endpoint). Allowed until 7 days after the session ends, never for a cancelled session, and limited per account per hour (`ANNOUNCEMENT_RATE_LIMIT_PER_HOUR`).
+- **Privacy:**
+  - Texts are short (an activity, club or category label) and never contain phone numbers or email addresses.
+  - Expo tokens are never returned by the API and are masked in logs.
+  - Anonymization deletes the user's notifications and devices after their bookings are released, so clubs and the next person in line still hear about it.
+- **Housekeeping**, after each reminder sweep:
+  - Outbox inbox records older than 7 days are pruned. Retries span under an hour.
+  - Reminder keys older than 30 days are deleted.
+- **Pending deletion:** `DELETE /v1/push-devices/{id}` is allowed in the restricted session (BR-ACC-8), so signing out stops pushes. Pushes still go to accounts awaiting deletion while they keep a registered device.
+- **Club media decisions** go to the staff holding the permission that governs the media: `club.profile` for the logo and cover, `activities.manage` for activity covers.
+- **Retention:** notifications are kept until dismissed. A retention period waits for Q-09.
+- **Still to come:** realtime `notification.created` and the unread-count events arrive with the Socket.IO gateway in M8.
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

@@ -45,8 +45,11 @@ describe('parseEnv', () => {
       MAIL_SMTP_URL: 'smtps://user:pass@smtp.example.com',
       PASSWORD_RESET_URL: 'https://app.example.com/reset-password',
       CLUB_INVITATION_URL: 'https://app.example.com/club-invitations/accept',
+      PUSH_TRANSPORT: 'expo',
     };
     expect(() => parseEnv({ ...production, CORS_ORIGINS: 'http://app.example.com' })).toThrow(/DATABASE_SSL[\s\S]*CORS_ORIGINS/);
+    expect(() => parseEnv({ ...production, PUSH_TRANSPORT: 'log', DATABASE_SSL: 'verify-full', CORS_ORIGINS: 'https://app.example.com' })).toThrow(/PUSH_TRANSPORT: Must be expo/);
+    expect(() => parseEnv({ ...production, OUTBOX_DRIVER: 'memory', DATABASE_SSL: 'verify-full', CORS_ORIGINS: 'https://app.example.com' })).toThrow(/OUTBOX_DRIVER: Must be postgres/);
     expect(parseEnv({ ...production, DATABASE_SSL: 'verify-full', CORS_ORIGINS: 'https://app.example.com' }).NODE_ENV).toBe(
       'production',
     );

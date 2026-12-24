@@ -17,6 +17,7 @@ import { isUniqueViolation } from '../../database/errors.js';
 import { clubs, clubVerificationDocuments, clubVerificationRequests, media } from '../../database/schema/index.js';
 import type { Principal } from '../auth/principal.js';
 import { MediaService } from '../media/media.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { ClubAccess } from './club-access.service.js';
 
 type RequestRow = typeof clubVerificationRequests.$inferSelect;
@@ -33,6 +34,7 @@ export class VerificationService {
     private readonly media: MediaService,
     private readonly audit: AuditLogService,
     private readonly cursors: Cursors,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async submit(user: Principal, clubId: string, input: SubmitVerificationRequest): Promise<VerificationStatusView> {
@@ -170,7 +172,18 @@ export class VerificationService {
           ? ProblemException.conflict('REQUEST_NOT_OPEN', 'Request is not awaiting review')
           : ProblemException.notFound();
       }
-      await tx.update(clubs).set({ verificationStatus: to.club, updatedAt: sql`now()` }).where(eq(clubs.id, row.clubId));
+      const [club] = await tx
+        .update(clubs)
+        .set({ verificationStatus: to.club, updatedAt: sql`now()` })
+        .where(eq(clubs.id, row.clubId))
+        .returning({ name: clubs.name });
+      const titles = { approved: 'Your club is verified', rejected: 'Verification declined', needs_info: 'Verification needs more information' } as const;
+      await this.notifications.toClubOwner(
+        tx,
+        row.clubId,
+        { type: 'verification.decided', title: titles[to.status], body: club!.name, data: { clubId: row.clubId, verificationRequestId: requestId } },
+        admin.id,
+      );
       await this.audit.record(tx, {
         actor: admin,
         action: `verification.request.${to.status}`,
