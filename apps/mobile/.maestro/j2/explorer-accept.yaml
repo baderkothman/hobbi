@@ -1,0 +1,44 @@
+# J2: the offer arrives over realtime (bell badge), opens from E20 into E10, and Accept opens a
+# Pending booking.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: notifications-count
+    timeout: 60000
+# iOS: tap the real bell. Android: Expo Go's floating developer button sits exactly over the bell's
+# spot (top-right), so tapping there opens Expo Go's menu instead; open E20 by deep link. A real
+# build has no such button.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: notifications-bell
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - openLink: ${APP_URL}/--/notifications
+- extendedWaitUntil:
+    visible:
+      id: notification-waitlist.offered
+    timeout: 20000
+- takeScreenshot: screenshots/j2-notifications
+- tapOn:
+    id: notification-waitlist.offered
+- extendedWaitUntil:
+    visible:
+      id: offer-countdown
+    timeout: 20000
+- assertVisible: '.*left to decide'
+- takeScreenshot: screenshots/j2-offer
+- tapOn:
+    id: offer-accept
+- extendedWaitUntil:
+    visible:
+      id: booking-status
+    timeout: 20000
+- assertVisible: '.*Pending'

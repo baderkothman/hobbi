@@ -123,9 +123,14 @@ function Waitlist() {
   return (
     <View style={{ gap: 10 }}>
       {list.map((e) => (
-        <Card key={e.id} style={{ gap: 8 }}>
+        <Card key={e.id} style={{ gap: 8 }} testID="waitlist-entry">
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-            <View style={{ flex: 1, gap: 2 }}>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push({ pathname: '/waitlist/[entryId]', params: { entryId: e.id, session: e.session.id } })}
+              testID="waitlist-open"
+              style={{ flex: 1, gap: 2 }}
+            >
               <Text weight="semibold">{e.activity.title}</Text>
               <Text size="s">{fmt.sessionTime(e.session.startsAt, e.session.timezone)}</Text>
               {e.status === 'waiting' && e.position ? (
@@ -138,7 +143,7 @@ function Waitlist() {
                   {f(m.bookings.offerExpires, { time: fmt.date(e.offerExpiresAt) })}
                 </Text>
               ) : null}
-            </View>
+            </Pressable>
             <StatusBadge domain="waitlist" status={e.status} />
           </View>
           {e.status === 'offered' ? (

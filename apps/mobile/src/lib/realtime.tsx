@@ -55,7 +55,13 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         setValue({ client, connected: true });
         if ('notifications' in data) queryClient.setQueryData(unreadKey, data);
       }),
-      client.on('notification.created', () => void queryClient.invalidateQueries({ queryKey: ['hobbi', '/v1/notifications'] })),
+      client.on('notification.created', ({ notification }) => {
+        void queryClient.invalidateQueries({ queryKey: ['hobbi', '/v1/notifications'] });
+        // Booking and waitlist decisions change lists the person may have open (E07, E08, E10, C10).
+        if (/^(booking|waitlist)\./.test(notification.type))
+          for (const path of ['/v1/me/bookings', '/v1/bookings/{bookingId}', '/v1/me/waitlist-entries', '/v1/clubs/{clubId}/bookings'])
+            void queryClient.invalidateQueries({ queryKey: ['hobbi', path] });
+      }),
     ];
     client.connect();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- publishing the client this effect created

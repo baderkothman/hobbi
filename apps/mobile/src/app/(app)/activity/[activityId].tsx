@@ -230,6 +230,16 @@ export default function ActivityScreen() {
                 <Text tone="muted">{session ? `${a.title} · ${fmt.sessionTime(session.startsAt, session.timezone)}` : a.title}</Text>
               </View>
               {book.error ? <Notice tone="danger" text={errorMessage(book.error)} /> : null}
+              {book.error instanceof ApiError && book.error.code === 'WAITLIST_OFFER_PENDING' ? (
+                <Button
+                  variant="secondary"
+                  title={m.offer.viewWaitlist}
+                  onPress={() => {
+                    setOpen(false);
+                    router.navigate('/bookings');
+                  }}
+                />
+              ) : null}
               <TextField label={m.activity.note} value={note} onChangeText={setNote} maxLength={500} multiline placeholder={m.activity.notePlaceholder} testID="booking-note" style={{ minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }} />
               <Card style={{ gap: 4 }}>
                 <Text weight="semibold">{m.activity.next}</Text>

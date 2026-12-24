@@ -1,0 +1,34 @@
+# J2: from the Bookings waitlist, the explorer opens the offer (E10) and declines it.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- tapOn: Bookings
+- tapOn: Waitlist
+- extendedWaitUntil:
+    visible:
+      id: waitlist-open
+    timeout: 20000
+- tapOn:
+    id: waitlist-open
+- extendedWaitUntil:
+    visible:
+      id: offer-decline
+    timeout: 20000
+- tapOn:
+    id: offer-decline
+- extendedWaitUntil:
+    visible: Decline this spot?
+    timeout: 10000
+# The alert's own "Decline" (right of its Cancel), not the screen's button behind it.
+- tapOn:
+    text: '(?i)decline'
+    rightOf:
+      text: '(?i)cancel'
+- extendedWaitUntil:
+    visible: You declined this spot
+    timeout: 20000

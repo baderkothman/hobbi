@@ -1,0 +1,17 @@
+# J2: an offer whose deadline passed opens on the "offer ended" state, with no Accept button.
+# Opened by deep link, so it works whether or not the sweeper has already marked it expired.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- openLink: ${APP_URL}/--/waitlist/${ENTRY}?session=${SESSION}
+- extendedWaitUntil:
+    visible: This offer has ended
+    timeout: 30000
+- assertNotVisible:
+    id: offer-accept
+- takeScreenshot: screenshots/j2-expired

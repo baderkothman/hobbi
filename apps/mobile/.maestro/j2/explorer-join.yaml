@@ -1,0 +1,30 @@
+# J2: the explorer finds the full session and joins its waitlist (E03 waitlist action).
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- tapOn:
+    id: discover-q
+- inputText: ${TITLE}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: discover-search
+- extendedWaitUntil:
+    visible: '${TITLE}, .*'
+    timeout: 20000
+- tapOn: '${TITLE}, .*'
+- extendedWaitUntil:
+    visible:
+      id: join-waitlist
+    timeout: 20000
+- tapOn:
+    id: join-waitlist
+- extendedWaitUntil:
+    visible: 'You are on the waitlist.*'
+    timeout: 20000
+- tapOn: OK

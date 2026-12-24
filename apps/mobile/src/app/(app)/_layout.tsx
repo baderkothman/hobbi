@@ -21,6 +21,8 @@ export default function AppLayout() {
         <Stack.Screen name="booking/[bookingId]/index" options={{ title: m.booking.title, headerLargeTitle: false }} />
         <Stack.Screen name="booking/[bookingId]/ticket" options={{ title: m.ticket.title, headerLargeTitle: false }} />
         <Stack.Screen name="session/[sessionId]" options={{ title: m.roster.title, headerLargeTitle: false }} />
+        <Stack.Screen name="notifications" options={{ title: m.notifications.title, headerLargeTitle: false }} />
+        <Stack.Screen name="waitlist/[entryId]" options={{ title: m.offer.title, headerLargeTitle: false }} />
         <Stack.Screen name="security" options={{ title: m.security.title, headerLargeTitle: false }} />
       </Stack>
     </RealtimeProvider>
