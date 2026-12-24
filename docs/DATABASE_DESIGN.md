@@ -315,6 +315,8 @@ erDiagram
     text body
     message_kind kind "text|broadcast|system"
     uuid broadcast_id FK
+    timestamptz removed_at "admin removal, Q-38"
+    uuid removed_by FK
   }
   message_broadcasts {
     uuid id PK

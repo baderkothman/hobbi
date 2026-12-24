@@ -33,6 +33,10 @@ export const HandshakeErrorData = z.object({ code: z.literal('UNAUTHORIZED') });
 export const MessageCreatedData = z.object({ conversationId: Uuid, message: MessageView });
 export type MessageCreatedData = z.infer<typeof MessageCreatedData>;
 
+/** A message was removed by Hobbi (Q-38): replace it with a placeholder. */
+export const MessageRemovedData = z.object({ conversationId: Uuid, messageId: Uuid });
+export type MessageRemovedData = z.infer<typeof MessageRemovedData>;
+
 export const ConversationReadData = z.object({
   conversationId: Uuid,
   reader: z.union([z.strictObject({ userId: Uuid }), z.strictObject({ clubId: Uuid })]),
@@ -67,6 +71,7 @@ export type SessionRevokedData = z.infer<typeof SessionRevokedData>;
 /** Every server event and the schema of its `data`. */
 export const ServerEvents = {
   'message.created': MessageCreatedData,
+  'message.removed': MessageRemovedData,
   'conversation.read': ConversationReadData,
   'conversation.updated': ConversationUpdatedData,
   'notification.created': NotificationCreatedData,

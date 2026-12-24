@@ -234,7 +234,11 @@ export class MediaService {
     // BR-SAF-1: between two users who block each other, avatars do not exist. Anonymous
     // requests still see approved avatars, which are public by design (DECISIONS, M7 notes).
     if (row.purpose === 'avatar' && viewer && !options.ignoreBlocks && (await this.blocks.blockedEitherWay(viewer.id, row.ownerUserId))) return none;
-    if (row.status === 'approved' && PUBLIC_ONCE_APPROVED.has(row.purpose)) return { visible: true, download: true, manage: false };
+    if (row.status === 'approved' && PUBLIC_ONCE_APPROVED.has(row.purpose)) {
+      // A suspended owner's media is hidden from everyone but its managers (BR-ACC-7, BR-CLB-9).
+      if (await this.repo.ownerIsSuspended(row.id)) return none;
+      return { visible: true, download: true, manage: false };
+    }
     return none;
   }
 

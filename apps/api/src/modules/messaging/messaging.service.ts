@@ -45,7 +45,8 @@ const messageColumns = (m: string, prefix: string) =>
   sql.raw(
     `${m}.id AS ${prefix}id, ${m}.conversation_id AS ${prefix}conversation_id, ${m}.sender_user_id AS ${prefix}sender_user_id, ` +
       `${m}.sender_club_id AS ${prefix}sender_club_id, ${m}.client_message_id AS ${prefix}client_message_id, ${m}.body AS ${prefix}body, ` +
-      `${m}.kind AS ${prefix}kind, (extract(epoch FROM ${m}.created_at) * 1000)::float8 AS ${prefix}created_ms`,
+      `${m}.kind AS ${prefix}kind, (${m}.removed_at IS NOT NULL) AS ${prefix}removed, ` +
+      `(extract(epoch FROM ${m}.created_at) * 1000)::float8 AS ${prefix}created_ms`,
   );
 
 interface MessageRow {
@@ -56,17 +57,18 @@ interface MessageRow {
   client_message_id: string | null;
   body: string;
   kind: 'text' | 'broadcast' | 'system';
+  removed: boolean;
   created_ms: number;
 }
 
 function pick(row: Record<string, unknown>, prefix: string): MessageRow | null {
   if (!row[`${prefix}id`]) return null;
   const out: Record<string, unknown> = {};
-  for (const key of ['id', 'conversation_id', 'sender_user_id', 'sender_club_id', 'client_message_id', 'body', 'kind', 'created_ms']) out[key] = row[`${prefix}${key}`];
+  for (const key of ['id', 'conversation_id', 'sender_user_id', 'sender_club_id', 'client_message_id', 'body', 'kind', 'removed', 'created_ms']) out[key] = row[`${prefix}${key}`];
   return out as unknown as MessageRow;
 }
 
-/** A message as `side` sees it. A club's message never names the staff member who wrote it. */
+/** A message as `side` sees it. A club's message never names the staff member who wrote it; a removed one shows no text (Q-38). */
 export function toMessage(row: MessageRow, side: Side): MessageView {
   const mine = side.kind === 'user' ? row.sender_club_id === null && row.sender_user_id === side.userId : row.sender_club_id === side.clubId;
   return {
@@ -77,7 +79,8 @@ export function toMessage(row: MessageRow, side: Side): MessageView {
       : { type: 'person', userId: row.sender_user_id, clubId: null },
     mine,
     kind: row.kind,
-    body: row.body,
+    body: row.removed ? '' : row.body,
+    removed: Boolean(row.removed),
     clientMessageId: mine ? row.client_message_id : null,
     createdAt: new Date(row.created_ms).toISOString(),
   };
@@ -549,7 +552,7 @@ export class MessagingService {
    */
   async reportable(messageId: string, viewer: Principal): Promise<'reportable' | 'own' | 'absent'> {
     const { rows } = await this.db.execute<{ conversation_id: string; sender_user_id: string | null; sender_club_id: string | null }>(
-      sql`SELECT conversation_id, sender_user_id, sender_club_id FROM messages WHERE id = ${messageId}::uuid`,
+      sql`SELECT conversation_id, sender_user_id, sender_club_id FROM messages WHERE id = ${messageId}::uuid AND removed_at IS NULL`,
     );
     const row = rows[0];
     if (!row) return 'absent';
@@ -563,6 +566,29 @@ export class MessagingService {
     const own =
       access.side.kind === 'user' ? row.sender_club_id === null && row.sender_user_id === viewer.id : row.sender_club_id === access.side.clubId;
     return own ? 'own' : 'reportable';
+  }
+
+  /**
+   * Admin removal after a report (Q-38), inside the admin's transaction: the text stays in the
+   * database for review but no participant sees it again. Null when there is no such message or
+   * it was already removed.
+   */
+  async remove(tx: Transaction, messageId: string, adminUserId: string): Promise<{ conversationId: string; senderUserId: string | null; senderClubId: string | null } | null> {
+    const { rows } = await tx.execute<{ conversation_id: string; sender_user_id: string | null; sender_club_id: string | null }>(sql`
+      UPDATE messages SET removed_at = now(), removed_by = ${adminUserId}::uuid
+      WHERE id = ${messageId}::uuid AND removed_at IS NULL
+      RETURNING conversation_id, sender_user_id, sender_club_id`);
+    const row = rows[0];
+    return row ? { conversationId: row.conversation_id, senderUserId: row.sender_user_id, senderClubId: row.sender_club_id } : null;
+  }
+
+  /** After commit: `message.removed` to every participant of the conversation. */
+  async announceRemoved(conversationId: string, messageId: string): Promise<void> {
+    const { rows } = await this.db.execute<{ user_id: string | null; club_id: string | null }>(
+      sql`SELECT user_id, club_id FROM conversation_participants WHERE conversation_id = ${conversationId}::uuid`,
+    );
+    const rooms = rows.map((p) => (p.user_id ? userRoom(p.user_id) : inboxRoom(p.club_id!)));
+    this.realtime.emit(rooms, 'message.removed', { conversationId, messageId });
   }
 
   // ---------------------------------------------------------------- helpers

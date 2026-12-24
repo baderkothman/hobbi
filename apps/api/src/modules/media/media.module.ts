@@ -7,6 +7,6 @@ import { MediaSweeper } from './media.sweeper.js';
 @Module({
   controllers: [MediaController],
   providers: [MediaRepository, MediaService, MediaSweeper],
-  exports: [MediaService],
+  exports: [MediaService, MediaRepository],
 })
 export class MediaModule {}

@@ -2569,6 +2569,397 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform dashboard
+         * @description The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users. Posts, reviews and campaigns join with their milestones.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1).
+         */
+        get: operations["admin.getDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform statistics
+         * @description Daily counts in UTC from `from` to `to` (inclusive, at most 366 days): sign-ups, new clubs, bookings requested and approved, messages and reports.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1).
+         */
+        get: operations["admin.getPlatformStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit log
+         * @description Newest first, filtered by actor, target, exact action and a time range (`from` inclusive, `to` exclusive). Entries hold ids and reasons only.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1).
+         */
+        get: operations["admin.listAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List users
+         * @description Newest first, filtered by account type, status, or part of the email or display name.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1).
+         */
+        get: operations["admin.listUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View a user
+         * @description The full record, contact details included, with the clubs the user staffs. Each view is audit-logged.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1).
+         */
+        get: operations["admin.getUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend a user
+         * @description BR-ACC-7: the account cannot sign in; its sessions and tokens end and its live connections close (`session.revoked`, reason `suspended`). Its profile, avatar and media are hidden and its conversations become read-only. Bookings are kept (Q-39). The person is told by email with the reason (Q-37). An account awaiting deletion can be suspended; its deletion waits until it is restored.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.suspendUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a user
+         * @description Ends a suspension: back to `active`, or to `pending_deletion` if the person had asked for deletion before. The person is told by email.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.restoreUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/clubs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List clubs
+         * @description Newest first, filtered by status, verification status, or part of the name or slug.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1).
+         */
+        get: operations["admin.listClubs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/clubs/{clubId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View a club
+         * @description The club with its owner, team size, activity and session counts, and open reports about it.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1).
+         */
+        get: operations["admin.getClub"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/clubs/{clubId}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend a club
+         * @description BR-CLB-9: hidden from everyone but its staff, out of discovery, not bookable; its staff cannot publish, broadcast or start conversations, and its logo and cover are hidden. Existing bookings remain. Every staff member is notified with the reason (Q-37).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.suspendClub"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/clubs/{clubId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a club
+         * @description Ends a suspension; the staff are notified. Activities unpublished by Hobbi stay unpublished.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.restoreClub"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List activities
+         * @description Every activity in any status, newest first, filtered by status, club, `unpublishedByAdmin` or part of the title.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1).
+         */
+        get: operations["admin.listActivities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/activities/{activityId}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpublish an activity
+         * @description BR-ACT-3: out of discovery and new bookings, and locked (`unpublishedByAdmin`): the club cannot publish it again. Existing bookings are kept. Staff with `activities.manage` are notified with the reason (Q-37).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.unpublishActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List reports
+         * @description The queue (`open` and `escalated`) by default, oldest first; filter by status or target type.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1).
+         */
+        get: operations["admin.listReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reports/{reportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View a report
+         * @description The report, its target as it is now, and how many other open reports concern the same target. For a message, only that message is shown, never its conversation, and the view is audit-logged.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1).
+         */
+        get: operations["admin.getReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reports/{reportId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss a report
+         * @description Closes this report without action. Its reporter can report the same target again.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.dismissReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reports/{reportId}/remove-content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove the reported content
+         * @description Acts on the target: a message is removed for its participants (kept for review, Q-38), media is deleted, an activity is unpublished and locked, a user or club is suspended. `suspendAuthor` also suspends whoever is responsible (the person, or the club for club content). Every open report about the target becomes `actioned`, and the responsible party is notified with the reason, never the reporter (BR-SAF-4).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Platform admins only (BR-ADM-1). Audit-logged in the same transaction (BR-ADM-2).
+         */
+        post: operations["admin.removeReportedContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2704,7 +3095,7 @@ export interface components {
          * @description Stable error code
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR" | "CLUB_SLUG_TAKEN" | "INVALID_CLUB_MEDIA" | "ALREADY_STAFF" | "INVITATION_EXISTS" | "INVITATION_INVALID" | "INVITATION_EMAIL_MISMATCH" | "OWNER_CANNOT_LEAVE" | "CANNOT_CHANGE_OWNER" | "VERIFICATION_ALREADY_OPEN" | "VERIFICATION_NOT_ALLOWED" | "REQUEST_NOT_OPEN" | "INVALID_DOCUMENT" | "OWNS_CLUBS" | "CLUB_NOT_VERIFIED" | "SUBSCRIPTION_REQUIRED" | "ACTIVITY_INCOMPLETE" | "ACTIVITY_NOT_DRAFT" | "ACTIVITY_INVALID_STATE" | "ACTIVITY_LOCKED_BY_ADMIN" | "NO_UPCOMING_SESSION" | "INVALID_LOCATION" | "INVALID_TIMEZONE" | "INVALID_ACTIVITY_MEDIA" | "SESSION_IN_PAST" | "SESSION_INVALID_STATE" | "CAPACITY_BELOW_RESERVED" | "SERIES_INVALID_STATE" | "SESSION_FULL" | "SESSION_NOT_BOOKABLE" | "SESSION_NOT_FULL" | "BOOKING_EXISTS" | "BOOKING_INVALID_STATE" | "WAITLIST_ENTRY_EXISTS" | "WAITLIST_INVALID_STATE" | "WAITLIST_OFFER_PENDING" | "OFFER_EXPIRED" | "NO_FREE_SEAT" | "ATTENDANCE_WINDOW_CLOSED" | "TICKET_NOT_VALID" | "CANNOT_FOLLOW_SELF" | "CANNOT_BLOCK_SELF" | "CANNOT_REPORT_SELF" | "NOT_FOLLOWING" | "ALREADY_REPORTED" | "CANNOT_MESSAGE" | "CANNOT_MESSAGE_SELF" | "CLIENT_MESSAGE_ID_REUSED" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_KEY_IN_USE";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR" | "CLUB_SLUG_TAKEN" | "INVALID_CLUB_MEDIA" | "ALREADY_STAFF" | "INVITATION_EXISTS" | "INVITATION_INVALID" | "INVITATION_EMAIL_MISMATCH" | "OWNER_CANNOT_LEAVE" | "CANNOT_CHANGE_OWNER" | "VERIFICATION_ALREADY_OPEN" | "VERIFICATION_NOT_ALLOWED" | "REQUEST_NOT_OPEN" | "INVALID_DOCUMENT" | "OWNS_CLUBS" | "CLUB_NOT_VERIFIED" | "SUBSCRIPTION_REQUIRED" | "ACTIVITY_INCOMPLETE" | "ACTIVITY_NOT_DRAFT" | "ACTIVITY_INVALID_STATE" | "ACTIVITY_LOCKED_BY_ADMIN" | "NO_UPCOMING_SESSION" | "INVALID_LOCATION" | "INVALID_TIMEZONE" | "INVALID_ACTIVITY_MEDIA" | "SESSION_IN_PAST" | "SESSION_INVALID_STATE" | "CAPACITY_BELOW_RESERVED" | "SERIES_INVALID_STATE" | "SESSION_FULL" | "SESSION_NOT_BOOKABLE" | "SESSION_NOT_FULL" | "BOOKING_EXISTS" | "BOOKING_INVALID_STATE" | "WAITLIST_ENTRY_EXISTS" | "WAITLIST_INVALID_STATE" | "WAITLIST_OFFER_PENDING" | "OFFER_EXPIRED" | "NO_FREE_SEAT" | "ATTENDANCE_WINDOW_CLOSED" | "TICKET_NOT_VALID" | "CANNOT_FOLLOW_SELF" | "CANNOT_BLOCK_SELF" | "CANNOT_REPORT_SELF" | "NOT_FOLLOWING" | "ALREADY_REPORTED" | "CANNOT_MESSAGE" | "CANNOT_MESSAGE_SELF" | "CLIENT_MESSAGE_ID_REUSED" | "CANNOT_SUSPEND_ADMIN" | "USER_INVALID_STATE" | "CLUB_INVALID_STATE" | "REPORT_NOT_OPEN" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_KEY_IN_USE";
         ProblemFieldError: {
             /** @description Location of the invalid value, e.g. `body.email` or `query.limit` */
             path: string;
@@ -4332,7 +4723,7 @@ export interface components {
             createdAt: string;
         };
         /** @enum {string} */
-        NotificationType: "booking.requested" | "booking.approved" | "booking.rejected" | "booking.cancelled" | "waitlist.offered" | "waitlist.offer_expiring" | "membership.requested" | "membership.approved" | "message.received" | "activity.reminder" | "session.changed" | "session.cancelled" | "announcement" | "campaign" | "verification.decided" | "moderation.decided" | "review.replied";
+        NotificationType: "booking.requested" | "booking.approved" | "booking.rejected" | "booking.cancelled" | "waitlist.offered" | "waitlist.offer_expiring" | "membership.requested" | "membership.approved" | "message.received" | "activity.reminder" | "session.changed" | "session.cancelled" | "announcement" | "campaign" | "verification.decided" | "moderation.decided" | "review.replied" | "club.suspended" | "club.restored" | "activity.unpublished" | "content.removed";
         /**
          * @example {
          *       "markedRead": 3,
@@ -6133,6 +6524,7 @@ export interface components {
          *         "mine": true,
          *         "kind": "text",
          *         "body": "Is there parking near the gym?",
+         *         "removed": false,
          *         "clientMessageId": "c0a8f3e2-5b7d-4c1e-9a3f-6b8d0e2f4a61",
          *         "createdAt": "2027-01-12T10:00:00Z"
          *       },
@@ -6217,6 +6609,7 @@ export interface components {
          *       "mine": true,
          *       "kind": "text",
          *       "body": "Is there parking near the gym?",
+         *       "removed": false,
          *       "clientMessageId": "c0a8f3e2-5b7d-4c1e-9a3f-6b8d0e2f4a61",
          *       "createdAt": "2027-01-12T10:00:00Z"
          *     }
@@ -6242,7 +6635,10 @@ export interface components {
              * @enum {string}
              */
             kind: "text" | "broadcast" | "system";
+            /** @description Empty when the message was removed */
             body: string;
+            /** @description Removed by Hobbi after a report (Q-38): show a placeholder */
+            removed: boolean;
             /** @description Only on your own side’s messages */
             clientMessageId: string | null;
             /**
@@ -6296,6 +6692,7 @@ export interface components {
          *             "mine": true,
          *             "kind": "text",
          *             "body": "Is there parking near the gym?",
+         *             "removed": false,
          *             "clientMessageId": "c0a8f3e2-5b7d-4c1e-9a3f-6b8d0e2f4a61",
          *             "createdAt": "2027-01-12T10:00:00Z"
          *           },
@@ -6353,6 +6750,7 @@ export interface components {
          *           "mine": true,
          *           "kind": "text",
          *           "body": "Is there parking near the gym?",
+         *           "removed": false,
          *           "clientMessageId": "c0a8f3e2-5b7d-4c1e-9a3f-6b8d0e2f4a61",
          *           "createdAt": "2027-01-12T10:00:00Z"
          *         }
@@ -6471,6 +6869,770 @@ export interface components {
              * @example 2027-03-01T17:00:00Z
              */
             createdAt: string;
+        };
+        /**
+         * @example {
+         *       "queues": {
+         *         "reports": 3,
+         *         "moderationOpen": 5,
+         *         "moderationEscalated": 1,
+         *         "verificationRequests": 2
+         *       },
+         *       "totals": {
+         *         "explorers": 1200,
+         *         "clubAccounts": 40,
+         *         "suspendedUsers": 2,
+         *         "clubs": 35,
+         *         "verifiedClubs": 30,
+         *         "suspendedClubs": 1,
+         *         "publishedActivities": 90,
+         *         "upcomingSessions": 410,
+         *         "bookingsLast30Days": 860
+         *       },
+         *       "generatedAt": "2027-01-12T10:00:00Z"
+         *     }
+         */
+        AdminDashboard: {
+            queues: {
+                /** @description Open or escalated reports */
+                reports: number;
+                moderationOpen: number;
+                moderationEscalated: number;
+                /** @description Submitted or waiting for more information */
+                verificationRequests: number;
+            };
+            totals: {
+                /** @description Not deleted */
+                explorers: number;
+                /** @description Not deleted */
+                clubAccounts: number;
+                suspendedUsers: number;
+                clubs: number;
+                verifiedClubs: number;
+                suspendedClubs: number;
+                publishedActivities: number;
+                upcomingSessions: number;
+                bookingsLast30Days: number;
+            };
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            generatedAt: string;
+        };
+        /**
+         * @example {
+         *       "from": "2027-01-12",
+         *       "to": "2027-01-12",
+         *       "days": [
+         *         {
+         *           "date": "2027-01-12",
+         *           "newExplorers": 14,
+         *           "newClubAccounts": 1,
+         *           "newClubs": 1,
+         *           "bookingsRequested": 40,
+         *           "bookingsApproved": 33,
+         *           "messagesSent": 210,
+         *           "reportsFiled": 2
+         *         }
+         *       ]
+         *     }
+         */
+        PlatformStats: {
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            to: string;
+            days: {
+                /**
+                 * Format: date
+                 * @description Calendar date (YYYY-MM-DD)
+                 * @example 1994-05-17
+                 */
+                date: string;
+                newExplorers: number;
+                newClubAccounts: number;
+                newClubs: number;
+                /** @description Bookings created that day */
+                bookingsRequested: number;
+                /** @description Bookings that reached `approved` that day */
+                bookingsApproved: number;
+                /** @description Messages written that day (a broadcast counts once per recipient) */
+                messagesSent: number;
+                reportsFiled: number;
+            }[];
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "4b6d8f0a-2c4e-4a6b-8c0d-3e5f7a9b1c2d",
+         *           "actor": {
+         *             "userId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *             "role": "admin"
+         *           },
+         *           "action": "admin.user.suspended",
+         *           "targetType": "user",
+         *           "targetId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000013",
+         *           "clubId": null,
+         *           "metadata": {
+         *             "reason": "Repeated harassment."
+         *           },
+         *           "requestId": "req-123",
+         *           "createdAt": "2027-01-12T10:00:00Z"
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        AuditLogPage: {
+            data: components["schemas"]["AuditLogView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "id": "4b6d8f0a-2c4e-4a6b-8c0d-3e5f7a9b1c2d",
+         *       "actor": {
+         *         "userId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *         "role": "admin"
+         *       },
+         *       "action": "admin.user.suspended",
+         *       "targetType": "user",
+         *       "targetId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000013",
+         *       "clubId": null,
+         *       "metadata": {
+         *         "reason": "Repeated harassment."
+         *       },
+         *       "requestId": "req-123",
+         *       "createdAt": "2027-01-12T10:00:00Z"
+         *     }
+         */
+        AuditLogView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            actor: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                userId: string | null;
+                role: string;
+            };
+            action: string;
+            targetType: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            targetId: string | null;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            clubId: string | null;
+            /** @description Ids and reasons only */
+            metadata: {
+                [key: string]: unknown;
+            } | null;
+            requestId: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *           "email": "alex@example.com",
+         *           "accountType": "explorer",
+         *           "status": "active",
+         *           "displayName": "Alex",
+         *           "username": "alex.explores",
+         *           "createdAt": "2027-01-12T10:00:00Z",
+         *           "suspendedAt": null
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        AdminUserPage: {
+            data: components["schemas"]["AdminUserSummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *       "email": "alex@example.com",
+         *       "accountType": "explorer",
+         *       "status": "active",
+         *       "displayName": "Alex",
+         *       "username": "alex.explores",
+         *       "createdAt": "2027-01-12T10:00:00Z",
+         *       "suspendedAt": null
+         *     }
+         */
+        AdminUserSummary: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            email: string;
+            /** @enum {string} */
+            accountType: "explorer" | "club" | "admin";
+            /** @enum {string} */
+            status: "active" | "suspended" | "pending_deletion" | "deleted";
+            displayName: string;
+            username: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            suspendedAt: string | null;
+        };
+        /**
+         * @example {
+         *       "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *       "email": "alex@example.com",
+         *       "accountType": "explorer",
+         *       "status": "active",
+         *       "displayName": "Alex",
+         *       "username": "alex.explores",
+         *       "createdAt": "2027-01-12T10:00:00Z",
+         *       "suspendedAt": null,
+         *       "phone": null,
+         *       "dateOfBirth": "1990-03-04",
+         *       "city": "Budapest",
+         *       "bio": null,
+         *       "deletionRequestedAt": null,
+         *       "staffOf": [],
+         *       "bookingCount": 4,
+         *       "openReportsAgainst": 0
+         *     }
+         */
+        AdminUserView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            email: string;
+            /** @enum {string} */
+            accountType: "explorer" | "club" | "admin";
+            /** @enum {string} */
+            status: "active" | "suspended" | "pending_deletion" | "deleted";
+            displayName: string;
+            username: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            suspendedAt: string | null;
+            phone: string | null;
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            dateOfBirth: string | null;
+            city: string | null;
+            bio: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            deletionRequestedAt: string | null;
+            staffOf: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                clubId: string;
+                name: string;
+                /** @enum {string} */
+                role: "owner" | "manager";
+            }[];
+            /** @description Bookings in any status */
+            bookingCount: number;
+            /** @description Open or escalated reports about this user */
+            openReportsAgainst: number;
+        };
+        /**
+         * @example {
+         *       "reason": "Repeated harassment reported by several members."
+         *     }
+         */
+        AdminActionRequest: {
+            /** @description Why; recorded in the audit log and sent to the affected party */
+            reason: string;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *           "slug": "boulder-buda",
+         *           "name": "Boulder Buda",
+         *           "status": "active",
+         *           "verificationStatus": "verified",
+         *           "subscriptionStatus": "active",
+         *           "createdAt": "2027-01-12T10:00:00Z",
+         *           "suspendedAt": null
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        AdminClubPage: {
+            data: components["schemas"]["AdminClubSummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *       "slug": "boulder-buda",
+         *       "name": "Boulder Buda",
+         *       "status": "active",
+         *       "verificationStatus": "verified",
+         *       "subscriptionStatus": "active",
+         *       "createdAt": "2027-01-12T10:00:00Z",
+         *       "suspendedAt": null
+         *     }
+         */
+        AdminClubSummary: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            slug: string;
+            name: string;
+            /** @enum {string} */
+            status: "active" | "suspended";
+            /** @enum {string} */
+            verificationStatus: "unverified" | "pending" | "needs_info" | "verified" | "rejected";
+            /** @enum {string|null} */
+            subscriptionStatus: "inactive" | "active" | "past_due" | "canceled" | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            suspendedAt: string | null;
+        };
+        /**
+         * @example {
+         *       "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *       "slug": "boulder-buda",
+         *       "name": "Boulder Buda",
+         *       "status": "active",
+         *       "verificationStatus": "verified",
+         *       "subscriptionStatus": "active",
+         *       "createdAt": "2027-01-12T10:00:00Z",
+         *       "suspendedAt": null,
+         *       "owner": {
+         *         "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *         "email": "owner@example.com",
+         *         "displayName": "Owner"
+         *       },
+         *       "managerCount": 2,
+         *       "publishedActivityCount": 3,
+         *       "upcomingSessionCount": 12,
+         *       "openReportsAgainst": 0
+         *     }
+         */
+        AdminClubView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            slug: string;
+            name: string;
+            /** @enum {string} */
+            status: "active" | "suspended";
+            /** @enum {string} */
+            verificationStatus: "unverified" | "pending" | "needs_info" | "verified" | "rejected";
+            /** @enum {string|null} */
+            subscriptionStatus: "inactive" | "active" | "past_due" | "canceled" | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            suspendedAt: string | null;
+            owner: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                id: string;
+                email: string;
+                displayName: string;
+            } | null;
+            managerCount: number;
+            publishedActivityCount: number;
+            upcomingSessionCount: number;
+            /** @description Open or escalated reports about the club, its activities, media and messages */
+            openReportsAgainst: number;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *           "title": "Beginner bouldering",
+         *           "status": "published",
+         *           "unpublishedByAdmin": false,
+         *           "club": {
+         *             "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *             "name": "Boulder Buda",
+         *             "status": "active"
+         *           },
+         *           "nextSessionAt": "2027-01-20T17:00:00Z",
+         *           "createdAt": "2027-01-12T10:00:00Z"
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        AdminActivityPage: {
+            data: components["schemas"]["AdminActivitySummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *       "title": "Beginner bouldering",
+         *       "status": "published",
+         *       "unpublishedByAdmin": false,
+         *       "club": {
+         *         "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *         "name": "Boulder Buda",
+         *         "status": "active"
+         *       },
+         *       "nextSessionAt": "2027-01-20T17:00:00Z",
+         *       "createdAt": "2027-01-12T10:00:00Z"
+         *     }
+         */
+        AdminActivitySummary: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "unpublished" | "archived";
+            unpublishedByAdmin: boolean;
+            club: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                status: "active" | "suspended";
+            };
+            /**
+             * Format: date-time
+             * @description The next scheduled session
+             * @example 2027-03-01T17:00:00Z
+             */
+            nextSessionAt: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+        };
+        /** @enum {string} */
+        ReportStatus: "open" | "escalated" | "dismissed" | "actioned";
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "3a5c7e9b-1d3f-4b5c-8e7a-9b1d3f5a7c9e",
+         *           "targetType": "user",
+         *           "targetId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000013",
+         *           "reason": "harassment",
+         *           "details": "Repeated rude messages.",
+         *           "status": "escalated",
+         *           "reporter": {
+         *             "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *             "displayName": "Alex"
+         *           },
+         *           "handledBy": null,
+         *           "handledAt": null,
+         *           "resolutionNote": null,
+         *           "createdAt": "2027-01-12T10:00:00Z"
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        AdminReportPage: {
+            data: components["schemas"]["AdminReportSummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "id": "3a5c7e9b-1d3f-4b5c-8e7a-9b1d3f5a7c9e",
+         *       "targetType": "user",
+         *       "targetId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000013",
+         *       "reason": "harassment",
+         *       "details": "Repeated rude messages.",
+         *       "status": "escalated",
+         *       "reporter": {
+         *         "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *         "displayName": "Alex"
+         *       },
+         *       "handledBy": null,
+         *       "handledAt": null,
+         *       "resolutionNote": null,
+         *       "createdAt": "2027-01-12T10:00:00Z"
+         *     }
+         */
+        AdminReportSummary: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            targetType: components["schemas"]["ReportTargetType"];
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            targetId: string;
+            reason: components["schemas"]["ReportReason"];
+            details: string | null;
+            status: components["schemas"]["ReportStatus"];
+            /** @description Never shown to the club or the reported party (BR-SAF-4) */
+            reporter: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                id: string;
+                displayName: string;
+            };
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            handledBy: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            handledAt: string | null;
+            resolutionNote: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+        };
+        /**
+         * @example {
+         *       "id": "3a5c7e9b-1d3f-4b5c-8e7a-9b1d3f5a7c9e",
+         *       "targetType": "user",
+         *       "targetId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000013",
+         *       "reason": "harassment",
+         *       "details": "Repeated rude messages.",
+         *       "status": "escalated",
+         *       "reporter": {
+         *         "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *         "displayName": "Alex"
+         *       },
+         *       "handledBy": null,
+         *       "handledAt": null,
+         *       "resolutionNote": null,
+         *       "createdAt": "2027-01-12T10:00:00Z",
+         *       "target": {
+         *         "exists": true,
+         *         "label": "Chris",
+         *         "status": "active",
+         *         "ownerUserId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000013",
+         *         "clubId": null,
+         *         "messageBody": null
+         *       },
+         *       "otherOpenReports": 1
+         *     }
+         */
+        AdminReportView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            targetType: components["schemas"]["ReportTargetType"];
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            targetId: string;
+            reason: components["schemas"]["ReportReason"];
+            details: string | null;
+            status: components["schemas"]["ReportStatus"];
+            /** @description Never shown to the club or the reported party (BR-SAF-4) */
+            reporter: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                id: string;
+                displayName: string;
+            };
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            handledBy: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            handledAt: string | null;
+            resolutionNote: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+            target: components["schemas"]["ReportTargetSummary"];
+            /** @description Other open or escalated reports about the same target */
+            otherOpenReports: number;
+        };
+        ReportTargetSummary: {
+            exists: boolean;
+            /** @description A name or title to show */
+            label: string | null;
+            /** @description The target’s own status (account, club, activity or media status; `removed` for a removed message) */
+            status: string | null;
+            /**
+             * Format: uuid
+             * @description The person responsible: the user, the media owner or the message’s author
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            ownerUserId: string | null;
+            /**
+             * Format: uuid
+             * @description The club concerned, if any
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            clubId: string | null;
+            /** @description For a message: its text, kept for review even after removal */
+            messageBody: string | null;
+        };
+        /**
+         * @example {
+         *       "note": "Disagreement, not harassment."
+         *     }
+         */
+        DismissReportRequest: {
+            /** @description Why nothing was done; for the audit log */
+            note?: string;
+        };
+        /**
+         * @example {
+         *       "reason": "Threatening message.",
+         *       "suspendAuthor": true
+         *     }
+         */
+        RemoveContentRequest: {
+            /** @description Why; recorded in the audit log and sent to the affected party */
+            reason: string;
+            /**
+             * @description Also suspend the person responsible (not for a club or an admin)
+             * @default false
+             */
+            suspendAuthor: boolean;
         };
     };
     responses: never;
@@ -16608,6 +17770,1380 @@ export interface operations {
             };
             /** @description `IDEMPOTENCY_KEY_REUSED`: the key was used for a different request */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.getDashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The dashboard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDashboard"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.getPlatformStats": {
+        parameters: {
+            query: {
+                /** @description Calendar date (YYYY-MM-DD) */
+                from: string;
+                /** @description Inclusive */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One row per day */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformStats"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.listAuditLogs": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                /** @description UUID */
+                actorUserId?: string;
+                targetType?: string;
+                /** @description UUID */
+                targetId?: string;
+                /** @description Exact action, e.g. `admin.user.suspended` */
+                action?: string;
+                /** @description ISO 8601 timestamp in UTC */
+                from?: string;
+                /** @description ISO 8601 timestamp in UTC */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.listUsers": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                accountType?: "explorer" | "club" | "admin";
+                status?: "active" | "suspended" | "pending_deletion" | "deleted";
+                /** @description Part of the email or display name */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of users */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.getUser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User id */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.suspendUser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User id */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminActionRequest"];
+            };
+        };
+        responses: {
+            /** @description The user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CANNOT_SUSPEND_ADMIN` (BR-ADM-5) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such user, or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `USER_INVALID_STATE`: already suspended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.restoreUser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User id */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminActionRequest"];
+            };
+        };
+        responses: {
+            /** @description The user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `USER_INVALID_STATE`: not suspended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.listClubs": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                status?: "active" | "suspended";
+                verificationStatus?: "unverified" | "pending" | "needs_info" | "verified" | "rejected";
+                /** @description Part of the name or slug */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of clubs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminClubPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.getClub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The club */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminClubView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.suspendClub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminActionRequest"];
+            };
+        };
+        responses: {
+            /** @description The club */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminClubView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CLUB_INVALID_STATE`: already suspended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.restoreClub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminActionRequest"];
+            };
+        };
+        responses: {
+            /** @description The club */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminClubView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CLUB_INVALID_STATE`: not suspended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.listActivities": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                status?: "draft" | "published" | "unpublished" | "archived";
+                /** @description UUID */
+                clubId?: string;
+                unpublishedByAdmin?: string;
+                /** @description Part of the title */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of activities */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminActivityPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.unpublishActivity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Activity id */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminActionRequest"];
+            };
+        };
+        responses: {
+            /** @description The activity */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminActivitySummary"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `ACTIVITY_INVALID_STATE`: not published */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.listReports": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                /** @description Default: the queue, `open` and `escalated` */
+                status?: components["schemas"]["ReportStatus"];
+                targetType?: components["schemas"]["ReportTargetType"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of reports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.getReport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Report id */
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.dismissReport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Report id */
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissReportRequest"];
+            };
+        };
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `REPORT_NOT_OPEN`: already handled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "admin.removeReportedContent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Report id */
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveContentRequest"];
+            };
+        };
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CANNOT_SUSPEND_ADMIN` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `REPORT_NOT_OPEN`; `USER_INVALID_STATE` or `CLUB_INVALID_STATE`: already suspended */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

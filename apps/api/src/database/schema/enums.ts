@@ -83,6 +83,11 @@ export const notificationType = pgEnum('notification_type', [
   'verification.decided',
   'moderation.decided',
   'review.replied',
+  // M13 admin actions (Q-37)
+  'club.suspended',
+  'club.restored',
+  'activity.unpublished',
+  'content.removed',
 ]);
 export const devicePlatform = pgEnum('device_platform', ['ios', 'android']);
 export const reportTarget = pgEnum('report_target', ['user', 'post', 'comment', 'story', 'message', 'club', 'activity', 'review', 'media']);

@@ -95,6 +95,9 @@ export const messages = pgTable(
     body: text().notNull(),
     kind: messageKind().notNull().default('text'),
     broadcastId: uuid().references(() => messageBroadcasts.id, { onDelete: 'set null' }),
+    /** Removed by an admin after a report (Q-38): hidden from participants, kept for review. */
+    removedAt: timestamp({ withTimezone: true }),
+    removedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

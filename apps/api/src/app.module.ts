@@ -23,6 +23,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { BlocksModule } from './modules/social/blocks.service.js';
 import { SocialModule } from './modules/social/social.module.js';
 import { MessagingModule } from './modules/messaging/messaging.module.js';
+import { AdminModule } from './modules/admin/admin.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { ClubAccessModule } from './modules/clubs/club-access.service.js';
 import { ClubsModule } from './modules/clubs/clubs.module.js';
@@ -74,6 +75,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     BookingsModule,
     SocialModule,
     MessagingModule,
+    AdminModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },

@@ -14,7 +14,7 @@ The service layer enforces every rule here, and tests cover it. Rules that prote
 | BR-ACC-4 | A password must be 10 to 128 characters long. It is hashed with scrypt (D-002) and never logged or returned. |
 | BR-ACC-5 | Changing or resetting a password revokes every other session and refresh token. |
 | BR-ACC-6 | Password reset responses are identical whether or not the email exists, so accounts cannot be enumerated. Reset tokens are single-use, stored as hashes, and expire after 30 minutes. |
-| BR-ACC-7 | A suspended user cannot sign in, and existing sessions are revoked at suspension. Their public content is hidden while they are suspended. |
+| BR-ACC-7 | A suspended user cannot sign in, and existing sessions are revoked at suspension. Their public content is hidden while they are suspended. *As built in M13:* sessions, tokens and live connections end at once; profile, avatar and media are hidden; conversations become read-only; bookings are kept [Q-39]. |
 | BR-ACC-8 | Requesting deletion needs the current password. The account goes to `pending_deletion` and all its sessions are revoked except the current one. Deletion can be cancelled during the grace period [Q-08]. During that period the user can still sign in, but only to a restricted session: profile, cancel deletion, logout, sessions, and (since M6) unregistering push devices. Afterwards a job anonymizes the account (DATABASE_DESIGN §7). |
 | BR-ACC-9 | A club owner cannot delete their account while they still own a club with future approved bookings. They must cancel those bookings or transfer ownership through support first [Q-19]. |
 | BR-ACC-10 | Interests are a set of active category IDs. Replacing them is idempotent and capped at 20. |
@@ -194,7 +194,7 @@ stateDiagram-v2
 | ID | Rule |
 |---|---|
 | BR-NTF-1 | Notifications are created in the same transaction as the business event, through the outbox. Push is sent asynchronously, and only to enabled devices. |
-| BR-NTF-2 | Types: `booking.requested`, `booking.approved`, `booking.rejected`, `booking.cancelled`, `waitlist.offered`, `waitlist.offer_expiring`, `membership.requested`, `membership.approved`, `message.received`, `activity.reminder`, `session.changed`, `session.cancelled`, `announcement`, `campaign`, `verification.decided`, `moderation.decided`, `review.replied`. |
+| BR-NTF-2 | Types: `booking.requested`, `booking.approved`, `booking.rejected`, `booking.cancelled`, `waitlist.offered`, `waitlist.offer_expiring`, `membership.requested`, `membership.approved`, `message.received`, `activity.reminder`, `session.changed`, `session.cancelled`, `announcement`, `campaign`, `verification.decided`, `moderation.decided`, `review.replied`. *M13:* `club.suspended`, `club.restored`, `activity.unpublished`, `content.removed` [Q-37]. |
 | BR-NTF-3 | Reminders are sent at T-24 h and T-2 h [Q-11], and each is sent only once per booking. *As built in M6:* for approved bookings of scheduled sessions; a reminder whose moment passed before the booking was approved is skipped, and the 24-hour reminder is never sent inside the last 2 hours. A reminder queued for a session that is then cancelled is not pushed; a session that moves is reminded of again for its new time. |
 | BR-NTF-4 | Expo tokens that come back with `DeviceNotRegistered` are disabled. Registering the token again re-enables it. *As built in M6:* from push tickets; push receipts are not polled yet. |
 | BR-NTF-5 | A user's own actions never notify them. Notification payloads hold only entity IDs and short display text, never phone numbers or emails. |
@@ -302,6 +302,6 @@ stateDiagram-v2
 |---|---|
 | BR-ADM-1 | All `/v1/admin/*` routes require `account_type = admin`. |
 | BR-ADM-2 | Every admin write is written to `audit_logs`, inside the same transaction, with the actor, action, target, reason, request ID and redacted metadata. |
-| BR-ADM-3 | Suspending and restoring a user or club, unpublishing an activity, and removing content all need a reason, and they notify the affected party. |
+| BR-ADM-3 | Suspending and restoring a user or club, unpublishing an activity, and removing content all need a reason, and they notify the affected party. *As built in M13:* a suspended user is told by email (they cannot sign in); clubs and authors get in-app notifications [Q-37]. The reporter is never named. |
 | BR-ADM-4 | When an admin views a verification document, the view is audit-logged. |
 | BR-ADM-5 | Admins cannot suspend themselves or other admins through the API [Q-15]. |

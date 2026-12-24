@@ -2,6 +2,51 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-24: M13 (administration), built ahead of M9 to M12
+
+Committed on `feat/backend-foundation` after M8 (`9430fe3`). Nothing is pushed: the repository has no remote.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks. Lint has 4 warnings, all in code from before M5. |
+| `pnpm test` (unit) | ✅ 216: validation 164 (examples of the new contracts included), api-client 4, API 48 |
+| `pnpm test:int` | ✅ 64 |
+| `pnpm test:e2e` | ✅ 236: 14 new administration tests, listed below |
+| Contract | ✅ 144 operations, each matching FEATURE_ENDPOINT_MATRIX exactly: 17 new `admin.*` operations (27 in all); `admin.listCampaigns` waits for M11. Generation is deterministic; `openapi:check` runs after the commit. |
+| Migrations | ✅ `0012` (four notification types, message removal columns) generated; a further `drizzle-kit generate` finds no changes. Applied to the development database. |
+| Rebuilt image, fresh database | ✅ Rebuilt after the review fixes: 13 migrations; ready with jobs on; the dashboard, report queue and a suspension answer 401 anonymously; no error logged; exit code 0. The temporary database was dropped. |
+| Mutation checks | ✅ Each run alone: dropping `message.removed`, the media check for suspended owners, or the handling of already-suspended authors makes the matching tests fail (1, 2 and 1 tests). Dropping the refusal to suspend admins fails its test too, and then cascades, because the suite's admin suspends itself. |
+
+**M13 end-to-end cases:**
+
+- **Access:** every new admin route gets 401 anonymously and 403 for explorer and club accounts.
+- **Users:**
+  - Search by name or email part, filters, and escaped wildcards.
+  - The full view shows contact details and is audit-logged with the request id.
+  - Suspension: a reason is required (400). Live connections get `session.revoked` (`suspended`), the existing token gets 401 and sign-in is refused. The profile and avatar get 404 for others, the conversation becomes read-only, and an email with the reason is sent. A second suspension gets 409.
+  - Restore brings everything back; restoring again gets 409. Both are audit-logged with the reason.
+  - Admins, the caller included, get 403 `CANNOT_SUSPEND_ADMIN`, with no audit row. An unknown user gets 404.
+  - An account that had asked for deletion is restored to `pending_deletion`.
+- **Clubs:**
+  - Suspension hides the club (staff still see it) and its logo, refuses new bookings, keeps an approved booking, and notifies the owner and a manager with the reason. A second suspension gets 409.
+  - Restore brings it back and notifies the staff.
+  - The list finds the club by name.
+- **Activities:**
+  - Unpublishing locks the activity: the club gets 422 `ACTIVITY_LOCKED_BY_ADMIN` and staff are notified.
+  - Unpublishing again gets 409, and the `unpublishedByAdmin` filter finds it.
+- **Reports:**
+  - The queue, the view and a dismissal with its note. Dismissing again gets 409, and the reporter can report the same person again.
+  - **Removing a message:** the admin sees its text, and the view is audit-logged; a non-admin gets 403. Both participants then see `removed: true` with an empty body. The author is notified with the reason and never the reporter. The message can no longer be reported, and a second action gets 409.
+  - **Removing media** with `suspendAuthor`: the media is deleted, both reports on it are actioned, and the owner is suspended (recorded in the audit).
+  - A reported user is suspended, and a reported activity is unpublished and locked.
+- **Removal edge cases:**
+  - A repeat offender already suspended by an earlier removal still has the second message removed, recorded as `alreadySuspended`. A user reported after their suspension can be actioned.
+  - A removal refused after its first writes (suspending an admin who owns the media) leaves the media `approved`, the report `escalated`, and no audit row or notification.
+- **Realtime:** the author's live connection receives `message.removed`, and the removal logs no extra view of the message.
+- **Order dependency:** the dashboard and audit-log tests read state left by earlier tests in the file (suspended users, suspension audits).
+- **Dashboard and statistics:** explorer totals match the database, and admins are not counted. Two daily rows show today's sign-ups, messages and reports. `from` after `to`, and ranges over 366 days, get 400.
+- **Audit log:** filtered by action, newest first, paged one at a time without gaps or repeats; a range in the future is empty.
+
 ## 2026-12-24: M8 (messaging, realtime gateway, broadcasts)
 
 Committed on `feat/backend-foundation` after M7 (`9c397da`). Nothing is pushed: the repository has no remote.

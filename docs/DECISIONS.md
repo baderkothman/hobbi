@@ -285,6 +285,33 @@ BR-NTF-2 has a `message.received` type, but a busy chat would add one notificati
 - **Decided (2026-12-24): the default, as built.** One *unread* `message.received` notification per conversation and recipient. Further messages raise the unread count but add no notification or push until that notification is read. Marking the conversation read also marks its message notifications read. The text names the sender (the person, or the club) and never contains the message, because people type phone numbers (BR-NTF-5).
 - **Options not taken:** one notification per message; or push only, with no entry in the notifications list.
 
+### Q-37 How people learn about admin actions (raised in M13)
+
+BR-ADM-3 says suspensions, restores, unpublishing and content removal notify the affected party, but BR-NTF-2 has no types for them, and a suspended user cannot sign in to read an in-app notification (push skips suspended accounts too).
+
+- **Decided (2026-12-24): the default, as built.**
+  - A suspended or restored user is told by **email**, with the reason.
+  - Club staff, activity managers and content authors get **in-app notifications** (and push) of four new types appended to BR-NTF-2: `club.suspended` and `club.restored` (every staff member), `activity.unpublished` (staff with `activities.manage`), and `content.removed` (the author, or the club's staff who manage that content).
+  - Texts carry the admin's reason and never name the reporter (BR-SAF-4).
+- **Options not taken:** in-app only (a suspended user learns nothing until restored); or email for everything.
+
+### Q-38 What removing reported content does (raised in M13)
+
+- **Decided (2026-12-24): the default, as built.**
+  - **A message** is marked removed (`removed_at`, `removed_by`). Participants see `removed: true` with an empty body, and open apps get `message.removed`. The text stays in the database for admin review and can no longer be reported.
+  - **Media** is deleted, as when its owner deletes it: detached wherever it is used, and its stored objects removed.
+  - **An activity** is unpublished and locked (`unpublished_by_admin`), as with `admin.unpublishActivity`.
+  - **A user or a club** is suspended.
+  - Every open report about the same target becomes `actioned`. `suspendAuthor` also suspends whoever is responsible: the person, or the club for club content.
+- **Retention:** how long removed message text is kept waits for Q-09.
+
+### Q-39 Bookings of a suspended explorer (raised in M13)
+
+BR-ACC-7 does not say what happens to the bookings of a suspended explorer.
+
+- **Decided (2026-12-24): the default, as built.** They are kept, as BR-CLB-9 keeps a suspended club's bookings. Clubs still see the person as a participant; seats are not released.
+- **Option not taken:** cancel their future bookings and waitlist entries at suspension (`cancelled_by = system`), which a restore would not undo.
+
 ### Q-30 Seats held during the deletion grace period (raised in M5)
 
 During the 14-day grace period (BR-ACC-8) the restricted session allows only the profile, cancelling the deletion, sign-out and sessions. An explorer who requested deletion therefore cannot cancel bookings or leave waitlists, and keeps holding those seats until anonymization releases them. Clubs keep seeing them as participants.
@@ -687,5 +714,22 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **Block checks at emit time:** for read indicators, a test covers it and fails without the check. For `message.created`, the check needs a block to commit between a send's commit and its delivery, which a test cannot time reliably, so it is untested. Sends racing a block are tested; they never fail with a 5xx.
 - **Found while testing:** negating `visiblePerson(…)` in SQL applied `NOT` to its first clause only, so the read-indicator block check never fired. The fragment is now parenthesized at its source, which also protects M7's callers.
 - **Known limit:** a web socket is cut when its session is revoked, not when the session idles out or reaches its absolute expiry. It keeps receiving events until it disconnects. Native sockets end with their access token.
+
+**M13 implementation notes (2026-12-24, built before M9 to M12 at your request):**
+
+- **Scope:** 17 of the 18 remaining admin operations. `admin.listCampaigns` waits for campaigns (M11): there is nothing to list, and an empty endpoint would be a placeholder. The dashboard and statistics count only what exists, so posts, reviews and campaigns join with M9 to M11. Posts, comments, stories and reviews cannot be reported yet, so they cannot be removed either.
+- **Audit (BR-ADM-2):** every write records its audit entry in its own transaction, with the request id. A removal refused after its first writes rolls all of them back, audit and notifications included (tested). Two reads are audit-logged as well: the full user record (`admin.user.viewed`, RBAC) and a reported message (`admin.report.message_viewed`, private content).
+- **Suspension:**
+  - **A user:** the status and audit change in one transaction. After commit, every web session and native token family is revoked, and live connections close with `session.revoked` (`suspended`). The person is emailed (Q-37).
+  - **Effects:** the profile is hidden by the person-visibility rule; the avatar and other personal media by a new owner check in media access and in `publicImages`; conversations become read-only; bookings are kept (Q-39).
+  - **Admins cannot be suspended** (BR-ADM-5): 403 `CANNOT_SUSPEND_ADMIN`.
+  - **An account awaiting deletion can be suspended.** Its deletion is not processed while it is suspended, and a restore returns it to `pending_deletion`. If its grace period has passed by then, the next sweep anonymizes it.
+  - **Needs legal review (Q-08, Q-09):** a suspended person cannot sign in, so they cannot request deletion, and a deletion they already requested pauses while they are suspended. Whether that is acceptable for erasure requests is not something this build can settle.
+  - **A club:** discovery, booking, publishing, broadcasts and conversations already check the club's status (M3 to M8); M13 adds hiding its logo and cover. Every staff member is notified.
+  - **Suspending the person who owns a club does not suspend the club.**
+- **Unpublishing** sets `unpublished_by_admin`, so the club gets 422 `ACTIVITY_LOCKED_BY_ADMIN` when it tries to publish again. Bookings are kept (BR-ACT-3). No endpoint in the inventory lifts the lock; it stays a support action.
+- **Reports:** the queue is `open` and `escalated`, oldest first. A dismissal closes one report and frees the reporter's open-report slot (closing the M7 hand-off). A removal follows Q-38. An author or target that is already suspended counts as done (`alreadySuspended` in the audit metadata), so a repeat offender's content can still be removed. Dismissing or removing does not log a view of a reported message; only opening the report does.
+- **Statistics** use one grouped scan per table, joined to the series of days.
+- **Post-commit work** (revocations, email, object deletion, socket events) runs step by step after the transaction. Failures are logged and never turn a completed action into an error.
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

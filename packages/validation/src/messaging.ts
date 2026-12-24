@@ -47,6 +47,7 @@ const EXAMPLE_MESSAGE = {
   mine: true,
   kind: 'text',
   body: 'Is there parking near the gym?',
+  removed: false,
   clientMessageId: 'c0a8f3e2-5b7d-4c1e-9a3f-6b8d0e2f4a61',
   createdAt: '2027-01-12T10:00:00Z',
 } as const;
@@ -58,7 +59,8 @@ export const MessageView = z
     sender: MessageSender,
     mine: z.boolean().meta({ description: 'Sent by you, or by your club when you read as the club' }),
     kind: z.enum(['text', 'broadcast', 'system']).meta({ description: '`broadcast`: one copy of a message the club sent to an activity’s participants (BR-MSG-6)' }),
-    body: z.string(),
+    body: z.string().meta({ description: 'Empty when the message was removed' }),
+    removed: z.boolean().meta({ description: 'Removed by Hobbi after a report (Q-38): show a placeholder' }),
     clientMessageId: z.string().nullable().meta({ description: 'Only on your own side’s messages' }),
     createdAt: Timestamp,
   })

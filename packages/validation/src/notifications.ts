@@ -22,6 +22,11 @@ export const NotificationType = z
     'verification.decided',
     'moderation.decided',
     'review.replied',
+    // M13 admin actions (Q-37)
+    'club.suspended',
+    'club.restored',
+    'activity.unpublished',
+    'content.removed',
   ])
   .meta({ id: 'NotificationType' });
 export type NotificationType = z.infer<typeof NotificationType>;

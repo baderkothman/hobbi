@@ -106,14 +106,14 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | Analytics & Exports | Club performance | C | `analytics.getClubOverview` | M12 |
 | | Booking, activity, participant and follower statistics | C | `analytics.getBookingStats`, `analytics.getActivityStats`, `analytics.getParticipantStats`, `analytics.getFollowerStats` | M12 |
 | | Exports of bookings, participants and followers to CSV | C | `exports.exportBookings`, `exports.exportParticipants`, `exports.exportFollowers` | M12 |
-| Administration | Global dashboard and platform statistics | A | `admin.getDashboard`, `admin.getPlatformStats` | M13 |
-| | User, club and activity management | A | `admin.listUsers`, `admin.getUser`, `admin.listClubs`, `admin.getClub`, `admin.listActivities` | M13 |
-| | Suspend and restore users and clubs | A | `admin.suspendUser`, `admin.restoreUser`, `admin.suspendClub`, `admin.restoreClub` | M13 |
-| | Unpublish inappropriate activities | A | `admin.unpublishActivity` | M13 |
+| Administration | Global dashboard and platform statistics | A | `admin.getDashboard`, `admin.getPlatformStats` | M13 ✅ |
+| | User, club and activity management | A | `admin.listUsers`, `admin.getUser`, `admin.listClubs`, `admin.getClub`, `admin.listActivities` | M13 ✅ |
+| | Suspend and restore users and clubs | A | `admin.suspendUser`, `admin.restoreUser`, `admin.suspendClub`, `admin.restoreClub` | M13 ✅ |
+| | Unpublish inappropriate activities | A | `admin.unpublishActivity` | M13 ✅ |
 | | Verification review (approve, reject, request info) | A | `admin.listVerificationRequests`, `admin.getVerificationRequest`, `admin.approveVerification`, `admin.rejectVerification`, `admin.requestVerificationInfo` | M3 ✅ |
 | | Media moderation queues (approve, reject, escalate) | A | `admin.listModerationCases`, `admin.getModerationCase`, `admin.approveModerationCase`, `admin.rejectModerationCase`, `admin.escalateModerationCase` | M2 ✅ |
-| | Reports (dismiss, remove content) | A | `admin.listReports`, `admin.getReport`, `admin.dismissReport`, `admin.removeReportedContent` | M13 |
-| | Monitor subscriptions and campaigns | A | `subscriptions.listAll`, `admin.listCampaigns` | M13 |
-| | Audit logs | A | `admin.listAuditLogs`, with `AuditLogService` from F4 | M13 |
+| | Reports (dismiss, remove content) | A | `admin.listReports`, `admin.getReport`, `admin.dismissReport`, `admin.removeReportedContent` | M13 ✅ |
+| | Monitor subscriptions and campaigns | A | `subscriptions.listAll`, `admin.listCampaigns` | `subscriptions.listAll` M3 ✅; `admin.listCampaigns` with campaigns (M11) |
+| | Audit logs | A | `admin.listAuditLogs`, with `AuditLogService` from F4 | M13 ✅ |
 | System & Health | Health, database, storage, readiness and liveness | S | `health.live`, `health.ready` | F1 ✅ |
 | | Structured errors and logging | S | Problem+json filter, JSON logger and redaction | F1 ✅ |

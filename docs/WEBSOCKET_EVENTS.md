@@ -43,6 +43,7 @@ Every payload has the shape `{ "type": "<event>", "occurredAt": "<ISO-8601>", "d
 | Event | Rooms | `data` | Triggered by |
 |---|---|---|---|
 | `message.created` | `user:{id}` of every user participant, including the sender so their other devices stay in sync; `club:{id}:inbox` for a club participant | `{ conversationId, message: MessageResponse }` | `messaging.sendMessage`, `messaging.broadcastToParticipants` |
+| `message.removed` | every participant's rooms | `{ conversationId, messageId }` | an admin removed a reported message (Q-38, M13): show a placeholder |
 | `conversation.read` | the other participant's rooms | `{ conversationId, reader: { userId } \| { clubId }, lastReadMessageId, readAt }` | `messaging.markConversationRead` (read indicators) |
 | `conversation.updated` | the caller's own rooms | `{ conversationId, muted, unreadCount }` | mute or unmute, read, a new message |
 | `notification.created` | `user:{id}` | `{ notification: NotificationResponse }` | Any notification producer (BR-NTF-2) |

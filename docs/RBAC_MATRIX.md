@@ -345,7 +345,7 @@ When access is denied, the API returns 404 if the caller may not know the resour
 | `admin.rejectModerationCase` | ADMIN | reason |
 | `admin.escalateModerationCase` | ADMIN | Q-15 |
 | `admin.listReports` | ADMIN | — |
-| `admin.getReport` | ADMIN | — |
+| `admin.getReport` | ADMIN | viewing a reported message is audit-logged; only that message is shown |
 | `admin.dismissReport` | ADMIN | — |
 | `admin.removeReportedContent` | ADMIN | content -> removed; optional suspend |
 | `admin.listCampaigns` | ADMIN | — |

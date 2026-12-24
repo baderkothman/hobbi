@@ -13,3 +13,4 @@ export * from './notifications.js';
 export * from './social.js';
 export * from './messaging.js';
 export * from './realtime.js';
+export * from './admin.js';

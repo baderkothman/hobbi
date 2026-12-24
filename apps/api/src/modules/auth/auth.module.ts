@@ -64,6 +64,6 @@ const userAgentOf = (request: SessionRequest) => {
     // Restricts accounts pending deletion to allow-listed routes (runs after every guard).
     { provide: APP_INTERCEPTOR, useClass: AccountStatusInterceptor },
   ],
-  exports: [PrincipalLoader, UsersRepository, AuthService],
+  exports: [PrincipalLoader, UsersRepository, AuthService, NativeSessions],
 })
 export class AuthModule {}

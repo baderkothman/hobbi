@@ -6,6 +6,13 @@ import { activities, clubs, clubVerificationDocuments, clubVerificationRequests,
 export type MediaRow = typeof media.$inferSelect;
 export type MediaStatus = MediaRow['status'];
 
+/** SQL: the owner of the `media` row is suspended (its club for club media, else its uploader). */
+function ownerSuspended() {
+  return sql`(CASE WHEN ${media.ownerClubId} IS NOT NULL
+    THEN EXISTS (SELECT 1 FROM clubs oc WHERE oc.id = ${media.ownerClubId} AND oc.status = 'suspended')
+    ELSE EXISTS (SELECT 1 FROM users ou WHERE ou.id = ${media.ownerUserId} AND ou.status = 'suspended') END)`;
+}
+
 @Injectable()
 export class MediaRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
@@ -20,8 +27,18 @@ export class MediaRepository {
     return row ?? null;
   }
 
+  /** Approved media whose owner is not suspended (BR-ACC-7, BR-CLB-9): a suspended person's or club's media is hidden. */
   async findApproved(ids: string[]): Promise<MediaRow[]> {
-    return this.db.select().from(media).where(and(inArray(media.id, ids), eq(media.status, 'approved')));
+    return this.db
+      .select()
+      .from(media)
+      .where(and(inArray(media.id, ids), eq(media.status, 'approved'), sql`NOT ${ownerSuspended()}`));
+  }
+
+  /** True when the media's owner (its club, or the person for personal media) is suspended. */
+  async ownerIsSuspended(id: string): Promise<boolean> {
+    const rows = await this.db.select({ id: media.id }).from(media).where(and(eq(media.id, id), ownerSuspended()));
+    return rows.length > 0;
   }
 
   /** Status of the latest appeal for each media id. */
@@ -111,7 +128,12 @@ export class MediaRepository {
    * avatars and club logos and covers. Returns the storage key, or null if already deleted.
    */
   async markDeleted(id: string): Promise<string | null> {
-    return this.db.transaction(async (tx) => {
+    return this.db.transaction((tx) => this.markDeletedIn(tx, id));
+  }
+
+  /** `markDeleted` inside the caller's transaction (an admin removal with its audit record). */
+  async markDeletedIn(tx: DbExecutor, id: string): Promise<string | null> {
+    {
       const [row] = await tx
         .update(media)
         .set({ status: 'deleted', deletedAt: sql`now()`, updatedAt: sql`now()` })
@@ -123,7 +145,7 @@ export class MediaRepository {
       await tx.update(clubs).set({ coverMediaId: null }).where(eq(clubs.coverMediaId, id));
       await tx.update(activities).set({ coverMediaId: null }).where(eq(activities.coverMediaId, id));
       return row.key;
-    });
+    }
   }
 
   /** `rejected` → `pending_moderation` with an appeal case (BR-MED-6). `false` if not allowed. */
