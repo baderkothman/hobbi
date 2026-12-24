@@ -2,7 +2,6 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
-  customType,
   date,
   index,
   integer,
@@ -19,8 +18,8 @@ import { activityStatus, seriesFrequency, seriesStatus, sessionStatus } from './
 import { users } from './identity.js';
 import { media } from './media.js';
 
-/** PostgreSQL full-text vector (D-015); generated, so it can never drift from its sources. */
-export const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
+export { tsvector } from './column-types.js';
+import { tsvector } from './column-types.js';
 
 const timestamps = {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

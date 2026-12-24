@@ -22,6 +22,7 @@ import type { Principal } from '../auth/principal.js';
 import { ClubAccess, hasPermission } from '../clubs/club-access.service.js';
 import { HEAD_BYTES, imageDimensions, mp4DurationMs, sniffContentType } from './inspect.js';
 import { stripMetadata } from './strip-metadata.js';
+import { BlocksService } from '../social/blocks.service.js';
 import { MediaRepository, type MediaRow } from './media.repository.js';
 
 type Duration = `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
@@ -88,6 +89,7 @@ export class MediaService {
     private readonly disk: StorageDisk,
     private readonly config: AppConfig,
     private readonly clubAccess: ClubAccess,
+    private readonly blocks: BlocksService,
   ) {}
 
   /** BR-MED-1: checks purpose, type and size, then hands out a presigned PUT for one server-chosen key. */
@@ -203,7 +205,21 @@ export class MediaService {
    * - Anyone sees approved media of a public purpose (avatars, club logos and covers).
    * Admins use the admin API, not this.
    */
-  private async access(row: MediaRow, viewer: Viewer): Promise<{ visible: boolean; download: boolean; manage: boolean }> {
+  /**
+   * Whether `viewer` may report this media (BR-SAF-2): it exists and they could see it, blocks
+   * aside (a blocked user's avatar must stay reportable).
+   */
+  async reportable(mediaId: string, viewer: Pick<Principal, 'id'>): Promise<boolean> {
+    const row = await this.repo.findById(mediaId);
+    if (!row || row.status === 'deleted') return false;
+    return (await this.access(row, viewer, { ignoreBlocks: true })).visible;
+  }
+
+  private async access(
+    row: MediaRow,
+    viewer: Viewer,
+    options: { ignoreBlocks?: boolean } = {},
+  ): Promise<{ visible: boolean; download: boolean; manage: boolean }> {
     const none = { visible: false, download: false, manage: false };
     if (row.status === 'deleted') return none;
     let manage = false;
@@ -215,6 +231,9 @@ export class MediaService {
       manage = row.ownerUserId === viewer.id;
     }
     if (manage) return { visible: true, download: OWNER_VISIBLE.has(row.status), manage: true };
+    // BR-SAF-1: between two users who block each other, avatars do not exist. Anonymous
+    // requests still see approved avatars, which are public by design (DECISIONS, M7 notes).
+    if (row.purpose === 'avatar' && viewer && !options.ignoreBlocks && (await this.blocks.blockedEitherWay(viewer.id, row.ownerUserId))) return none;
     if (row.status === 'approved' && PUBLIC_ONCE_APPROVED.has(row.purpose)) return { visible: true, download: true, manage: false };
     return none;
   }

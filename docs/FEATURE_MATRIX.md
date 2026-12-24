@@ -44,12 +44,12 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | Attendance | Participant lists | C | `attendance.listParticipants` | M5 ✅ |
 | | Record attendance | C | `attendance.recordAttendance`, `attendance.checkInByTicket` | M5 ✅ |
 | | Participant announcements | C | `attendance.sendAnnouncement` | M6 ✅ |
-| Social | Search and view people | E | `social.searchPeople`, `social.getPerson` | M7 |
-| | Follow and unfollow people | E | `social.followPerson`, `social.unfollowPerson` | M7 |
-| | Follow and unfollow clubs | E | `social.followClub`, `social.unfollowClub` | M7 |
-| | Followers and following | E C | `social.listFollowers`, `social.listFollowing`, `social.listClubFollowers` | M7 |
-| | Mutual connections and friends | E | `social.listMutualConnections`, `social.listFriends` | M7 |
-| | Mute followed clubs | E | `social.updateClubFollow` | M7 |
+| Social | Search and view people | E | `social.searchPeople`, `social.getPerson` | M7 ✅ |
+| | Follow and unfollow people | E | `social.followPerson`, `social.unfollowPerson` | M7 ✅ |
+| | Follow and unfollow clubs | E | `social.followClub`, `social.unfollowClub` | M7 ✅ |
+| | Followers and following | E C | `social.listFollowers`, `social.listFollowing`, `social.listClubFollowers` | M7 ✅ |
+| | Mutual connections and friends | E | `social.listMutualConnections`, `social.listFriends` | M7 ✅ |
+| | Mute followed clubs | E | `social.updateClubFollow` | M7 ✅ |
 | | Clubs cannot follow | S | Policy: only explorers may follow (BR-CLB-8) | M7 |
 | Community | Personalized feeds | E C | `community.getFeed` | M9 |
 | | Create and manage posts | E C | `community.createPost`, `community.getPost`, `community.updatePost`, `community.deletePost`, `community.listPersonPosts`, `community.listClubPosts` | M9 |
@@ -83,8 +83,8 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Private storage pending moderation | S | Private bucket and policy-gated signed URLs (D-007) | M2 ✅ |
 | | Moderation appeals | E A | `media.createAppeal`, `admin.listModerationCases` | M2 ✅ |
 | | (Delete own media) | E C | `media.delete` | M2 ✅ |
-| Safety & Reports | Report users and content | E C | `safety.createReport` | M7 |
-| | Block and unblock | E | `safety.blockPerson`, `safety.unblockPerson`, `safety.listBlocks` | M7 |
+| Safety & Reports | Report users and content | E C | `safety.createReport` | M7 ✅ |
+| | Block and unblock | E | `safety.blockPerson`, `safety.unblockPerson`, `safety.listBlocks` | M7 ✅ |
 | | Enforce block restrictions | S | Shared `BlockService` used by social, messaging, community and discovery of people (BR-SAF-1) | M7 onward |
 | | Club community reports | C | `safety.listClubReports`, `safety.resolveClubReport` | M9 |
 | | Escalate to admins | C | `safety.escalateReport` | M9 |

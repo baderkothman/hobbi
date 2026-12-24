@@ -85,3 +85,7 @@ export const notificationType = pgEnum('notification_type', [
   'review.replied',
 ]);
 export const devicePlatform = pgEnum('device_platform', ['ios', 'android']);
+export const reportTarget = pgEnum('report_target', ['user', 'post', 'comment', 'story', 'message', 'club', 'activity', 'review', 'media']);
+/** Q-33 (decided list). */
+export const reportReason = pgEnum('report_reason', ['spam', 'harassment', 'hate', 'violence', 'sexual_content', 'scam', 'impersonation', 'other']);
+export const reportStatus = pgEnum('report_status', ['open', 'escalated', 'dismissed', 'actioned']);

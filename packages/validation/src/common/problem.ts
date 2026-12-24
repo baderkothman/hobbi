@@ -85,6 +85,12 @@ export const ERROR_CODES = [
   'NO_FREE_SEAT',
   'ATTENDANCE_WINDOW_CLOSED',
   'TICKET_NOT_VALID',
+  // Social and safety
+  'CANNOT_FOLLOW_SELF',
+  'CANNOT_BLOCK_SELF',
+  'CANNOT_REPORT_SELF',
+  'NOT_FOLLOWING',
+  'ALREADY_REPORTED',
   // Idempotency-Key (API_STANDARDS §11), raised by @nestjs/idempotency
   'IDEMPOTENCY_KEY_REQUIRED',
   'IDEMPOTENCY_KEY_INVALID',

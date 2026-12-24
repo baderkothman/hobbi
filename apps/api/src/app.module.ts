@@ -20,6 +20,8 @@ import { SeatLedgerModule } from './modules/bookings/seat-ledger.js';
 import { AppIdempotencyModule } from './infrastructure/idempotency/idempotency.module.js';
 import { AppOutboxModule } from './infrastructure/outbox/outbox.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
+import { BlocksModule } from './modules/social/blocks.service.js';
+import { SocialModule } from './modules/social/social.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { ClubAccessModule } from './modules/clubs/club-access.service.js';
 import { ClubsModule } from './modules/clubs/clubs.module.js';
@@ -63,9 +65,11 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ModerationModule,
     ClubsModule,
     NotificationsModule,
+    BlocksModule,
     SeatLedgerModule,
     ActivitiesModule,
     BookingsModule,
+    SocialModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },

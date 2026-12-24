@@ -96,6 +96,8 @@ export const EnvSchema = z
     OUTBOX_DRIVER: z.enum(['postgres', 'memory']).default('postgres'),
     /** Session announcements per account per hour (BR-ATT-3). */
     ANNOUNCEMENT_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(30),
+    /** Reports per account per hour (BR-SAF-2). */
+    REPORT_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(20),
     MAIL_FROM: z.string().min(3).default('Hobbi <no-reply@example.com>'),
 
     /** HMAC key for opaque pagination cursors (API_STANDARDS §6): at least 32 random characters. */

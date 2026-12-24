@@ -58,7 +58,7 @@ The service layer enforces every rule here, and tests cover it. Rules that prote
 | BR-DSC-2 | Text search matches the words of the title and description by prefix, case-insensitively, with every word required. It is accent-sensitive for now [Q-27]. Query syntax characters are treated as plain text. |
 | BR-DSC-3 | Searching near a point (radius 1 to 100 km, default 25) finds the activity's next session **at a venue within the radius**, and reports the great-circle distance to that venue. Sorting is by soonest session, or by distance. |
 | BR-DSC-4 | A parent category includes its sub-categories. `priceMax` compares within one currency and requires `currency`; there is no conversion [Q-26]. `free` means a price of 0. |
-| BR-DSC-5 | Recommendations are for explorers only and are rule-based (D-015): upcoming activities with free seats that the explorer has not already booked, ranked by matching their interests, then being within 25 km of their profile location, then categories they were approved for before, then popularity (seats requested in the last 30 days), then starting soonest. Followed clubs join in M7. |
+| BR-DSC-5 | Recommendations are for explorers only and are rule-based (D-015): upcoming activities with free seats that the explorer has not already booked, ranked by matching their interests, then clubs they follow and have not muted, then being within 25 km of their profile location, then categories they were approved for before, then popularity (seats requested in the last 30 days), then starting soonest. |
 | BR-DSC-6 | The club directory lists active clubs, verified or not (the badge shows which); `verifiedOnly` narrows it. A category filter keeps clubs with published activities in that category; a point keeps clubs with an active location in range. |
 
 ## 4. Bookings
@@ -137,8 +137,8 @@ stateDiagram-v2
 | BR-SOC-1 | Only explorers can follow people and clubs. Following yourself is rejected. Follow and unfollow are idempotent (`PUT` and `DELETE`). |
 | BR-SOC-2 | Muting a followed club keeps the follow but stops promotional campaigns and that club's posts from appearing in the feed. |
 | BR-SOC-3 | Friends are people who follow each other. Mutual connections are people that both the viewer and the target follow [Q-13]. |
-| BR-SAF-1 | Blocking removes follows in both directions and hides each user's profile, posts, comments and stories from the other; they look as if they do not exist (404). New conversations and messages between the two are refused. |
-| BR-SAF-2 | Anyone signed in can report a user, post, comment, story, message, club, activity, review or media item, with a reason. If a report concerns content inside a club community, the club's staff with `community.moderate` can see it. |
+| BR-SAF-1 | Blocking removes follows in both directions and hides each user's profile, posts, comments and stories from the other; they look as if they do not exist (404). New conversations and messages between the two are refused. *As built in M7:* also search, follower, following and mutual lists, counts and avatars; any non-admin account can be blocked; unblocking does not restore follows; blocking never prevents reporting. |
+| BR-SAF-2 | Anyone signed in can report a user, post, comment, story, message, club, activity, review or media item, with a reason [Q-33]. If a report concerns content inside a club community, the club's staff with `community.moderate` can see it. |
 | BR-SAF-3 | Club staff can resolve community reports by hiding the content or dismissing the report. They can also escalate a report to the platform admins. Only an admin can remove content, or suspend a user or club, across the platform. |
 | BR-SAF-4 | Reporters are never revealed to the club or to the reported user. |
 

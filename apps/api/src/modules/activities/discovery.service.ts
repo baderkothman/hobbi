@@ -153,9 +153,9 @@ export class DiscoveryService {
 
   /**
    * Explorer recommendations (BR-DSC-5), deterministic and explainable: upcoming activities with
-   * free seats that the explorer has not booked, ranked by matching their interests, then being
-   * near their profile location, then categories they booked before, then popularity (seats
-   * requested in 30 days), then starting soonest. Followed clubs join in M7.
+   * free seats that the explorer has not booked, ranked by matching their interests, then clubs
+   * they follow (not muted), then being near their profile location, then categories they booked
+   * before, then popularity (seats requested in 30 days), then starting soonest.
    */
   async recommend(user: Principal, limit: number): Promise<RecommendationList> {
     const profile = await this.db.execute<{ lat: string | null; lng: string | null }>(
@@ -176,6 +176,8 @@ export class DiscoveryService {
     // Rank terms only when they apply: a bare `ORDER BY 0` would mean "output column 0".
     const ranks: SQL[] = [];
     if (ids.length) ranks.push(sql`(CASE WHEN ${categoryFilter(ids)} THEN 0 ELSE 1 END)`);
+    // Clubs the explorer follows and has not muted (M7).
+    ranks.push(sql`(CASE WHEN EXISTS (SELECT 1 FROM club_follows cf WHERE cf.user_id = ${user.id}::uuid AND cf.club_id = a.club_id AND NOT cf.muted) THEN 0 ELSE 1 END)`);
     if (home) ranks.push(sql`(CASE WHEN ${withinSql(home, NEARBY_KM, sql`n.lat`, sql`n.lng`)} THEN 0 ELSE 1 END)`);
     if (booked.length) ranks.push(sql`(CASE WHEN ${categoryFilter(booked)} THEN 0 ELSE 1 END)`);
     // Popularity: seats requested in the last 30 days, most first.

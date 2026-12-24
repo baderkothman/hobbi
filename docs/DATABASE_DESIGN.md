@@ -263,8 +263,9 @@ erDiagram
     uuid reporter_user_id FK
     report_target target_type
     uuid target_id "no FK (polymorphic)"
-    uuid club_id FK "club-community scope"
-    report_reason reason
+    uuid club_id FK "community content only, never the club itself"
+    report_reason reason "Q-33"
+    text details "up to 1000 chars"
     report_status status "open|escalated|dismissed|actioned"
     uuid handled_by FK
   }
@@ -476,7 +477,9 @@ Each is listed with the query it serves.
 | `notifications (recipient_user_id, created_at desc)`, and a partial index `where read_at is null` | unread items |
 | `posts (community_club_id, pinned_at desc nulls last, created_at desc)` | club feed |
 | `posts (author_user_id, created_at desc)` | profile feed |
-| `user_follows (followee_id)` and `club_follows (club_id)` | follower lists and audience queries |
+| `user_follows (followee_id, created_at)`, `club_follows (club_id, created_at)` and `user_blocks (blocked_id)` | follower lists, audience queries and block checks |
+| `user_profiles using gin (search_vector)` | people search (display name and username only) |
+| `reports (reporter_user_id, target_type, target_id) unique where status in ('open','escalated')` | one open report per reporter and target |
 | `reviews (club_id, created_at desc)` | club reviews |
 | `media (status, created_at) where status = 'pending_moderation'` | moderation queue |
 | `moderation_cases (status, created_at)` | moderation queue |

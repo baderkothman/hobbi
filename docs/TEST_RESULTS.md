@@ -2,6 +2,61 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-24: M7 (social graph, blocks, reports)
+
+Uncommitted on `feat/backend-foundation`; M6 is committed (`b2d70e4`). Nothing is pushed: the repository has no remote.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks. Lint has 4 warnings, all in code from before M5. |
+| `pnpm test` (unit) | ✅ 186: validation 134 (examples of the new contracts included), api-client 4, API 48 |
+| `pnpm test:int` | ✅ 64 |
+| `pnpm test:e2e` | ✅ 190 (11 new in M7), listed below |
+| Contract | ✅ 117 operations, each matching FEATURE_ENDPOINT_MATRIX exactly: all 16 planned M7 operations. Generation is deterministic; `openapi:check` runs after the commit. |
+| Migrations | ✅ `0010` (follows, club follows, blocks, reports, profile search vector) generated; a further `drizzle-kit generate` finds no changes. Applied to the development database. |
+| Rebuilt image, fresh database | ✅ 11 migrations; ready with jobs on; people search and reports 401 anonymously; no error logged; exit code 0. The temporary database was dropped. |
+
+**M7 end-to-end cases:**
+
+- **People search:**
+  - It finds explorers by display-name and username words, including `zelda.climbs` split into words.
+  - It finds nothing by city, phone or the email's local part, and never returns club accounts.
+  - Query syntax is harmless, and suspended accounts disappear from search and profiles.
+- **Profiles:**
+  - Public fields and counts (follower 2, following 1) with the relationship.
+  - The raw response contains no city, phone, date of birth or email.
+  - Viewing yourself sets `self`.
+- **Follows:**
+  - Following is idempotent; following yourself gets 422.
+  - A club account trying to follow gets 403. Following a club account, or an unknown id, gets 404.
+  - Unfollowing is idempotent.
+- **Lists:** followers newest first, following with `type`, friends, and mutual connections.
+- **Club follows:**
+  - Following is idempotent and keeps an existing mute; muting without a follow gets 409.
+  - Club accounts get 403, and an unknown or suspended club gets 404.
+  - `muted` appears only on your own list.
+  - Club followers are visible to the owner; a manager without `analytics.view`, and an explorer, get 403.
+- **Recommendations:** soonest first without follows; a followed club's later activity ranks first; muting it restores the order.
+- **A blocked pair, both directions:**
+  - The profile, follow, followers, following and mutual connections all get 404, and search excludes them.
+  - A third person's follower list leaves them out, and counts match what each viewer can see (1 for the victim, 2 for a stranger).
+  - The avatar gets 404 between them and stays visible to others.
+  - Blocking is idempotent, blocking back answers the same, and unblocking does not restore follows.
+  - Blocking yourself gets 422 and an unknown user 404. A club account can be blocked; an admin cannot (404).
+- **Follow racing block:** in 20 rounds, no follow survives across a block. **Confirmed to fail 3 runs out of 3 without the pair lock.**
+- **Reports:**
+  - A report filed after blocking the person is accepted, as `escalated`.
+  - A duplicate gets 409, reporting yourself 422, and an unknown user or a not-yet-built post type 404.
+  - `other` without details gets 400, as does an unknown reason.
+  - A blocked user's avatar can be reported.
+  - A club and its published activity can be reported, a draft cannot (404), and no report carries a `club_id`.
+  - Anonymous callers get 401, and the rate limit gives 429 at a limit of 1.
+- **Pagination of the new cursors** (one item per page): people search over three people with the same name, friends, followers, and followed clubs. Every one is complete, with no repeats.
+- **Club followers and blocks:** a follower who blocked the owner's account is missing from the owner's list and present in another manager's list.
+- **Anonymization:** follows (both ways), club follows and blocks (both ways) are deleted; the reports by and about the user are kept.
+
+**Not run:** GitHub Actions (no remote), `openapi:check` (needs the commit).
+
 ## 2026-12-24: M6 (notifications, push, reminders, announcements)
 
 Uncommitted on `feat/backend-foundation`; M5 is committed (`07ebed1`). Nothing is pushed: the repository has no remote.

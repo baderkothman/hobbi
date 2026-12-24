@@ -25,7 +25,7 @@ import {
 } from './enums.js';
 import { users } from './identity.js';
 import { media } from './media.js';
-import { tsvector } from './activities.js';
+import { tsvector } from './column-types.js';
 
 const timestamps = {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

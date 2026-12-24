@@ -12,6 +12,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
+import { tsvector } from './column-types.js';
 import { media } from './media.js';
 import { accountType, emailTokenPurpose, userStatus } from './enums.js';
 
@@ -61,6 +62,13 @@ export const userProfiles = pgTable(
     city: text(),
     lat: numeric({ precision: 9, scale: 6 }),
     lng: numeric({ precision: 9, scale: 6 }),
+    /**
+     * People search (M7): display name and username only, never email, phone or city. Username
+     * separators are split so `alex.explores` is found by either word.
+     */
+    searchVector: tsvector().generatedAlwaysAs(
+      sql`to_tsvector('simple'::regconfig, coalesce("display_name", '') || ' ' || coalesce("username", '') || ' ' || coalesce(translate("username", '._-', '   '), ''))`,
+    ),
     ...timestamps,
   },
   (t) => [
@@ -68,6 +76,7 @@ export const userProfiles = pgTable(
       .on(sql`lower(${t.username})`)
       .where(sql`${t.username} IS NOT NULL`),
     check('user_profiles_display_name_ck', sql`char_length(${t.displayName}) BETWEEN 1 AND 60`),
+    index('user_profiles_search_idx').using('gin', t.searchVector),
   ],
 );
 

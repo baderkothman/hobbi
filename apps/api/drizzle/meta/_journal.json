@@ -71,6 +71,13 @@
       "when": 1798074201980,
       "tag": "0009_notifications_pushed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798075008065,
+      "tag": "0010_social_and_safety",
+      "breakpoints": true
     }
   ]
 }

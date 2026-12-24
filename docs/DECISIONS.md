@@ -256,6 +256,20 @@ BR-BKG-11 asks for a notification on every booking status change. Two changes ha
 - **Option:** add a `booking.expired` type, and one for a lapsed offer. It is an enum migration plus two producers in the existing sweeps.
 - Can be added later.
 
+### Q-33 Report reasons (raised in M7)
+
+BR-SAF-2 asks for a reason, but no list of reasons exists.
+
+- **Decided (2026-12-24): the default, as built.** `spam`, `harassment`, `hate`, `violence`, `sexual_content`, `scam`, `impersonation`, `other`. `other` requires a description; any reason can have details of up to 1,000 characters.
+- Changing the list later is an enum migration plus the contract (values are append-only).
+
+### Q-34 Blocking a club account, and the club inbox (raised in M7)
+
+Q-13 says clubs cannot be blocked. A club *account*, the person behind a club, can be blocked like any user (M7). From M8, staff reply to explorers through the club's inbox.
+
+- **Decided (2026-12-24): the default.** A block covers that person's own profile and their direct messages, not the club's inbox. A message the blocked staff member sends as the club still arrives, because the club is not blocked. The explorer can mute, unfollow or report the club instead.
+- **Related:** accounts awaiting deletion cannot block or report during the grace period (BR-ACC-8's restricted session). In M7 they are invisible to everyone, so it does not matter yet; with messaging it will.
+
 ### Q-30 Seats held during the deletion grace period (raised in M5)
 
 During the 14-day grace period (BR-ACC-8) the restricted session allows only the profile, cancelling the deletion, sign-out and sessions. An explorer who requested deletion therefore cannot cancel bookings or leave waitlists, and keeps holding those seats until anonymization releases them. Clubs keep seeing them as participants.
@@ -587,5 +601,36 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **Club media decisions** go to the staff holding the permission that governs the media: `club.profile` for the logo and cover, `activities.manage` for activity covers.
 - **Retention:** notifications are kept until dismissed. A retention period waits for Q-09.
 - **Still to come:** realtime `notification.created` and the unread-count events arrive with the Socket.IO gateway in M8.
+
+**M7 implementation notes (2026-12-24):**
+
+- **One visibility rule for people.** `visiblePerson(user, viewer)`: the person is an explorer with status `active`, and neither has blocked the other. It applies to every person-returning route:
+  - profiles, follow targets, the follower, following and mutual-connection lists, friends, search, and club follower lists;
+  - every person *inside* those lists, and the counts, so counts always match what the viewer can see.
+
+  A blocked pair therefore sees 404 and absence everywhere, the same as for an account that does not exist (BR-SAF-1). Accounts awaiting deletion are hidden from the social graph during the grace period and reappear if they cancel.
+- **Public profile fields** (Q-13): display name, username, bio, approved avatar, follower and following counts, and the relationship to the caller. City, location, date of birth, phone and email are never shown.
+  - People search matches display-name and username words (a generated `search_vector`, with username separators split), never email, phone or city.
+  - "Explorers only" in RBAC means the results contain explorers only; any signed-in account may search.
+- **Avatars between a blocked pair** are hidden in both directions for signed-in viewers, through the media access rule. Approved avatars stay fetchable anonymously, which is public by design for approved avatars.
+- **Blocks:**
+  - Any existing non-admin account can be blocked, explorer or club account. A block works whatever the other side did, and answers the same either way.
+  - Follows end in both directions, and unblocking does not restore them.
+  - Clubs themselves cannot be blocked (Q-13). Blocks do not affect bookings (BR-BKG-5).
+  - Follow and block on one pair are serialized with a transaction-scoped advisory lock on the unordered pair (allowed under D-006). A 20-round race test fails without the lock.
+- **Reports:**
+  - The target must exist and be visible to the reporter, blocks aside: a victim blocks, then reports, and a blocked user's avatar stays reportable.
+  - Users, clubs, activities and media are outside any club community, so their reports go straight to the admins as `escalated`, with no `club_id`. A club never sees reports about itself (BR-SAF-4).
+  - Posts, comments, stories, messages and reviews return 404 until their milestones.
+  - One open report per reporter and target (`ALREADY_REPORTED`), limited per account per hour (`REPORT_RATE_LIMIT_PER_HOUR`).
+  - **Reports have no consumer until M13** (the admin queue).
+- **Club follows:**
+  - Following is idempotent and keeps an existing mute.
+  - Muting needs an existing follow (`NOT_FOLLOWING`).
+  - In M7, muting only removes the club from the "followed clubs" recommendation tie-break; its effects on campaigns and the feed arrive in M11 and M9.
+- **Recommendations** (BR-DSC-5): followed, unmuted clubs rank after matching interests and before nearness. Without follows the order is unchanged, so the M4 ranking tests still hold.
+- **Anonymization** deletes follows (both directions), club follows and blocks (both directions). Reports filed by or about the user are kept. Memberships are deleted when they arrive (M9).
+- **Rule for later milestones:** every new surface that shows a person must filter with `visiblePerson`, or fetch avatars through the viewer-aware media path. This covers conversations and messages (M8), posts, comments, stories and members (M9), and reviews (M10). `MediaService.publicImages` does not know who is asking, so it is only safe on lists already filtered.
+- **Accepted:** an avatar download link issued before a block stays valid for its signed lifetime (about 15 minutes).
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

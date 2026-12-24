@@ -8,6 +8,7 @@ const PASSWORD_RESET_REQUEST = 'hobbi:throttle:password-reset-request';
 const MEDIA_UPLOAD_REQUEST = 'hobbi:throttle:media-upload-request';
 const INVITATION_REQUEST = 'hobbi:throttle:invitation-request';
 const ANNOUNCEMENT_REQUEST = 'hobbi:throttle:announcement-request';
+const REPORT_REQUEST = 'hobbi:throttle:report-request';
 
 /** Sign-in, sign-up and password change: limited per IP and per email (API_STANDARDS §12). */
 export const CredentialAttempt = () => SetMetadata(CREDENTIAL_ATTEMPT, true);
@@ -19,6 +20,8 @@ export const MediaUploadRequest = () => SetMetadata(MEDIA_UPLOAD_REQUEST, true);
 export const InvitationRequest = () => SetMetadata(INVITATION_REQUEST, true);
 /** Session announcements: limited per account per hour, so participants are not flooded with pushes. */
 export const AnnouncementRequest = () => SetMetadata(ANNOUNCEMENT_REQUEST, true);
+/** Reports: limited per account per hour, so reporting cannot be used to flood the admin queue. */
+export const ReportRequest = () => SetMetadata(REPORT_REQUEST, true);
 
 type Req = { ip?: string; user?: { id?: string }; body?: { email?: unknown } };
 
@@ -91,6 +94,16 @@ export class AppThrottlerGuard extends ThrottlerGuard {
               ttl: 3_600_000,
               limit: env.MEDIA_UPLOAD_RATE_LIMIT_PER_HOUR,
               skipIf: marked(MEDIA_UPLOAD_REQUEST),
+              getTracker: (req) => {
+                const user = (req as Req).user;
+                return user?.id ? `user:${user.id}` : ipKey(req as Req);
+              },
+            },
+            {
+              name: 'reportsPerAccount',
+              ttl: 3_600_000,
+              limit: env.REPORT_RATE_LIMIT_PER_HOUR,
+              skipIf: marked(REPORT_REQUEST),
               getTracker: (req) => {
                 const user = (req as Req).user;
                 return user?.id ? `user:${user.id}` : ipKey(req as Req);

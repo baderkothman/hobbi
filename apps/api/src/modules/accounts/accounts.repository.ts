@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql, or } from 'drizzle-orm';
 import type { CategoryView } from '@hobbi/validation';
 import { DRIZZLE, type Database } from '../../database/database.module.js';
 import { isUniqueViolation } from '../../database/errors.js';
@@ -15,7 +15,7 @@ import {
   media,
   userInterests,
   userProfiles,
-  users, notifications, pushDevices } from '../../database/schema/index.js';
+  users, notifications, pushDevices, userFollows, clubFollows, userBlocks } from '../../database/schema/index.js';
 import { ProblemException } from '../../common/http/problem.exception.js';
 import { SeatLedger } from '../bookings/seat-ledger.js';
 import { ANONYMIZED_EMAIL_DOMAIN } from './anonymized-email.js';
@@ -200,6 +200,10 @@ export class AccountsRepository {
       // After the withdrawal (which notifies clubs and the next in line, never the deleted user).
       await tx.delete(notifications).where(inArray(notifications.recipientUserId, ids));
       await tx.delete(pushDevices).where(inArray(pushDevices.userId, ids));
+      // The social graph goes in both directions (DATABASE_DESIGN §7); reports stay, filed by or about them.
+      await tx.delete(userFollows).where(or(inArray(userFollows.followerId, ids), inArray(userFollows.followeeId, ids)));
+      await tx.delete(clubFollows).where(inArray(clubFollows.userId, ids));
+      await tx.delete(userBlocks).where(or(inArray(userBlocks.blockerId, ids), inArray(userBlocks.blockedId, ids)));
 
       await tx
         .update(userProfiles)
