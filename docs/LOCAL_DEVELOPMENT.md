@@ -71,14 +71,7 @@ Run these from the repository root.
 
 Added in Phase 3 (2026-12-24). Architecture and decisions: [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md).
 
-**Run the API for the frontends:**
-
-```bash
-pnpm --filter api build
-cd apps/api && node --env-file=.env dist/main.js     # http://localhost:3002
-```
-
-⚠ `pnpm --filter api dev` (`nest start --watch`) currently answers **without CORS headers and with an empty CSRF trusted-origin list**, so every browser call from `http://localhost:3000` fails (preflight 404, `403 CSRF_REJECTED`). The built API started as above behaves correctly. This is tracked as G-14 in [FRONTEND_API_GAPS.md](FRONTEND_API_GAPS.md) and is waiting on a backend decision.
+**Run the API for the frontends:** `pnpm --filter api dev` (http://localhost:3002). Before G-14 was fixed on 2026-12-24, this served no CORS headers.
 
 **Web (`apps/web`, http://localhost:3000):**
 

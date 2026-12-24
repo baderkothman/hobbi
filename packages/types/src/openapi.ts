@@ -4844,6 +4844,10 @@ export interface components {
              */
             createdAt: string;
             viewer: components["schemas"]["ClubViewer"] | null;
+            /** @description Present on `discovery.getClub`: `open` clubs accept members at once, `approval` clubs review requests */
+            membershipMode?: components["schemas"]["MembershipMode"];
+            /** @description Present on `discovery.getClub`: the caller's relation when signed in as an explorer, otherwise null */
+            explorer?: components["schemas"]["ClubExplorerRelation"] | null;
         };
         ClubImage: {
             /**
@@ -4871,6 +4875,25 @@ export interface components {
         StaffRole: "owner" | "manager";
         /** @enum {string} */
         ClubPermission: "club.profile" | "activities.manage" | "bookings.manage" | "community.moderate" | "messaging" | "campaigns.manage" | "analytics.view" | "exports.download";
+        /** @enum {string} */
+        MembershipMode: "open" | "approval";
+        /** @description The signed-in explorer's own relation to the club */
+        ClubExplorerRelation: {
+            following: boolean;
+            /** @description Whether the followed club is muted (false when not following) */
+            muted: boolean;
+            /** @description The live membership or pending request; `id` is what `community.withdrawMembershipRequest` takes */
+            membership: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                id: string;
+                /** @enum {string} */
+                status: "pending" | "active";
+            } | null;
+        };
         /**
          * @example {
          *       "token": "inv_6f0c9b8a7e6d5c4b3a2f1e0d9c8b7a6f"
@@ -5481,8 +5504,6 @@ export interface components {
             /** @description `open`: joining is immediate; `approval`: staff approve requests */
             membershipMode: components["schemas"]["MembershipMode"];
         };
-        /** @enum {string} */
-        MembershipMode: "open" | "approval";
         /**
          * @example {
          *       "membershipMode": "open"

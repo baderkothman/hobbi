@@ -12,7 +12,7 @@ Realtime is a **delivery channel only**. Every write still goes through REST, so
 | Transports | WebSocket, with HTTP long-polling as a fallback |
 | Web authentication | Session cookie `__Host-sid`, sent with `withCredentials: true`. The `Origin` must be in `CORS_ORIGINS` (configured as the auth package's `session.trustedOrigins`). Cross-origin handshakes from any other origin are anonymous, and are rejected. |
 | Native authentication | `io(url, { auth: { token: "<access JWT>" } })` |
-| Handshake check | Runs in `server.use()`, registered synchronously in `afterInit()`, **before** any event is processed. Missing, invalid or expired credentials, a suspended account, an account awaiting deletion (the HTTP pending-deletion interceptor does not cover sockets), or a browser `Origin` outside `CORS_ORIGINS` (whatever the credential, on both transports) are rejected with a `connect_error` whose `data.code` is `UNAUTHORIZED`. The credentials go through the same providers as HTTP (`WsAuthenticator`). |
+| Handshake check | Runs in `server.use()`, registered synchronously in `afterInit()`, **before** any event is processed. These are rejected with a `connect_error` whose `data.code` is `UNAUTHORIZED`: missing, invalid or expired credentials; a suspended account; an account awaiting deletion (the HTTP pending-deletion interceptor doesn't cover sockets); and a **cookie** handshake from an `Origin` outside `CORS_ORIGINS` (on both transports). **Bearer handshakes are not origin-checked** (since 2026-12-24, G-15): the token isn't an ambient credential, and React Native always sends an `Origin`. An invalid token never falls back to the cookie. The credentials go through the same providers as HTTP (`WsAuthenticator`). |
 | Token expiry | When a native socket's access token expires, the server emits `session.revoked` with reason `token_expired` and disconnects it. The client refreshes through REST and reconnects. |
 | Revocation | When a session or token is revoked (logout, revoke, password change or reset, a deletion request, suspension), the server re-checks the user's sockets against their live sessions and account status, emits `session.revoked` to each socket whose sign-in ended, and disconnects it. Other sessions' sockets stay. A password change also gives the caller's web session a new id, so its socket reconnects. |
 | Limits | Payloads over 16 KB close the connection (`maxHttpBufferSize`). Each socket may send 20 events per 10 s; more are refused with `RATE_LIMITED`. After 5 refused events (unknown, malformed or over the limit) the socket is disconnected. |
@@ -76,7 +76,7 @@ These are documented infrastructure prerequisites (D-008, D-009). Nothing in v1 
 
 Built in M8 as `apps/api/test/realtime.e2e-spec.ts`. They use `socket.io-client` against a real Nest app on a random port and the `hobbi_test` database:
 
-- A handshake is rejected with no credentials, an expired token, a suspended user, or a foreign `Origin`.
+- A handshake is rejected with no credentials, an expired token, a suspended user, or a cookie from a foreign `Origin`. A bearer token connects whatever `Origin` its client sends.
 - `message.created` reaches both participants and the club inbox room. It never reaches a third user or a manager of another club.
 - A removed manager is evicted from the inbox room immediately.
 - Unknown and malformed events are rejected, and the socket is disconnected once the limit is exceeded.

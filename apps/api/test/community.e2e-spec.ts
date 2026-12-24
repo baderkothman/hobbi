@@ -9,6 +9,7 @@ import {
   CommentView,
   InitiateUploadResponse,
   MembershipPage,
+  ClubView,
   MembershipView,
   MediaView,
   NotificationPage,
@@ -409,6 +410,34 @@ describe('Community (M9)', () => {
       expect(MembershipView.parse((await join(ann, openClub.clubId).expect(201)).body).status).toBe('active'); // leaving is not removal
       await request(http).delete(`/v1/clubs/${openClub.clubId}/members/${ann.id}`).set(owner.auth).expect(204);
       expect(MembershipView.parse((await join(ann, openClub.clubId).expect(201)).body).status).toBe('pending');
+    });
+
+    it('getClub tells an explorer their own follow and membership, and everyone the mode (G-07)', async () => {
+      const owner = await signUp('club', 'Owner');
+      const club = await makeClub(owner);
+      const ann = await signUp('explorer', 'Ann');
+      const getClub = async (auth: Auth | null) =>
+        ClubView.parse((await (auth ? request(http).get(`/v1/clubs/${club.clubId}`).set(auth) : request(http).get(`/v1/clubs/${club.clubId}`)).expect(200)).body);
+
+      const anonymous = await getClub(null);
+      expect(anonymous).toMatchObject({ membershipMode: 'approval', explorer: null });
+      expect(await getClub(owner.auth)).toMatchObject({ membershipMode: 'approval', explorer: null, viewer: { role: 'owner' } });
+      expect((await getClub(ann.auth)).explorer).toEqual({ following: false, muted: false, membership: null });
+
+      await followClub(ann, club.clubId);
+      await request(http).patch(`/v1/clubs/${club.clubId}/follow`).set(ann.auth).send({ muted: true }).expect(200);
+      const pending = MembershipView.parse((await join(ann, club.clubId).expect(201)).body);
+      expect((await getClub(ann.auth)).explorer).toEqual({ following: true, muted: true, membership: { id: pending.id, status: 'pending' } });
+
+      // After a reload the request id is still available to withdraw it.
+      await request(http).delete(`/v1/membership-requests/${(await getClub(ann.auth)).explorer!.membership!.id}`).set(ann.auth).expect(204);
+      expect((await getClub(ann.auth)).explorer!.membership).toBeNull();
+      await setMode(club.clubId, 'open');
+      const active = MembershipView.parse((await join(ann, club.clubId).expect(201)).body);
+      expect(await getClub(ann.auth)).toMatchObject({ membershipMode: 'open', explorer: { membership: { id: active.id, status: 'active' } } });
+      // Club search results stay lean: no per-viewer fields.
+      const search = (await request(http).get('/v1/clubs').query({ q: anonymous.name }).set(ann.auth).expect(200)).body as { data: Record<string, unknown>[] };
+      for (const c of search.data) expect(c).not.toHaveProperty('explorer');
     });
 
     it('pages members without repeats when some are hidden from the viewer', async () => {

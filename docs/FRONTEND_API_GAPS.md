@@ -13,7 +13,9 @@ Status: **Reviewed 2026-12-24.** G-07 is approved as an additive API change (FD-
 
 ## API contract gaps
 
-### G-07: club pages don't return the explorer's membership state (High)
+### G-07: club pages don't return the explorer's membership state (High) — ✅ resolved 2026-12-24
+
+**Resolved:** `discovery.getClub` now returns `membershipMode` and `explorer: { following, muted, membership: { id, status } | null }`. `explorer` is null for anonymous callers, clubs and admins. Search results don't carry these fields. Tests are in `test/community.e2e-spec.ts`.
 
 | | |
 |---|---|
@@ -88,7 +90,9 @@ Status: **Reviewed 2026-12-24.** G-07 is approved as an additive API change (FD-
 | **Evidence** | `community.listStoryFeed` returns stories from accounts you follow, plus your own. No operation returns one club's stories. |
 | **Interim** | The club profile shows no stories rail. C15 shows the club's own stories from the feed. |
 
-### G-15: native realtime is refused over WebSocket (High; found in Phase 3)
+### G-15: native realtime is refused over WebSocket (High; found in Phase 3) — ✅ resolved 2026-12-24
+
+**Resolved:** the gateway origin-checks only cookie handshakes (`test/realtime.e2e-spec.ts`). Native switched back to WebSocket with polling as the fallback.
 
 | | |
 |---|---|
@@ -98,7 +102,9 @@ Status: **Reviewed 2026-12-24.** G-07 is approved as an additive API change (FD-
 | **Expected capability** | Apply the Origin check only to cookie-authenticated handshakes. A bearer token isn't an ambient credential, so cross-site WebSocket hijacking doesn't apply to it. The other option is to allowlist the native origins explicitly. |
 | **Interim (in place)** | Native uses the Socket.IO long-polling transport (`transports: ['polling']`), whose XHR requests send no `Origin`. It was verified to connect and receive `unread.counts`. It uses more requests than a WebSocket and needs re-measuring before production. No header is spoofed. |
 
-### G-14: the API dev script serves no CORS headers (High for local development; found in Phase 3)
+### G-14: the API dev script serves no CORS headers (High for local development; found in Phase 3) — ✅ resolved 2026-12-24
+
+**Resolved:** `validateEnv` validates the environment but returns the raw values, so list variables survive into `process.env`. Regression test: `src/common/config/app-config.providers.spec.ts`, which fails against the old code.
 
 | | |
 |---|---|

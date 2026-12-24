@@ -85,6 +85,21 @@ export const ClubViewer = z
   .object({ role: StaffRole, permissions: z.array(ClubPermission) })
   .meta({ id: 'ClubViewer', description: "The caller's own role, present only for the club's staff" });
 
+export const MembershipMode = z.enum(['open', 'approval']).meta({ id: 'MembershipMode' });
+
+/** FRONTEND_API_GAPS G-07 (approved FD-13). */
+export const ClubExplorerRelation = z
+  .object({
+    following: z.boolean(),
+    muted: z.boolean().meta({ description: 'Whether the followed club is muted (false when not following)' }),
+    membership: z
+      .object({ id: Uuid, status: z.enum(['pending', 'active']) })
+      .nullable()
+      .meta({ description: 'The live membership or pending request; `id` is what `community.withdrawMembershipRequest` takes' }),
+  })
+  .meta({ id: 'ClubExplorerRelation', description: "The signed-in explorer's own relation to the club" });
+export type ClubExplorerRelation = z.infer<typeof ClubExplorerRelation>;
+
 const EXAMPLE_CLUB = {
   id: '5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61',
   slug: 'budapest-climbing',
@@ -114,6 +129,12 @@ export const ClubView = z
     verified: z.boolean(),
     createdAt: Timestamp,
     viewer: ClubViewer.nullable(),
+    membershipMode: MembershipMode.optional().meta({
+      description: 'Present on `discovery.getClub`: `open` clubs accept members at once, `approval` clubs review requests',
+    }),
+    explorer: ClubExplorerRelation.nullable()
+      .optional()
+      .meta({ description: 'Present on `discovery.getClub`: the caller\'s relation when signed in as an explorer, otherwise null' }),
   })
   .meta({ id: 'ClubView', examples: [EXAMPLE_CLUB] });
 export type ClubView = z.infer<typeof ClubView>;
@@ -190,8 +211,6 @@ export const LocationList = z
 export type LocationList = z.infer<typeof LocationList>;
 
 // ------------------------------------------------------------------- settings
-
-export const MembershipMode = z.enum(['open', 'approval']).meta({ id: 'MembershipMode' });
 
 export const ClubSettings = z
   .object({ membershipMode: MembershipMode.meta({ description: '`open`: joining is immediate; `approval`: staff approve requests' }) })

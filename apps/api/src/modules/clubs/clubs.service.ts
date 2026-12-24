@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, count, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import {
   CLUB_PERMISSIONS,
   type ClubDashboard,
@@ -19,7 +19,9 @@ import { DRIZZLE, type Database } from '../../database/database.module.js';
 import { isUniqueViolation } from '../../database/errors.js';
 import {
   clubLocations,
+  clubFollows,
   clubManagerInvitations,
+  clubMemberships,
   clubs,
   clubSettings,
   clubStaff,
@@ -90,7 +92,41 @@ export class ClubsService {
 
   async getPublic(viewer: Principal | null, clubId: string): Promise<ClubView> {
     const { club, staff } = await this.access.require(viewer, clubId, 'public');
-    return this.toView(club, viewer, staff);
+    const [view, membershipMode, explorer] = await Promise.all([
+      this.toView(club, viewer, staff),
+      this.membershipMode(clubId),
+      viewer?.accountType === 'explorer' ? this.explorerRelation(viewer.id, clubId) : Promise.resolve(null),
+    ]);
+    return { ...view, membershipMode, explorer };
+  }
+
+  private async membershipMode(clubId: string): Promise<'open' | 'approval'> {
+    const [row] = await this.db.select({ mode: clubSettings.membershipMode }).from(clubSettings).where(eq(clubSettings.clubId, clubId));
+    return row?.mode ?? 'approval';
+  }
+
+  /**
+   * The explorer's own follow and live membership (G-07). A documented read-only exception to the
+   * module rule (ARCHITECTURE §4): `club_follows` belongs to social and `club_memberships` to
+   * community, both of which depend on this module, so their services can't be injected here.
+   * Writes stay in their modules.
+   */
+  private async explorerRelation(userId: string, clubId: string) {
+    const [[follow], [membership]] = await Promise.all([
+      this.db
+        .select({ muted: clubFollows.muted })
+        .from(clubFollows)
+        .where(and(eq(clubFollows.userId, userId), eq(clubFollows.clubId, clubId))),
+      this.db
+        .select({ id: clubMemberships.id, status: clubMemberships.status })
+        .from(clubMemberships)
+        .where(and(eq(clubMemberships.userId, userId), eq(clubMemberships.clubId, clubId), inArray(clubMemberships.status, ['pending', 'active']))),
+    ]);
+    return {
+      following: !!follow,
+      muted: follow?.muted ?? false,
+      membership: membership ? { id: membership.id, status: membership.status as 'pending' | 'active' } : null,
+    };
   }
 
   async updateProfile(user: Principal, clubId: string, patch: UpdateClubRequest): Promise<ClubView> {

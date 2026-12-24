@@ -154,11 +154,16 @@ describe('Realtime gateway (M8)', () => {
       expect(typeof ack.serverTime).toBe('string');
     });
 
-    it.each<Transport>(['websocket', 'polling'])('refuses missing, invalid and foreign-origin handshakes (%s)', async (transport) => {
-      const ann = await signUp('explorer', 'Ann');
+    it.each<Transport>(['websocket', 'polling'])('refuses missing and invalid handshakes (%s)', async (transport) => {
       expect(await refusal({ transport })).toBe('UNAUTHORIZED');
       expect(await refusal({ transport, token: 'not-a-jwt' })).toBe('UNAUTHORIZED');
-      expect(await refusal({ transport, token: tokenOf(ann), headers: { Origin: 'https://evil.example' } })).toBe('UNAUTHORIZED');
+    });
+
+    it.each<Transport>(['websocket', 'polling'])('accepts a bearer token whatever Origin its client sends (%s, G-15)', async (transport) => {
+      const ann = await signUp('explorer', 'Ann');
+      // React Native's WebSocket sends an Origin; a bearer token is not an ambient credential.
+      expect(await refusal({ transport, token: tokenOf(ann), headers: { Origin: 'http://localhost:3002' } })).toBe('connected');
+      expect(await refusal({ transport, token: tokenOf(ann), headers: { Origin: 'https://evil.example' } })).toBe('connected');
       expect(await refusal({ transport, token: tokenOf(ann), headers: { Origin: TRUSTED_ORIGIN } })).toBe('connected');
     });
 
@@ -167,6 +172,8 @@ describe('Realtime gateway (M8)', () => {
       const { cookie } = await signIn(ann, 'web');
       expect(await refusal({ transport, headers: { Cookie: cookie, Origin: TRUSTED_ORIGIN } })).toBe('connected');
       expect(await refusal({ transport, headers: { Cookie: cookie, Origin: 'https://evil.example' } })).toBe('UNAUTHORIZED');
+      // An invalid bearer token never falls back to the ambient cookie.
+      expect(await refusal({ transport, token: 'not-a-jwt', headers: { Cookie: cookie, Origin: 'https://evil.example' } })).toBe('UNAUTHORIZED');
     });
 
     it('refuses suspended accounts and accounts awaiting deletion', async () => {

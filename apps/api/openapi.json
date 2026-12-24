@@ -24295,6 +24295,23 @@
                 "$ref": "#/components/schemas/ClubViewer"
               }
             ]
+          },
+          "membershipMode": {
+            "description": "Present on `discovery.getClub`: `open` clubs accept members at once, `approval` clubs review requests",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MembershipMode"
+              }
+            ]
+          },
+          "explorer": {
+            "description": "Present on `discovery.getClub`: the caller's relation when signed in as an explorer, otherwise null",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClubExplorerRelation"
+              }
+            ]
           }
         },
         "required": [
@@ -24405,6 +24422,58 @@
           "analytics.view",
           "exports.download"
         ]
+      },
+      "MembershipMode": {
+        "type": "string",
+        "enum": [
+          "open",
+          "approval"
+        ]
+      },
+      "ClubExplorerRelation": {
+        "type": "object",
+        "properties": {
+          "following": {
+            "type": "boolean"
+          },
+          "muted": {
+            "type": "boolean",
+            "description": "Whether the followed club is muted (false when not following)"
+          },
+          "membership": {
+            "nullable": true,
+            "description": "The live membership or pending request; `id` is what `community.withdrawMembershipRequest` takes",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "description": "UUID",
+                "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "active"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "following",
+          "muted",
+          "membership"
+        ],
+        "additionalProperties": false,
+        "description": "The signed-in explorer's own relation to the club"
       },
       "AcceptInvitationRequest": {
         "type": "object",
@@ -25556,13 +25625,6 @@
         "example": {
           "membershipMode": "approval"
         }
-      },
-      "MembershipMode": {
-        "type": "string",
-        "enum": [
-          "open",
-          "approval"
-        ]
       },
       "UpdateClubSettingsRequest": {
         "type": "object",

@@ -1068,3 +1068,14 @@ You approved every recommendation in [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITE
 | FD-14 | **Declined:** `hobbi-handoff/spec.md` and `decisions.md` are not used. Requirements come from this repo's docs and `openapi.json`. |
 
 **Correction recorded during Phase 3:** the Phase 1 docs and prototype said approving a booking could fail with `NO_FREE_SEAT`. That was wrong: a pending request already holds its seat (Q-02, BR-BKG-2), so approval never fails on capacity, and rejecting or cancelling frees a seat for the waitlist. C10, J4 and the prototype were corrected.
+
+### Phase 4 backend changes (approved 2026-12-24)
+
+- **G-14:** environment validation hands the raw values back to `ConfigModule`. Before, the parsed object was returned, and `@nestjs/config` dropped non-scalar values such as `CORS_ORIGINS` from `process.env`.
+- **G-15:** the realtime handshake origin-checks cookie sessions only. Bearer handshakes connect whatever `Origin` the client sends. Cross-site WebSocket hijacking needs an ambient credential.
+- **G-07:** `discovery.getClub` adds `membershipMode` and the explorer's `explorer` relation.
+  - **Module-rule exception, documented here:** `ClubsService` reads `club_follows` (social) and `club_memberships` (community) for this relation, read-only.
+  - Those modules depend on clubs, so their services can't be injected without a cycle. Writes stay in their modules.
+- **FD-08:** app id `com.hobbi.app` for the iOS bundle identifier and the Android package.
+- **G-16:** the `@formatjs` Intl polyfills are approved for native.
+- `cn` and `tw-animate-css` are kept (added by `shadcn init`).

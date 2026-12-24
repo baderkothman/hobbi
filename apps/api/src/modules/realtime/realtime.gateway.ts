@@ -39,8 +39,10 @@ const isWebSession = (session: unknown): session is SessionRecord =>
  * - **Handshake** in namespace middleware, before the connection exists: the `__Host-sid` cookie or
  *   `auth.token` (an access JWT) through the same credential providers as HTTP, then an active
  *   account. Accounts awaiting deletion and suspended accounts are refused here, because the
- *   pending-deletion interceptor guards HTTP only. A browser `Origin` outside `CORS_ORIGINS` is
- *   refused whatever the credential (cross-site WebSocket hijacking, on both transports).
+ *   pending-deletion interceptor guards HTTP only. A **cookie** handshake from an `Origin` outside
+ *   `CORS_ORIGINS` is refused (cross-site WebSocket hijacking, on both transports). Bearer
+ *   handshakes are not origin-checked: the token is not ambient, and React Native always sends an
+ *   `Origin` (FRONTEND_API_GAPS G-15).
  * - **Rooms** are joined by the server only: `user:{id}`, and `club:{id}:inbox` for the clubs
  *   whose inbox the user may read.
  * - **Client events** never reach Nest handlers: one per-socket middleware answers `ping`, refuses
@@ -77,13 +79,16 @@ export class RealtimeGateway implements OnGatewayInit<Namespace>, OnGatewayConne
 
   private async handshake(socket: Socket): Promise<void> {
     const origin = socket.handshake.headers.origin;
-    if (origin !== undefined && origin !== '' && !this.origins.has(origin)) throw new HandshakeRefused();
     const result = await this.wsAuth.authenticateConnection(socket, undefined, { required: false });
     const user = result?.user as Principal | undefined;
     if (!result || !user || user.status !== 'active') throw new HandshakeRefused();
     let sessionKey: string;
     let expiresAt: number | null = null;
     if (isWebSession(result.session)) {
+      // The cookie is the only ambient credential, so only cookie handshakes must come from a
+      // trusted browser origin (cross-site WebSocket hijacking). A bearer token is sent explicitly
+      // by its holder, whatever Origin its client adds (React Native sends one; G-15).
+      if (origin !== undefined && origin !== '' && !this.origins.has(origin)) throw new HandshakeRefused();
       sessionKey = `w_${result.session.id}`;
     } else {
       const claims = result.session as JwtClaims | undefined;
