@@ -1,0 +1,33 @@
+{
+  "name": "@hobbi/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Hobbi domain vocabulary in English and Arabic (FD-06): categories, statuses, error codes and notification titles, keyed by the API's own enums. Data only, no UI.",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hobbi/types": "workspace:*"
+  },
+  "devDependencies": {
+    "@hobbi/config": "workspace:*",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
