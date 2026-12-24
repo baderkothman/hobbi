@@ -1,0 +1,22 @@
+# A club account without clubs sees the no-club state.
+appId: ${APP_ID}
+env:
+  EMAIL: web-e2e-club@example.com
+---
+- runFlow: launch-subflow.yaml
+- runFlow: sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: no-club-title
+    timeout: 30000
+- takeScreenshot: screenshots/club-no-club
+- scrollUntilVisible:
+    element:
+      id: sign-out
+    visibilityPercentage: 50
+- tapOn:
+    id: sign-out
+- extendedWaitUntil:
+    visible:
+      id: welcome-sign-in
+    timeout: 20000

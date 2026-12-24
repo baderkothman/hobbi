@@ -64,9 +64,14 @@ export function createTokenRefresher(options: TokenRefresherOptions): TokenRefre
 
   return {
     refresh() {
-      inFlight ??= run().finally(() => {
-        inFlight = null;
-      });
+      if (!inFlight) {
+        inFlight = run().finally(() => {
+          inFlight = null;
+        });
+        // Callers still receive the rejection; this only stops the shared promise from being
+        // reported as unhandled (React Native reports it) when a caller has already moved on.
+        inFlight.catch(() => undefined);
+      }
       return inFlight;
     },
   };
@@ -85,7 +90,13 @@ export function fetchWithRefresh(baseFetch: typeof globalThis.fetch, refresh: ()
     const replay = request.clone();
     const response = await baseFetch(request);
     if (response.status !== 401 || NO_RETRY.test(request.url)) return response;
-    const token = await refresh();
+    let token: string | null;
+    try {
+      token = await refresh();
+    } catch {
+      // Offline or rate limited while refreshing: answer with the original 401, never throw.
+      return response;
+    }
     if (!token) return response;
     replay.headers.set('Authorization', `Bearer ${token}`);
     return baseFetch(replay);

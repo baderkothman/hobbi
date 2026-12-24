@@ -1,0 +1,17 @@
+# FD-03: an admin on native sees the web-console screen.
+appId: ${APP_ID}
+env:
+  EMAIL: web-e2e-admin@example.com
+---
+- runFlow: launch-subflow.yaml
+- runFlow: sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: admin-web-only
+    timeout: 30000
+- takeScreenshot: screenshots/admin-web-only
+- tapOn: Sign out
+- extendedWaitUntil:
+    visible:
+      id: welcome-sign-in
+    timeout: 20000

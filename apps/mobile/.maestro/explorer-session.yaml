@@ -1,0 +1,59 @@
+# A02 + E24 + E25 on native: validation, sign-in with secure tokens, sessions, sign-out.
+appId: ${APP_ID}
+env:
+  EMAIL: web-e2e-explorer@example.com
+---
+- runFlow: launch-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: welcome-sign-in
+    timeout: 90000
+- tapOn:
+    id: welcome-sign-in
+- tapOn:
+    id: sign-in-submit
+- assertVisible: Enter your email address.
+- assertVisible: Enter your password.
+- tapOn:
+    id: sign-in-email
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: sign-in-password
+- waitForAnimationToEnd
+- inputText: ${PASSWORD}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: sign-in-submit
+- tapOn:
+    text: Not Now
+    optional: true
+- extendedWaitUntil:
+    visible: Appearance
+    timeout: 30000
+- takeScreenshot: screenshots/explorer-settings
+- tapOn: Sessions, password and sign-out
+- assertVisible: Where you're signed in
+- assertVisible: This device
+- takeScreenshot: screenshots/explorer-security
+# Back: iOS header back button (labelled with the previous title); Android system back.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Settings
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- scrollUntilVisible:
+    element:
+      id: sign-out
+- tapOn:
+    id: sign-out
+- extendedWaitUntil:
+    visible: You signed out.
+    timeout: 20000

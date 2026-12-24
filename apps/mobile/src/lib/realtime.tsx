@@ -1,0 +1,82 @@
+import { createRealtime, type IoFactory, type RealtimeClient, type RealtimeEvents } from '@hobbi/api-client';
+import { useQueryClient } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+import { io } from 'socket.io-client';
+import { apiBaseUrl } from './env';
+import { getAccessToken, meKey, refreshAccessToken, useSession } from './session';
+
+export const unreadKey = ['hobbi', 'realtime', 'unread'] as const;
+export type UnreadCounts = Extract<RealtimeEvents['unread.counts'], { notifications: number }>;
+
+interface RealtimeValue {
+  client: RealtimeClient | null;
+  /** Set once the server has sent the first event after connecting (it sends `unread.counts`). */
+  connected: boolean;
+}
+const RealtimeContext = createContext<RealtimeValue>({ client: null, connected: false });
+
+/**
+ * One socket per signed-in app (FRONTEND_ARCHITECTURE §4.5), authenticated with the bearer token,
+ * which is read again on every reconnect. The socket closes while the app is in the background.
+ * An expired access token is refreshed through REST before reconnecting.
+ */
+export function RealtimeProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const { end } = useSession();
+  const [value, setValue] = useState<RealtimeValue>({ client: null, connected: false });
+
+  useEffect(() => {
+    // A refused handshake gets at most one token refresh per minute; a refusal right after a fresh
+    // token is not an expiry (G-15), so the socket stays down instead of looping on refresh.
+    let lastRefresh = 0;
+    const refreshThenConnect = () => {
+      if (Date.now() - lastRefresh < 60_000) return;
+      lastRefresh = Date.now();
+      refreshAccessToken()
+        .then((token) => (token ? client.connect() : end('expired')))
+        .catch(() => undefined); // offline or rate limited: the next foreground retries
+    };
+    const client = createRealtime({
+      io: io as unknown as IoFactory,
+      baseUrl: apiBaseUrl(),
+      getAccessToken,
+      // Long-polling until G-15 is resolved: React Native's WebSocket sends an Origin the API refuses.
+      transports: ['polling'],
+      onReconnect: () => void queryClient.invalidateQueries({ queryKey: ['hobbi'] }),
+      onUnauthorized: refreshThenConnect,
+    });
+    const offs = [
+      client.on('session.revoked', ({ reason }) => {
+        if (reason === 'token_expired') refreshThenConnect();
+        else void queryClient.invalidateQueries({ queryKey: meKey });
+      }),
+      client.on('unread.counts', (data) => {
+        setValue({ client, connected: true });
+        if ('notifications' in data) queryClient.setQueryData(unreadKey, data);
+      }),
+      client.on('notification.created', () => void queryClient.invalidateQueries({ queryKey: ['hobbi', '/v1/notifications'] })),
+    ];
+    client.connect();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- publishing the client this effect created
+    setValue({ client, connected: false });
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') client.connect();
+      else if (state === 'background') {
+        client.disconnect();
+        setValue({ client, connected: false });
+      }
+    });
+    return () => {
+      offs.forEach((off) => off());
+      appState.remove();
+      client.disconnect();
+    };
+  }, [queryClient, end]);
+
+  return <RealtimeContext value={value}>{children}</RealtimeContext>;
+}
+
+export function useRealtime(): RealtimeValue {
+  return useContext(RealtimeContext);
+}

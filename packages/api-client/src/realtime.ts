@@ -50,6 +50,12 @@ export interface RealtimeOptions {
   onReconnect?: () => void;
   /** Called when the handshake is refused (`connect_error` with `UNAUTHORIZED`). */
   onUnauthorized?: () => void;
+  /**
+   * Socket.IO transports, in order. Default `['websocket', 'polling']`. Native currently uses
+   * `['polling']`: React Native's WebSocket sends an `Origin` header, which the API refuses for
+   * origins outside CORS_ORIGINS even with a bearer token (FRONTEND_API_GAPS G-15).
+   */
+  transports?: ('websocket' | 'polling')[];
 }
 
 export interface RealtimeClient {
@@ -63,7 +69,8 @@ export function createRealtime(options: RealtimeOptions): RealtimeClient {
   const { getAccessToken } = options;
   const socket = options.io(`${options.baseUrl.replace(/\/+$/, '')}/realtime`, {
     autoConnect: false,
-    transports: ['websocket', 'polling'],
+    transports: options.transports ?? ['websocket', 'polling'],
+    upgrade: (options.transports ?? ['websocket', 'polling']).includes('websocket'),
     withCredentials: options.withCredentials ?? false,
     ...(getAccessToken
       ? {

@@ -134,6 +134,19 @@ describe('token refresh', () => {
     expect(refreshes).toBe(0);
   });
 
+  it('returns the original 401 when the refresh itself fails (offline, rate limited)', async () => {
+    const api = createHobbiClient({
+      baseUrl: 'https://api.example.com',
+      fetch: (async () => problem(401, 'UNAUTHENTICATED')) as typeof globalThis.fetch,
+      refreshAccessToken: async () => {
+        throw new Error('Token refresh failed with 429');
+      },
+    });
+    const { error, response } = await api.GET('/v1/me');
+    expect(response.status).toBe(401);
+    expect(error?.code).toBe('UNAUTHENTICATED');
+  });
+
   it('replays a POST body after refreshing', async () => {
     let n = 0;
     const bodies: string[] = [];
@@ -185,7 +198,9 @@ describe('realtime', () => {
       onReconnect: () => reconnects++,
     });
     expect(uri).toBe('http://localhost:3002/realtime');
-    expect(opts).toMatchObject({ autoConnect: false, withCredentials: true });
+    expect(opts).toMatchObject({ autoConnect: false, withCredentials: true, transports: ['websocket', 'polling'], upgrade: true });
+    createRealtime({ io: (_u, o) => ((opts = o), socket), baseUrl: 'http://x', transports: ['polling'] });
+    expect(opts).toMatchObject({ transports: ['polling'], upgrade: false });
     const got: unknown[] = [];
     const off = rt.on('unread.counts', (d) => got.push(d));
     emit('unread.counts', { type: 'unread.counts', occurredAt: '2027-01-01T00:00:00Z', data: { notifications: 2, conversations: 1 } });

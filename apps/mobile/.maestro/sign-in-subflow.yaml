@@ -1,0 +1,26 @@
+# Signs in from the welcome screen. Requires EMAIL and PASSWORD.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible:
+      id: welcome-sign-in
+    timeout: 90000
+- tapOn:
+    id: welcome-sign-in
+- tapOn:
+    id: sign-in-email
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: sign-in-password
+- waitForAnimationToEnd
+- inputText: ${PASSWORD}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: sign-in-submit
+# iOS offers to save the password; decline so the flow can continue.
+- tapOn:
+    text: Not Now
+    optional: true

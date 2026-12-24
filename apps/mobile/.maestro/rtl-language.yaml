@@ -1,0 +1,21 @@
+# Arabic from the welcome screen, then back to English. In Expo Go the layout direction can't flip
+# (G-13), so the app shows Arabic text with a "restart the app" notice instead of reloading forever.
+appId: ${APP_ID}
+---
+- runFlow: launch-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: welcome-sign-in
+    timeout: 90000
+- tapOn:
+    text: العربية
+    optional: true
+- extendedWaitUntil:
+    visible: اكتشف أنشطة هوايات قريبة منك تنظّمها أندية موثّقة.
+    timeout: 60000
+- assertVisible: تسجيل الدخول
+- takeScreenshot: screenshots/welcome-ar
+- tapOn: English
+- extendedWaitUntil:
+    visible: Find hobby activities near you, run by verified clubs.
+    timeout: 60000

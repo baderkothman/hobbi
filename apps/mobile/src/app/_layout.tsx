@@ -1,18 +1,106 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { NotoSansArabic_400Regular, NotoSansArabic_500Medium, NotoSansArabic_600SemiBold, NotoSansArabic_700Bold } from '@expo-google-fonts/noto-sans-arabic';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState, type ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { I18nProvider } from '@/lib/i18n';
+import { createQueryClient, SessionProvider, useMe, useSession } from '@/lib/session';
+import { ThemeProvider, useTheme } from '@/lib/theme';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+void SplashScreen.preventAutoHideAsync();
 
-SplashScreen.preventAutoHideAsync();
+let endSession: (() => void) | null = null;
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    NotoSansArabic_400Regular,
+    NotoSansArabic_500Medium,
+    NotoSansArabic_600SemiBold,
+    NotoSansArabic_700Bold,
+  });
+  const [queryClient] = useState(() => createQueryClient(() => endSession?.()));
+  if (!fontsLoaded) return null;
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <I18nProvider>
+              <SessionProvider>
+                <SessionBridge>
+                  <Gate />
+                </SessionBridge>
+              </SessionProvider>
+            </I18nProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+/** Lets the query cache end the session on a 401 that survived the token refresh. */
+function SessionBridge({ children }: { children: ReactNode }) {
+  const { end } = useSession();
+  useEffect(() => {
+    endSession = () => end('expired');
+    return () => {
+      endSession = null;
+    };
+  }, [end]);
+  return children;
+}
+
+/**
+ * Chooses the route group from the session and `accountType` (NAVIGATION §1). The guards are for the
+ * experience only; the API enforces every permission.
+ */
+function Gate() {
+  const { status } = useSession();
+  const { scheme, colors } = useTheme();
+  const me = useMe(status === 'signedIn');
+  const account = me.data;
+  const ready = status === 'signedOut' || (status === 'signedIn' && (account || me.isError));
+
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+  const signedIn = status === 'signedIn' && !!account;
+  const pending = signedIn && account.status === 'pending_deletion';
+  const admin = signedIn && !pending && account.accountType === 'admin';
+  const member = signedIn && !pending && !admin;
+
+  return (
+    <>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Protected guard={pending}>
+          <Stack.Screen name="(restricted)" />
+        </Stack.Protected>
+        <Stack.Protected guard={admin}>
+          <Stack.Screen name="(admin)" />
+        </Stack.Protected>
+        <Stack.Protected guard={member}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={__DEV__}>
+          <Stack.Screen name="dev/gallery" options={{ headerShown: true, title: 'Gallery' }} />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }

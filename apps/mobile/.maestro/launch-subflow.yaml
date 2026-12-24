@@ -1,0 +1,22 @@
+# Opens the app signed out: Expo Go with the Metro URL in development (APP_URL), or the installed build.
+appId: ${APP_ID}
+---
+- stopApp
+# Removes the stored refresh token (iOS Keychain) so each flow starts signed out.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - clearKeychain
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - clearState
+- openLink: ${APP_URL}
+- tapOn:
+    text: Continue
+    optional: true
+- tapOn:
+    text: Close
+    optional: true
