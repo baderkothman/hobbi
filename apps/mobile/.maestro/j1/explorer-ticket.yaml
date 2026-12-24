@@ -1,0 +1,28 @@
+# J1 step 4 (E07, E08, E09): the approved booking shows its ticket; the code matches the API's.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- tapOn: Bookings
+- extendedWaitUntil:
+    visible:
+      id: my-booking
+    timeout: 20000
+- tapOn:
+    id: my-booking
+- extendedWaitUntil:
+    visible:
+      id: show-ticket
+    timeout: 20000
+- tapOn:
+    id: show-ticket
+- extendedWaitUntil:
+    visible: ${TICKET}
+    timeout: 20000
+- assertVisible:
+    id: ticket-qr
+- takeScreenshot: screenshots/j1-ticket

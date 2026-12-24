@@ -30,6 +30,12 @@ env:
 - tapOn:
     text: Not Now
     optional: true
+# Explorers land on Discover (their first tab), then open Settings from the tab bar.
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 30000
+- tapOn: Settings
 - extendedWaitUntil:
     visible: Appearance
     timeout: 30000
@@ -49,12 +55,12 @@ env:
 - assertVisible: Where you're signed in
 - assertVisible: This device
 - takeScreenshot: screenshots/explorer-security
-# Back: iOS header back button (labelled with the previous title); Android system back.
+# Back: the iOS header back button (chevron only, accessible name "Back"); Android system back.
 - runFlow:
     when:
       platform: iOS
     commands:
-      - tapOn: Settings
+      - tapOn: Back
 - runFlow:
     when:
       platform: Android

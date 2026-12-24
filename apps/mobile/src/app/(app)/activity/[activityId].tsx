@@ -1,0 +1,251 @@
+import { ApiError, apiKey, flattenPages, idempotencyKey, nextCursor, unwrap, type components } from '@hobbi/api-client';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Glass, GlassBackdrop } from '@/components/glass';
+import { Cover, Empty, VerifiedMark } from '@/components/kit';
+import { Button, Card, Notice, StatusBadge, Text, TextField } from '@/components/ui';
+import { useFormat } from '@/lib/format';
+import { useI18n } from '@/lib/i18n';
+import { api, useMe } from '@/lib/session';
+import { useTheme } from '@/lib/theme';
+
+type Session = components['schemas']['ActivitySessionView'];
+type Booking = components['schemas']['BookingView'];
+
+/**
+ * E03 + E04 on native. A few facts first (UX law 4); club approval is explained once, in the request
+ * sheet (UX law 5). No optimistic booking: Pending shows only after the API answers. A full session
+ * offers the waitlist (SESSION_FULL). The request bar is the screen's single primary action.
+ */
+export default function ActivityScreen() {
+  const { activityId } = useLocalSearchParams<{ activityId: string }>();
+  const { m, f, errorMessage } = useI18n();
+  const { colors } = useTheme();
+  const fmt = useFormat();
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const me = useMe();
+  const isExplorer = me.data?.accountType === 'explorer';
+  const params = { path: { activityId } };
+  const activity = useQuery({ queryKey: apiKey('/v1/activities/{activityId}', params), queryFn: () => unwrap(api.GET('/v1/activities/{activityId}', { params })) });
+  const [now] = useState(() => new Date().toISOString());
+  const sessionQuery = { from: now };
+  const sessions = useInfiniteQuery({
+    queryKey: apiKey('/v1/activities/{activityId}/sessions', { ...params, query: sessionQuery }),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => unwrap(api.GET('/v1/activities/{activityId}/sessions', { params: { ...params, query: { ...sessionQuery, cursor: pageParam, limit: 20 } } })),
+    getNextPageParam: nextCursor,
+  });
+  const list = flattenPages(sessions.data?.pages).filter((s) => s.status === 'scheduled');
+  const [selected, setSelected] = useState<string | null>(null);
+  const session: Session | undefined = list.find((s) => s.id === selected) ?? list[0];
+  const full = session ? (session.availableSeats ?? 0) === 0 : false;
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [sent, setSent] = useState<Booking | null>(null);
+  const key = useRef(idempotencyKey());
+
+  const refreshSessions = () => queryClient.invalidateQueries({ queryKey: apiKey('/v1/activities/{activityId}/sessions') });
+  const book = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/v1/sessions/{sessionId}/bookings', {
+          params: { path: { sessionId: session!.id } },
+          body: note.trim() ? { note: note.trim() } : {},
+          headers: { 'Idempotency-Key': key.current },
+        }),
+      ),
+    onSuccess: async (booking) => {
+      setSent(booking);
+      key.current = idempotencyKey();
+      await Promise.all([refreshSessions(), queryClient.invalidateQueries({ queryKey: apiKey('/v1/me/bookings') })]);
+    },
+    onError: async (e) => {
+      if (e instanceof ApiError && e.code === 'SESSION_FULL') await refreshSessions();
+    },
+  });
+  const waitlist = useMutation({
+    mutationFn: () => unwrap(api.POST('/v1/sessions/{sessionId}/waitlist-entries', { params: { path: { sessionId: session!.id } } })),
+    onSuccess: async () => {
+      Alert.alert(m.activity.joinedWaitlist);
+      await queryClient.invalidateQueries({ queryKey: apiKey('/v1/me/waitlist-entries') });
+    },
+    onError: (e) => Alert.alert(errorMessage(e)),
+  });
+
+  if (activity.isPending) return <ActivityIndicator style={{ marginTop: 120 }} accessibilityLabel={m.common.loading} />;
+  if (activity.isError)
+    return (
+      <View style={{ padding: 16, paddingTop: 120, gap: 12 }}>
+        {activity.error instanceof ApiError && activity.error.failure.kind === 'not_found' ? (
+          <Empty title={m.activity.unavailable} />
+        ) : (
+          <>
+            <Notice tone="danger" text={errorMessage(activity.error)} />
+            <Button variant="secondary" title={m.common.retry} onPress={() => void activity.refetch()} />
+          </>
+        )}
+      </View>
+    );
+  const a = activity.data;
+
+  const fact = (label: string, value: string, sub?: string) => (
+    <Card style={{ flex: 1, minWidth: 140, gap: 2, padding: 12 }}>
+      <Text size="xs" tone="muted">
+        {label}
+      </Text>
+      <Text weight="semibold">{value}</Text>
+      {sub ? (
+        <Text size="xs" tone="muted">
+          {sub}
+        </Text>
+      ) : null}
+    </Card>
+  );
+
+  const action = () => {
+    if (!isExplorer) return <Text tone="muted">{m.activity.clubsCantBook}</Text>;
+    if (!session) return null;
+    if (full) return <Button variant="secondary" title={m.activity.waitlist} loading={waitlist.isPending} onPress={() => waitlist.mutate()} testID="join-waitlist" />;
+    return (
+      <Button
+        title={m.activity.request}
+        onPress={() => {
+          setSent(null);
+          book.reset();
+          setOpen(true);
+        }}
+        testID="request-booking"
+      />
+    );
+  };
+
+  return (
+    <GlassBackdrop>
+      <Stack.Screen options={{ title: a.title }} />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 140 + insets.bottom }}>
+        <View style={{ height: 200, borderRadius: 28, overflow: 'hidden' }}>
+          <Cover activity={a} height={200} />
+        </View>
+        <View style={{ gap: 6 }}>
+          <Text size="2xl" weight="semibold" accessibilityRole="header" testID="activity-title">
+            {a.title}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Text tone="muted">{a.club.name}</Text>
+            {a.club.verified ? <VerifiedMark /> : null}
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {session ? fact(m.activity.when, fmt.sessionTime(session.startsAt, session.timezone), f(m.ui.localTime, { tz: session.timezone })) : null}
+          {a.location ? fact(m.activity.where, a.location.name, a.location.city) : null}
+          {fact(m.activity.price, fmt.money(a.price), m.activity.payNote)}
+        </View>
+        <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={m.activity.sessions}>
+          <Text size="l" weight="semibold" accessibilityRole="header">
+            {m.activity.sessions}
+          </Text>
+          {sessions.isPending ? (
+            <ActivityIndicator />
+          ) : list.length === 0 ? (
+            <Text tone="muted">{m.activity.noSessions}</Text>
+          ) : (
+            list.map((s) => {
+              const on = s.id === session?.id;
+              const left = s.availableSeats ?? 0;
+              return (
+                <Pressable
+                  key={s.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => setSelected(s.id)}
+                  testID="session-option"
+                  style={[styles.session, { backgroundColor: colors.surface, borderColor: on ? colors.primary : colors.line, borderWidth: on ? 2 : StyleSheet.hairlineWidth }]}
+                >
+                  <Text weight="medium" style={{ flexShrink: 1 }}>
+                    {fmt.sessionTime(s.startsAt, s.timezone)}
+                  </Text>
+                  <Text size="s" weight="semibold" tone={left <= 3 ? 'danger' : 'ink'}>
+                    {fmt.seats(left)}
+                  </Text>
+                </Pressable>
+              );
+            })
+          )}
+        </View>
+        {a.description ? (
+          <View style={{ gap: 6 }}>
+            <Text size="l" weight="semibold" accessibilityRole="header">
+              {m.activity.about}
+            </Text>
+            <Text>{a.description}</Text>
+          </View>
+        ) : null}
+      </ScrollView>
+
+      <Glass material="regular" style={[styles.bar, { bottom: Math.max(insets.bottom, 12) }]}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <Text size="xl" weight="bold">
+            {fmt.money(a.price)}
+          </Text>
+          {session ? (
+            <Text size="s" weight="semibold" tone={(session.availableSeats ?? 0) <= 3 ? 'danger' : 'ink'}>
+              {fmt.seats(session.availableSeats)}
+            </Text>
+          ) : null}
+        </View>
+        {action()}
+      </Glass>
+
+      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
+        <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled">
+          {sent ? (
+            <View style={{ gap: 12, alignItems: 'center', paddingTop: 24 }} testID="booking-sent">
+              <Text size="2xl" weight="semibold" accessibilityRole="header">
+                {m.activity.sentTitle}
+              </Text>
+              <Text tone="muted" style={{ textAlign: 'center' }}>
+                {f(m.activity.sentBody, { club: a.club.name })}
+              </Text>
+              <StatusBadge domain="booking" status={sent.status} />
+              <Button
+                title={m.activity.viewBooking}
+                style={{ alignSelf: 'stretch' }}
+                testID="view-booking"
+                onPress={() => {
+                  setOpen(false);
+                  router.push({ pathname: '/booking/[bookingId]', params: { bookingId: sent.id } });
+                }}
+              />
+            </View>
+          ) : (
+            <>
+              <View style={{ gap: 4 }}>
+                <Text size="xl" weight="semibold" accessibilityRole="header">
+                  {m.activity.sheetTitle}
+                </Text>
+                <Text tone="muted">{session ? `${a.title} · ${fmt.sessionTime(session.startsAt, session.timezone)}` : a.title}</Text>
+              </View>
+              {book.error ? <Notice tone="danger" text={errorMessage(book.error)} /> : null}
+              <TextField label={m.activity.note} value={note} onChangeText={setNote} maxLength={500} multiline placeholder={m.activity.notePlaceholder} testID="booking-note" style={{ minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }} />
+              <Card style={{ gap: 4 }}>
+                <Text weight="semibold">{m.activity.next}</Text>
+                <Text size="s">{f(m.activity.nextBody, { club: a.club.name })}</Text>
+              </Card>
+              <Button title={m.activity.send} loading={book.isPending} disabled={!session} onPress={() => book.mutate()} testID="send-booking" />
+              <Button variant="ghost" title={m.common.cancel} onPress={() => setOpen(false)} />
+            </>
+          )}
+        </ScrollView>
+      </Modal>
+    </GlassBackdrop>
+  );
+}
+
+const styles = StyleSheet.create({
+  session: { minHeight: 56, borderRadius: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  bar: { position: 'absolute', left: 12, right: 12, borderRadius: 28, padding: 14, gap: 10 },
+});

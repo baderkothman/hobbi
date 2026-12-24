@@ -1,4 +1,4 @@
-# A club account without clubs sees the no-club state.
+# A club account without clubs lands on its Requests tab with the no-club state; Settings is a tab.
 appId: ${APP_ID}
 env:
   EMAIL: web-e2e-club@example.com
@@ -10,6 +10,10 @@ env:
       id: no-club-title
     timeout: 30000
 - takeScreenshot: screenshots/club-no-club
+- tapOn: Settings
+- extendedWaitUntil:
+    visible: Appearance
+    timeout: 20000
 - scrollUntilVisible:
     element:
       id: sign-out

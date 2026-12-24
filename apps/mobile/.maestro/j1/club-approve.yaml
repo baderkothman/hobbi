@@ -1,0 +1,18 @@
+# J1 step 3 (C10): the club approves the request inside its row.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: booking-request
+    timeout: 60000
+- assertVisible: ${NAME}
+- takeScreenshot: screenshots/j1-club-requests
+- tapOn:
+    id: booking-approve
+# Pending is the default filter, so an approved request leaves the list.
+- extendedWaitUntil:
+    notVisible:
+      id: booking-approve
+    timeout: 20000

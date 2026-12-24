@@ -16,6 +16,11 @@ env:
     timeout: 60000
 - runFlow: sign-in-subflow.yaml
 - extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 30000
+- tapOn: الإعدادات
+- extendedWaitUntil:
     visible: المظهر
     timeout: 30000
 - tapOn: الجلسات وكلمة المرور وتسجيل الخروج
@@ -30,7 +35,7 @@ env:
     when:
       platform: iOS
     commands:
-      - tapOn: الإعدادات
+      - tapOn: رجوع
 - runFlow:
     when:
       platform: Android

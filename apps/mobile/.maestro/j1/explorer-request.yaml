@@ -1,0 +1,47 @@
+# J1 step 2 (E01, E02, E03, E04): search, open the activity, request a spot, see Pending.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- tapOn:
+    id: discover-q
+- inputText: ${TITLE}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: discover-search
+# The card's accessible name is "<title>, <club>", which the search field's value never matches.
+- extendedWaitUntil:
+    visible: '${TITLE}, .*'
+    timeout: 20000
+- tapOn: '${TITLE}, .*'
+- extendedWaitUntil:
+    visible:
+      id: request-booking
+    timeout: 20000
+- tapOn:
+    id: request-booking
+- tapOn:
+    id: booking-note
+- inputText: First time, bringing my own shoes.
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: send-booking
+- extendedWaitUntil:
+    visible:
+      id: booking-sent
+    timeout: 20000
+- assertVisible: '.*Pending'
+- takeScreenshot: screenshots/j1-request-sent
+- tapOn:
+    id: view-booking
+- extendedWaitUntil:
+    visible:
+      id: booking-status
+    timeout: 20000
+- assertVisible: '.*Pending'

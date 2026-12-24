@@ -1,3 +1,5 @@
+import { featuresAr, featuresEn } from './features';
+
 /** Native UI copy. Domain vocabulary (statuses, categories, errors) comes from @hobbi/i18n. */
 export const en = {
   common: {
@@ -82,6 +84,7 @@ export const en = {
     destructive: 'Cancel request',
     search: 'Search activities, clubs, people',
   },
+  ...featuresEn,
 };
 
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
@@ -170,4 +173,5 @@ export const ar: Messages = {
     destructive: 'إلغاء الطلب',
     search: 'ابحث عن أنشطة أو أندية أو أشخاص',
   },
+  ...featuresAr,
 };

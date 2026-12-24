@@ -176,9 +176,13 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputPro
 });
 
 /** A section card on the opaque surface (forms and dense content stay solid). */
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Card({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
   const { colors, scheme } = useTheme();
-  return <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }, shadowStyle(scheme, 1), style]}>{children}</View>;
+  return (
+    <View testID={testID} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }, shadowStyle(scheme, 1), style]}>
+      {children}
+    </View>
+  );
 }
 
 /** A segmented choice (2–5 options). */

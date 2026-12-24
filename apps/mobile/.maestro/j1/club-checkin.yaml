@@ -1,0 +1,26 @@
+# J1 step 5 (C11): the club opens the session roster and checks the explorer in by ticket code.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible: Approved
+    timeout: 60000
+- tapOn: Approved
+- extendedWaitUntil:
+    visible:
+      id: open-roster
+    timeout: 20000
+- tapOn:
+    id: open-roster
+- tapOn:
+    id: ticket-code-input
+- inputText: ${TICKET}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: checkin-submit
+- extendedWaitUntil:
+    visible: 'Checked in: ${NAME}'
+    timeout: 20000
+- takeScreenshot: screenshots/j1-checked-in

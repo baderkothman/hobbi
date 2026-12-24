@@ -1,0 +1,123 @@
+import { apiKey, flattenPages, nextCursor, unwrap, type components } from '@hobbi/api-client';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, View } from 'react-native';
+import { Empty, LoadMore } from '@/components/kit';
+import { Button, Card, Notice, Screen, Segmented, StatusBadge, Text } from '@/components/ui';
+import { useFormat } from '@/lib/format';
+import { useI18n } from '@/lib/i18n';
+import { api } from '@/lib/session';
+
+type Booking = components['schemas']['BookingView'];
+type Filter = 'pending' | 'approved' | 'all';
+
+/**
+ * C10 on native, oldest first. Approve and Reject sit inside each request (UX law 10), with no
+ * optimistic update. A pending request already holds its seat (BR-BKG-2). Phone numbers appear only
+ * when the API returns them, on approved bookings (BR-BKG-9). Each row links to its session roster
+ * (C11), the native way in until the schedule screen (C09) ships. Uses the account's first club;
+ * the club switcher (C02) is not built on native yet.
+ */
+export default function Requests() {
+  const { m, f, errorMessage } = useI18n();
+  const fmt = useFormat();
+  const queryClient = useQueryClient();
+  const [filter, setFilter] = useState<Filter>('pending');
+  const clubs = useQuery({ queryKey: apiKey('/v1/me/clubs'), queryFn: () => unwrap(api.GET('/v1/me/clubs')) });
+  const clubId = clubs.data?.data[0]?.id;
+  const query = filter === 'all' ? {} : { status: filter };
+  const bookings = useInfiniteQuery({
+    queryKey: apiKey('/v1/clubs/{clubId}/bookings', { path: { clubId: clubId ?? '' }, query }),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => unwrap(api.GET('/v1/clubs/{clubId}/bookings', { params: { path: { clubId: clubId! }, query: { ...query, cursor: pageParam, limit: 20 } } })),
+    getNextPageParam: nextCursor,
+    enabled: !!clubId,
+  });
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: apiKey('/v1/clubs/{clubId}/bookings') }),
+      queryClient.invalidateQueries({ queryKey: apiKey('/v1/sessions/{sessionId}/participants') }),
+    ]);
+  const approve = useMutation({
+    mutationFn: (b: Booking) => unwrap(api.POST('/v1/bookings/{bookingId}/approve', { params: { path: { bookingId: b.id } } })),
+    onSuccess: refresh,
+    onError: (e) => Alert.alert(errorMessage(e)),
+  });
+  const reject = useMutation({
+    mutationFn: (b: Booking) => unwrap(api.POST('/v1/bookings/{bookingId}/reject', { params: { path: { bookingId: b.id } }, body: {} })),
+    onSuccess: refresh,
+    onError: (e) => Alert.alert(errorMessage(e)),
+  });
+
+  if (clubs.isPending) return <ActivityIndicator style={{ marginTop: 120 }} accessibilityLabel={m.common.loading} />;
+  if (clubs.isError)
+    return (
+      <Screen edges={[]}>
+        <Notice tone="danger" text={errorMessage(clubs.error)} />
+      </Screen>
+    );
+  if (!clubId)
+    return (
+      <Screen edges={[]}>
+        <Empty title={m.states.noClubTitle} body={m.native.noClub} testID="no-club-title" />
+      </Screen>
+    );
+
+  const list = flattenPages(bookings.data?.pages);
+  return (
+    <Screen edges={[]}>
+      <Text tone="muted" size="s">
+        {m.requests.lead}
+      </Text>
+      <Segmented label={m.requests.title} value={filter} onChange={setFilter} options={(['pending', 'approved', 'all'] as const).map((x) => ({ value: x, label: m.requests.filter[x] }))} />
+      {bookings.isPending ? (
+        <ActivityIndicator />
+      ) : bookings.isError ? (
+        <Notice tone="danger" text={errorMessage(bookings.error)} />
+      ) : list.length === 0 ? (
+        <Empty title={m.requests.empty} body={m.requests.emptyBody} />
+      ) : (
+        list.map((b) => (
+          <Card key={b.id} testID="booking-request">
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text weight="semibold" testID="request-name">
+                  {b.explorer?.displayName ?? ''}
+                </Text>
+                <Text size="s">{b.activity.title}</Text>
+                <Text size="s">{fmt.sessionTime(b.session.startsAt, b.session.timezone)}</Text>
+                <Text size="xs" tone="muted">
+                  {f(m.requests.requestedAt, { time: fmt.date(b.createdAt) })}
+                </Text>
+              </View>
+              <StatusBadge domain="booking" status={b.status} />
+            </View>
+            {b.note ? <Text size="s">{`${m.requests.note}: ${b.note}`}</Text> : null}
+            <Text size="s">{`${m.requests.phone}: ${b.explorer?.phone ?? m.requests.phoneHidden}`}</Text>
+            {b.status === 'pending' ? (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Button title={m.requests.approve} style={{ flex: 1 }} loading={approve.isPending && approve.variables?.id === b.id} onPress={() => approve.mutate(b)} testID="booking-approve" />
+                <Button
+                  variant="secondary"
+                  title={m.requests.reject}
+                  style={{ flex: 1 }}
+                  onPress={() =>
+                    Alert.alert(m.requests.rejectTitle, m.requests.rejectBody, [
+                      { text: m.common.cancel, style: 'cancel' },
+                      { text: m.requests.reject, style: 'destructive', onPress: () => reject.mutate(b) },
+                    ])
+                  }
+                />
+              </View>
+            ) : null}
+            <Link href={{ pathname: '/session/[sessionId]', params: { sessionId: b.session.id } }} asChild>
+              <Button variant="ghost" title={m.native.openRoster} testID="open-roster" />
+            </Link>
+          </Card>
+        ))
+      )}
+      <LoadMore query={bookings} />
+    </Screen>
+  );
+}

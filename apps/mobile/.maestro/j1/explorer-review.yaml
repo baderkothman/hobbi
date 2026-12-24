@@ -1,0 +1,38 @@
+# J1 step 6 (E08): after the session ends, the explorer posts a five-star review.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- tapOn: Bookings
+- tapOn: Past
+- extendedWaitUntil:
+    visible:
+      id: my-booking
+    timeout: 20000
+- tapOn:
+    id: my-booking
+- scrollUntilVisible:
+    element:
+      id: star-5
+    timeout: 20000
+- tapOn:
+    id: star-5
+- tapOn:
+    id: review-body
+- inputText: Great routes and a friendly crew.
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: post-review
+- tapOn:
+    id: post-review
+- extendedWaitUntil:
+    visible:
+      id: review-posted
+    timeout: 20000
+- takeScreenshot: screenshots/j1-reviewed
