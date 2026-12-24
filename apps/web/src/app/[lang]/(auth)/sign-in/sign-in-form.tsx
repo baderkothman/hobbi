@@ -4,6 +4,7 @@ import { ApiError, unwrap } from '@hobbi/api-client';
 import { LoginRequest } from '@hobbi/validation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { InfoIcon, TriangleAlertIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
 import { useSessionState } from '@/components/providers';
@@ -108,6 +109,16 @@ export function SignInForm() {
         {login.isPending ? <Spinner data-icon="inline-start" /> : null}
         {login.isPending ? m.signIn.submitting : m.signIn.submit}
       </Button>
+      <p className="text-center text-sm">
+        {m.register.newHere}{' '}
+        <Link
+          href={`/${locale}/register${params.get('next') ? `?next=${encodeURIComponent(params.get('next')!)}` : ''}`}
+          className="font-semibold text-accent-text underline-offset-4 hover:underline"
+          data-testid="sign-in-register"
+        >
+          {m.register.create}
+        </Link>
+      </p>
     </form>
   );
 }

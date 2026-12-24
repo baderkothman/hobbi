@@ -183,12 +183,15 @@ export function ConfirmButton({
 
 // ------------------------------------------------------------------ media upload
 
+const FORBIDDEN_HEADERS = new Set(['content-length', 'host', 'connection']);
+
 /** PUT with progress (fetch has no upload progress). */
 function xhrPut(url: string, method: string, headers: Record<string, string>, file: File, onProgress: (ratio: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(method, url);
-    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    // Browsers set Content-Length (and Host) themselves and refuse them from scripts, logging an error.
+    for (const [k, v] of Object.entries(headers)) if (!FORBIDDEN_HEADERS.has(k.toLowerCase())) xhr.setRequestHeader(k, v);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed with ${xhr.status}`)));
     xhr.onerror = () => reject(new Error('Upload failed'));
