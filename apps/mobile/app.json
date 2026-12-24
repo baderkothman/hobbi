@@ -55,6 +55,14 @@
             ]
           }
         }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Hobbi uses your photos so you can add a profile picture, club images and posts.",
+          "cameraPermission": "Hobbi uses the camera so you can take a photo for your profile, your club or a post."
+        }
       ]
     ],
     "experiments": {
