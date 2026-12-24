@@ -64,10 +64,20 @@ export function createQueryClient(onUnauthenticated: () => void): QueryClient {
 type Status = 'restoring' | 'signedOut' | 'signedIn';
 type EndReason = 'expired' | 'signedOut' | null;
 
+export interface RegisterInput {
+  accountType: 'explorer' | 'club';
+  displayName: string;
+  email: string;
+  password: string;
+  dateOfBirth: string;
+}
+
 interface SessionValue {
   status: Status;
   endReason: EndReason;
   signIn(email: string, password: string): Promise<void>;
+  /** A03: creates the account and signs in. The date of birth goes to the API once and is kept nowhere. */
+  register(input: RegisterInput): Promise<void>;
   signOut(): Promise<void>;
   /** Called when the API rejects the session (refresh failed, account suspended, token revoked). */
   end(reason: EndReason): void;
@@ -124,6 +134,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
+  const register = useCallback(
+    async (input: RegisterInput) => {
+      const res = await unwrap(api.POST('/v1/auth/register', { body: { ...input, client: 'native' } }));
+      if (!res.tokens) throw new Error('The API returned no tokens for a native registration');
+      await store.setTokens(res.tokens);
+      queryClient.clear();
+      setEndReason(null);
+      setStatus('signedIn');
+    },
+    [queryClient],
+  );
+
   const signOut = useCallback(async () => {
     // Signing out always completes on this device, even if the API can't be reached.
     try {
@@ -136,7 +158,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     end('signedOut');
   }, [end]);
 
-  const value = useMemo(() => ({ status, endReason, signIn, signOut, end }), [status, endReason, signIn, signOut, end]);
+  const value = useMemo(() => ({ status, endReason, signIn, register, signOut, end }), [status, endReason, signIn, register, signOut, end]);
   return <SessionContext value={value}>{children}</SessionContext>;
 }
 

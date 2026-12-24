@@ -1,0 +1,29 @@
+# J3 (native) step 5: verified, the dashboard says so; publishing is refused only for the
+# subscription (a message, no upgrade or plan flow). Requires TITLE.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: dashboard-verification
+    timeout: 60000
+- assertVisible: '.*Verified'
+- tapOn: Activities
+- extendedWaitUntil:
+    visible:
+      id: club-activity
+    timeout: 20000
+- tapOn:
+    id: club-activity
+- extendedWaitUntil:
+    visible:
+      id: activity-publish
+    timeout: 20000
+- tapOn:
+    id: activity-publish
+- extendedWaitUntil:
+    visible: This needs an active club subscription.
+    timeout: 20000
+- assertNotVisible:
+    id: publish-verify

@@ -3,6 +3,12 @@ appId: ${APP_ID}
 ---
 - runFlow: ../launch-subflow.yaml
 - runFlow: ../sign-in-subflow.yaml
+# Clubs land on their dashboard (C03); requests are a tab.
+- extendedWaitUntil:
+    visible:
+      id: dashboard-verification
+    timeout: 60000
+- tapOn: Requests
 - extendedWaitUntil:
     visible:
       id: booking-request

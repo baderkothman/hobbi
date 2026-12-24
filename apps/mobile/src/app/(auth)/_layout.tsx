@@ -10,6 +10,7 @@ export default function AuthLayout() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       {/* A visible back control (UX law 3); the title stays in the screen body. */}
       <Stack.Screen name="sign-in" options={{ title: '', headerTransparent: true, headerBackTitle: m.common.appName }} />
+      <Stack.Screen name="register" options={{ title: '', headerTransparent: true, headerBackTitle: m.common.appName }} />
     </Stack>
   );
 }

@@ -10,10 +10,8 @@ appId: ${APP_ID}
 - tapOn:
     id: discover-q
 - inputText: ${TITLE}
-- hideKeyboard:
-    optional: true
-- tapOn:
-    id: discover-search
+# Search from the keyboard's Search key, as people do on a phone.
+- pressKey: Enter
 - extendedWaitUntil:
     visible: '${TITLE}, .*'
     timeout: 20000

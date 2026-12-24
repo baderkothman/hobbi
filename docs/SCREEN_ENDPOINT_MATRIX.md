@@ -8,7 +8,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 **Phase 3 (2026-12-24):** the screens marked **Built** below are done.
 
-**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. **J2 (waitlist offer):** E10 and E20 are built on web and native. **J3 (club onboarding), web:** A03 registration is built; J3 runs end to end on web. `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
+**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. **J2 (waitlist offer):** E10 and E20 are built on web and native. **J3 (club onboarding):** A03 and the club setup screens are built on web and native; J3 runs end to end on both. Native uses the account's first club (C02, the switcher, is not built). `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
 
 **Coverage:**
 
@@ -24,7 +24,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | P02 Public activity | Public activity details | `discovery.getActivity`, `discovery.listActivitySessions`, `reviews.listForClub` | n/a | Planned |
 | P03 Public club | Public club details | `discovery.getClub`, `activities.listForClub`, `clubs.listLocations`, `reviews.listForClub` | n/a | Planned |
 | A02 Sign in | Login | `auth.login`, `accounts.getMe` | connect after sign-in | **Built W N** (Phase 3) |
-| A03 Register | Account registration (18+) | `auth.register` | n/a | **Built W** (Phase 4 J3; 18+ checked by the form for feedback and by the API) |
+| A03 Register | Account registration (18+) | `auth.register` | n/a | **Built W N** (Phase 4 J3; 18+ checked by the form for feedback and by the API; on iOS the native form is not automated, see FRONTEND_TEST_RESULTS) |
 | A04 Forgot password | Password reset request | `auth.requestPasswordReset` | n/a | Planned |
 | A05 Reset password | Password reset | `auth.resetPassword` | n/a | Planned ⚠ G-09 (native) |
 | A06 Interests | Interests onboarding | `discovery.listCategories`, `accounts.replaceInterests` | n/a | Planned |
@@ -71,15 +71,15 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 | Screen | Feature | Operations | Realtime | Status |
 |---|---|---|---|---|
-| C01 Register club | Club registration | `clubs.register` | n/a | **Built W** |
+| C01 Register club | Club registration | `clubs.register` | n/a | **Built W N** (native: name only; details later in C05) |
 | C02 My clubs | Club switcher | `clubs.listMine` | n/a | Planned |
-| C03 Dashboard | Club dashboard | `clubs.getDashboard`, `analytics.getClubOverview`, `bookings.listForClub` (pending, first page) | `notification.created` (`booking.requested`) | **Partial W**: `clubs.getDashboard` and checklist; no analytics overview yet ⚠ G-04 |
-| C04 Verification | Verification submission and status | `verification.getStatus`, `verification.submit`, `verification.respondToInfoRequest`, `media.initiateUpload`, `media.completeUpload` | `notification.created` (`verification.decided`) | **Built W** (browser upload proven by the J1 test) |
+| C03 Dashboard | Club dashboard | `clubs.getDashboard`, `analytics.getClubOverview`, `bookings.listForClub` (pending, first page) | `notification.created` (`booking.requested`) | **Partial W N**: verification and subscription badges, setup checklist; no analytics overview yet ⚠ G-04 |
+| C04 Verification | Verification submission and status | `verification.getStatus`, `verification.submit`, `verification.respondToInfoRequest`, `media.initiateUpload`, `media.completeUpload` | `notification.created` (`verification.decided`) | **Built W N** (native: photo or PDF upload, needs-info answer) |
 | C05 Profile editor | Profile, contact details, logo, cover | `discovery.getClub`, `clubs.updateProfile`, `media.initiateUpload`, `media.completeUpload`, `media.get` | n/a | Planned |
-| C06 Locations | Locations | `clubs.listLocations`, `clubs.createLocation`, `clubs.updateLocation`, `clubs.archiveLocation` | n/a | **Partial W**: list, create, archive; no edit (`clubs.updateLocation`) |
-| C07 Activities | Activity management | `activities.listForClub` | n/a | **Built W** |
-| C08 Activity editor | Create and edit drafts | `activities.create`, `activities.update`, `activities.deleteDraft`, `discovery.getActivity`, `discovery.listCategories`, `clubs.listLocations`, `media.initiateUpload`, `media.completeUpload` | n/a | **Built W** |
-| C09 Schedule | Sessions, recurring series, publishing | `discovery.listActivitySessions`, `activities.createSession`, `activities.updateSession`, `activities.cancelSession`, `activities.listSeries`, `activities.createSeries`, `activities.updateSeries`, `activities.endSeries`, `activities.publish`, `activities.unpublish` | n/a | **Partial W**: add and cancel sessions, weekly series, end series, publish and unpublish; no session or series edit |
+| C06 Locations | Locations | `clubs.listLocations`, `clubs.createLocation`, `clubs.updateLocation`, `clubs.archiveLocation` | n/a | **Partial W N**: list, create, archive; no edit (`clubs.updateLocation`); coordinates typed ⚠ G-17 |
+| C07 Activities | Activity management | `activities.listForClub` | n/a | **Built W N** |
+| C08 Activity editor | Create and edit drafts | `activities.create`, `activities.update`, `activities.deleteDraft`, `discovery.getActivity`, `discovery.listCategories`, `clubs.listLocations`, `media.initiateUpload`, `media.completeUpload` | n/a | **Built W N** (native: no cover image yet) |
+| C09 Schedule | Sessions, recurring series, publishing | `discovery.listActivitySessions`, `activities.createSession`, `activities.updateSession`, `activities.cancelSession`, `activities.listSeries`, `activities.createSeries`, `activities.updateSeries`, `activities.endSeries`, `activities.publish`, `activities.unpublish` | n/a | **Partial W N**: add and cancel sessions, weekly series, publish and unpublish; web also ends series; no session or series edit |
 | C10 Booking requests | Approve, reject, cancel | `bookings.listForClub`, `bookings.get`, `bookings.approve`, `bookings.reject`, `bookings.cancel` | `notification.created` (`booking.requested`, `booking.cancelled`) | **Partial W N**: approve and reject; club-side cancel not yet; native uses the first club (no C02) and links each request to its roster |
 | C11 Session roster | Participants, attendance, check-in, announcements | `attendance.listParticipants`, `attendance.recordAttendance`, `attendance.checkInByTicket`, `attendance.sendAnnouncement` | n/a | **Partial W N**: participants, attendance, check-in by ticket code; no announcements |
 | C12 Session waitlist | Waitlist management, spot offers | `waitlists.listForSession`, `waitlists.offerSpot`, `waitlists.removeEntry` | n/a | Planned |

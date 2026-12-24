@@ -1,0 +1,126 @@
+# J3 (native) step 3: location (C06), activity (C08) and a session with the default times (C09).
+# Publishing before verification is refused with the way to C04. Requires TITLE.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: step-location
+    timeout: 60000
+- tapOn:
+    id: step-location
+- tapOn:
+    id: location-add
+- tapOn:
+    id: loc-name
+- inputText: Studio
+- pressKey: Enter
+- tapOn:
+    id: loc-addressLine1
+- inputText: Kiraly utca 10
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: loc-city
+    centerElement: true
+- tapOn:
+    id: loc-city
+- inputText: Budapest
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: loc-countryCode
+    centerElement: true
+- tapOn:
+    id: loc-countryCode
+- inputText: HU
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: loc-lat
+    centerElement: true
+- tapOn:
+    id: loc-lat
+- inputText: '47.5'
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: loc-lng
+    centerElement: true
+- tapOn:
+    id: loc-lng
+- inputText: '19.06'
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: location-save
+- tapOn:
+    id: location-save
+- extendedWaitUntil:
+    visible:
+      id: location
+    timeout: 20000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Back
+- extendedWaitUntil:
+    visible:
+      id: step-activity
+    timeout: 20000
+- tapOn:
+    id: step-activity
+- tapOn:
+    id: act-title
+- inputText: ${TITLE}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: act-cat-sports
+- tapOn:
+    id: act-location
+- scrollUntilVisible:
+    element:
+      id: activity-save
+- tapOn:
+    id: activity-save
+- extendedWaitUntil:
+    visible:
+      id: session-add
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: session-add
+    centerElement: true
+- tapOn:
+    id: session-add
+- tapOn:
+    text: OK
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: club-session
+    direction: UP
+- scrollUntilVisible:
+    element:
+      id: activity-publish
+    direction: UP
+- tapOn:
+    id: activity-publish
+- extendedWaitUntil:
+    visible:
+      id: publish-verify
+    timeout: 20000
+- takeScreenshot: screenshots/j3-publish-refused

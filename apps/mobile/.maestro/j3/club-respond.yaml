@@ -1,0 +1,32 @@
+# J3 (native) step 4: Hobbi asked for more information; the note shows on C04 and the club answers.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: step-verify
+    timeout: 60000
+- tapOn:
+    id: step-verify
+- extendedWaitUntil:
+    visible:
+      id: verification-needs-info
+    timeout: 20000
+- assertVisible: Please add the signed registration extract.
+- tapOn:
+    id: verification-response
+- inputText: Attached the signed extract.
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: verification-respond
+- tapOn:
+    id: verification-respond
+- tapOn:
+    text: OK
+    optional: true
+- extendedWaitUntil:
+    visible: '.*Under review'
+    timeout: 20000

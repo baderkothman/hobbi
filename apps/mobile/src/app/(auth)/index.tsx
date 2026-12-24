@@ -29,6 +29,7 @@ export default function Welcome() {
         {endReason === 'expired' ? <Notice text={m.signIn.expired} /> : endReason === 'signedOut' ? <Notice text={m.signIn.signedOut} /> : null}
         <View style={{ gap: 10, marginTop: 8 }}>
           <Button testID="welcome-sign-in" title={m.welcome.signIn} onPress={() => router.push('/(auth)/sign-in')} />
+          <Button testID="welcome-register" variant="secondary" title={m.register.create} onPress={() => router.push('/(auth)/register')} />
           <Button variant="ghost" title={m.welcome.language} onPress={() => void setLocale(locale === 'ar' ? 'en' : 'ar')} />
         </View>
       </Glass>

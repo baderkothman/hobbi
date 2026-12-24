@@ -1,0 +1,30 @@
+# J3 (native) step 6: with the subscription active, the club publishes its first activity.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: dashboard-verification
+    timeout: 60000
+- tapOn: Activities
+- extendedWaitUntil:
+    visible:
+      id: club-activity
+    timeout: 20000
+- tapOn:
+    id: club-activity
+- extendedWaitUntil:
+    visible:
+      id: activity-publish
+    timeout: 20000
+- tapOn:
+    id: activity-publish
+- tapOn:
+    text: OK
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: activity-unpublish
+    timeout: 20000
+- takeScreenshot: screenshots/j3-published

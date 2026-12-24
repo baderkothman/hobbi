@@ -1,6 +1,6 @@
 import { apiKey, flattenPages, nextCursor, unwrap, type components } from '@hobbi/api-client';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 import { Empty, LoadMore } from '@/components/kit';
@@ -16,8 +16,7 @@ type Filter = 'pending' | 'approved' | 'all';
  * C10 on native, oldest first. Approve and Reject sit inside each request (UX law 10), with no
  * optimistic update. A pending request already holds its seat (BR-BKG-2). Phone numbers appear only
  * when the API returns them, on approved bookings (BR-BKG-9). Each row links to its session roster
- * (C11), the native way in until the schedule screen (C09) ships. Uses the account's first club;
- * the club switcher (C02) is not built on native yet.
+ * (C11). Uses the account's first club; the club switcher (C02) is not built on native yet.
  */
 export default function Requests() {
   const { m, f, errorMessage } = useI18n();
@@ -60,7 +59,7 @@ export default function Requests() {
   if (!clubId)
     return (
       <Screen edges={[]}>
-        <Empty title={m.states.noClubTitle} body={m.native.noClub} testID="no-club-title" />
+        <Empty title={m.states.noClubTitle} body={m.clubNew.lead} action={<Button title={m.clubNew.submit} onPress={() => router.push('/club/new')} />} testID="no-club-title" />
       </Screen>
     );
 

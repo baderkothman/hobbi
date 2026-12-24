@@ -1,0 +1,33 @@
+# J3 (native) step 1, Android: register a club account through A03. Requires EMAIL, PASSWORD.
+# On iOS the account is registered through the API instead: Maestro can't type into an iOS secure
+# field when the simulator shows no software keyboard (see the test results).
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: welcome-register
+    timeout: 90000
+- tapOn:
+    id: welcome-register
+- tapOn:
+    id: account-club
+# Return moves through the fields (name → email → password → date of birth) and submits from the last.
+- tapOn:
+    id: register-name
+- inputText: J3 Native Founder
+- pressKey: Enter
+- inputText: ${EMAIL}
+- pressKey: Enter
+# The secure keyboard swaps in after focus moves; wait, or the first keystrokes are lost.
+- waitForAnimationToEnd
+- tapOn:
+    id: register-password
+- waitForAnimationToEnd
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- inputText: 1987-09-14
+- pressKey: Enter
+- tapOn:
+    text: Not Now
+    optional: true

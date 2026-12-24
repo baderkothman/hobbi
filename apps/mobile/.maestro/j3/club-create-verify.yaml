@@ -1,0 +1,67 @@
+appId: ${APP_ID}
+---
+# J3 (native) step 2: a signed-in club account without a club creates it (C01), sees Unverified on
+# its dashboard (C03), and uploads a verification document from the photo library (C04).
+# Requires CLUB.
+- addMedia:
+    - ../assets/verification-document.png
+# A club account without a club lands on its dashboard with the way to C01.
+- extendedWaitUntil:
+    visible:
+      id: dashboard-register-club
+    timeout: 30000
+- tapOn:
+    id: dashboard-register-club
+- tapOn:
+    id: club-name
+- inputText: ${CLUB}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: club-register-submit
+- extendedWaitUntil:
+    visible:
+      id: dashboard-club-name
+    timeout: 20000
+- assertVisible: '.*Unverified'
+- takeScreenshot: screenshots/j3-dashboard
+- tapOn:
+    id: step-verify
+- extendedWaitUntil:
+    visible:
+      id: verification-add-photo
+    timeout: 20000
+- tapOn:
+    id: verification-add-photo
+- waitForAnimationToEnd
+# The system photo picker: any photo is a valid document (JPEG or PNG).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: 'Photo, .*'
+          index: 0
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: 'Photo taken on .*'
+          index: 0
+- extendedWaitUntil:
+    visible:
+      id: verification-doc
+    timeout: 30000
+- takeScreenshot: screenshots/j3-document-uploaded
+- scrollUntilVisible:
+    element:
+      id: verification-submit
+- tapOn:
+    id: verification-submit
+- tapOn:
+    text: OK
+    optional: true
+- extendedWaitUntil:
+    visible: '.*Under review'
+    timeout: 20000

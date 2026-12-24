@@ -15,6 +15,7 @@ Real API, no mocks. Prerequisites:
 | `rtl-language.yaml` | Arabic UI; in Expo Go the layout direction can't flip (G-13), so a restart notice shows |
 | `arabic-dates.yaml` | FD-07 / G-16: Arabic relative times through the Intl polyfill, with Western digits |
 | `gallery.yaml` | X03; asserts the glass implementation (`-e GLASS=liquid-glass` on iOS 26, `-e GLASS=blur` on Android 12+) |
+| `j3/run.mjs` | J3 club onboarding: register (A03 in the app on Android, API on iOS), create the club, verify with a photo upload and an information request, build location, activity and session, publish once verified and subscribed. Seeds a photo with `addMedia` (`assets/verification-document.png`). Android also needs `adb reverse tcp:9000 tcp:9000` for the local MinIO upload URLs. |
 | `j2/run.mjs` | J2 waitlist offer: join, accept from the notification, decline, expired. Same setup as J1. Both scripts share `lib/e2e.mjs` (API seeding and the two guarded SQL helpers). |
 | `j1/run.mjs` | J1 end to end: seeds a verified club through the API, then runs `j1/*.yaml` (request, approve, ticket, check-in, review) with API checks between flows. Needs the isolated e2e API (`scripts/e2e-api.mjs`, port 3012), Metro started with `EXPO_PUBLIC_API_URL=http://localhost:3012`, and on Android `adb reverse tcp:3012 tcp:3012`. It reads `apps/api/.env` to end the session with one SQL update on the local `hobbi_e2e` database, and refuses a non-local database. |
 

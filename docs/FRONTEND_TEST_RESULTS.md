@@ -66,10 +66,20 @@ Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend
 | `explorer-session` realtime step: the in-app socket connects and receives its first event. In Phase 4 this was re-run with `transports: ['websocket']` only (no polling fallback). | ✅ | ✅ |
 | `arabic-dates` (Phase 4): Arabic relative times through the Intl polyfill, with Western digits | ✅ | ✅ |
 | `gallery`: which glass implementation rendered (asserted) | ✅ `liquid-glass` (system `GlassView`) | ✅ `blur` (`BlurView` with `BlurTargetView`) |
+| **After J3 (club tabs, keyboard insets), full sequential regression:** J1, J2, J3 and the six flows | ✅ all (J1 and J2 after their search step moved to the keyboard's Search key: with the keyboard-inset fix, Maestro's iOS `hideKeyboard` gesture lands on a result card) | ✅ all (`club-shell` failed once at launch, before the welcome screen, and passed on a rerun) |
 | **After J2 (header bell, shared harness):** the six flows above | ✅ 6/6 | ✅ 6/6 (`explorer-session` first failed when iOS and Android ran in parallel against the same test account, then passed alone; Maestro itself also crashed on iOS in that parallel run. Runs are sequential from now on) |
 | **Phase 4 J1 tabs:** the six flows above, updated so sign-in lands on the role's first tab (Discover, or Requests for clubs) and Settings opens from the tab bar | ✅ 6/6 on the final code | ✅ 6/6 on the final code |
 | **J1 booking journey** (`.maestro/j1/run.mjs`, fresh accounts per run): the script seeds a verified club with a published activity through the API, then Maestro runs explorer request (E01–E04, Pending shown) → club approve (C10) → explorer ticket, code equal to the API's (E07–E09) → club check-in by code (C11) → session ended by the guarded SQL helper → explorer five-star review (E08). Between flows the script checks the API: booking approved, attendance `present`, review stored. | ✅ (see note) | ✅ (see note) |
 | **J2 waitlist offer** (`.maestro/j2/run.mjs`): join the full session's waitlist in the app → the holder cancels (API) → realtime bell badge → E20 → E10 countdown → Accept → Pending booking (checked through the API); decline from the waitlist list; an expired offer (guarded SQL) opens on "offer ended" with no Accept. On Android the flow opens E20 by deep link, because Expo Go's floating developer button covers the bell's spot (a real build has none); the badge itself is asserted on both. | ✅ | ✅ |
+
+| **J3 club onboarding** (`.maestro/j3/run.mjs`): register a club account (A03 in the app on Android; through the API plus the sign-in screen on iOS, see below) → C01 → C03 Unverified with the subscription badge → C04 photo from the library, uploaded with `expo-file-system` to the presigned URL, submitted → C06 location, C08 activity, C09 session with the default times; publishing refused with the way to C04 → the admin requests information (API; admin is web-only on native) → C04 shows the note and the club answers → the admin approves (API) → C03 Verified; publishing refused for the subscription only, with no upgrade link → subscription set (Q-07, API) → published; the public search finds it. The script checks the API state after each step. | ✅ (A03 via API, see below) | ✅ |
+
+**Native A03 on iOS is not automated.** In the iOS 26.5 simulator, Maestro can't type into a secure field on the registration screen: the simulator shows no software keyboard there, and the field receives at most one character, even with a plain 12-character string. Sign-in's secure field types fine, and the same form receives the full password on Android. Six configurations were tried (controlled and uncontrolled, `new-password` and `password` content types, no `maxLength`, a keyboard-avoiding wrapper); none changed it, and no AutoFill or strong-password UI appeared. So it is recorded as a test limitation, not a product defect, but it is **not verified on iOS** until someone types on a device or a development build.
+
+**Defects found by the J3 native runs and fixed:**
+
+- Android uploads failed ("Can't reach Hobbi"): the presigned headers include `Content-Length`, which Android's HTTP stack refuses from callers (iOS ignores it). Native now skips `Content-Length` and `Host`, takes the size from the file on disk, and keeps the original image bytes (picker quality 1), so the signed size matches what is sent.
+- On every native form screen, fields below the middle were hidden behind the keyboard (a tap there reached the keyboard instead). The shared `Screen` now adjusts its scroll insets for the keyboard; the registration form also moves through its fields with Return.
 
 **J1 verified on the final code (2026-12-24):** after the isolated `hobbi_e2e` database was reset with a new test password, J1 passed on the committed code (`b95f8ee`) on the iOS 26.5 simulator and the Android emulator, and the full web suite passed again (50 passed, 4 skipped by design), including web J1 on all three browser projects. Earlier passes on slightly older code are superseded by these runs.
 
@@ -92,7 +102,9 @@ No runtime errors were logged by Metro during the final runs. The implementation
 
 ## Not tested or blocked (not claimed)
 
-- **Native club setup:** C01, C03, C04 and C06–C09 are web-only so far; the native J1 test seeds the club through the API. Native C10 uses the account's first club (no switcher, C02).
+- **Native club switcher (C02):** not built; native club screens use the account's first club.
+- **Native A03 on iOS:** see the J3 note; automated on Android only.
+- **Native activity cover image (C08):** not built yet.
 - **"Add to calendar" on native:** not built. Writing the `.ics` file and opening the share sheet needs `expo-sharing`, which is not installed (needs your approval); native shows a note that it's on the web.
 - **Native RTL layout with a development build (G-13):** not done in Phase 4 yet. All native runs used Expo Go.
 
