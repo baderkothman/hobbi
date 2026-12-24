@@ -104,6 +104,8 @@ npx expo start            # i = iOS simulator, a = Android emulator, or scan the
 | `maestro test apps/mobile/.maestro/<flow>.yaml …` | Native flows. Instructions are in `apps/mobile/.maestro/README.md`. |
 | `node scripts/check-screen-matrix.mjs` | Every API operation is mapped to a screen. |
 
+**Test password:** keep `E2E_PASSWORD` in a local file outside the repository (for example `~/.config/hobbi/e2e-password`, mode 600) and read it into the environment when running the suites. If it is lost, drop `hobbi_e2e` and start the e2e API with a new one; the script recreates the database and the admin, and the Playwright global setup re-registers the explorer and club accounts.
+
 **Isolated e2e API:** `E2E_PASSWORD=… node scripts/e2e-api.mjs` (after `pnpm --filter api build`) serves the API on port 3012 from its own `hobbi_e2e` database (created and migrated if missing), with jobs on, raised rate limits and the e2e admin account. Run the suite with `E2E_API_URL=http://localhost:3012 E2E_PASSWORD=… pnpm --filter web e2e`. The J1 journey test also reads `apps/api/.env` to reach `hobbi_e2e` directly for one time-travel update, and refuses a non-local database.
 
 **Test accounts:** create the admin with `pnpm --filter api admin:create --email web-e2e-admin@example.com` (the password is read from stdin). The explorer and club accounts are registered by the Playwright global setup.
