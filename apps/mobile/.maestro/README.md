@@ -15,6 +15,7 @@ Real API, no mocks. Prerequisites:
 | `rtl-language.yaml` | Arabic UI; in Expo Go the layout direction can't flip (G-13), so a restart notice shows |
 | `arabic-dates.yaml` | FD-07 / G-16: Arabic relative times through the Intl polyfill, with Western digits |
 | `gallery.yaml` | X03; asserts the glass implementation (`-e GLASS=liquid-glass` on iOS 26, `-e GLASS=blur` on Android 12+) |
+| `j1/run.mjs` | J1 end to end: seeds a verified club through the API, then runs `j1/*.yaml` (request, approve, ticket, check-in, review) with API checks between flows. Needs the isolated e2e API (`scripts/e2e-api.mjs`, port 3012), Metro started with `EXPO_PUBLIC_API_URL=http://localhost:3012`, and on Android `adb reverse tcp:3012 tcp:3012`. It reads `apps/api/.env` to end the session with one SQL update on the local `hobbi_e2e` database, and refuses a non-local database. |
 
 ```bash
 # iOS simulator (Expo Go)
@@ -25,4 +26,12 @@ maestro --device emulator-5554 test .maestro/explorer-session.yaml \
   -e APP_ID=host.exp.exponent -e APP_URL=exp://127.0.0.1:8081 -e PASSWORD="$E2E_PASSWORD"
 ```
 
-With a development build, set `APP_ID` to the app's bundle id (FD-08, not chosen yet) and `APP_URL` to `hobbi://`.
+```bash
+# J1 (from apps/mobile)
+E2E_PASSWORD=… node .maestro/j1/run.mjs --device <udid> --app-id host.exp.Exponent
+E2E_PASSWORD=… node .maestro/j1/run.mjs --device emulator-5554 --app-id host.exp.exponent
+```
+
+Sign-in lands on the role's first tab (Discover for explorers, Requests for clubs); Settings is a tab. The app language persists across runs; if a flow fails while the app is in Arabic, the next flows start in Arabic, so rerun `arabic-dates` (which switches back) or switch to English first.
+
+With a development build, set `APP_ID` to the app id `com.hobbi.app` (FD-08) and `APP_URL` to `hobbi://`.

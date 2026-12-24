@@ -64,6 +64,12 @@ Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend
 | `explorer-session` realtime step: the in-app socket connects and receives its first event. In Phase 4 this was re-run with `transports: ['websocket']` only (no polling fallback). | ✅ | ✅ |
 | `arabic-dates` (Phase 4): Arabic relative times through the Intl polyfill, with Western digits | ✅ | ✅ |
 | `gallery`: which glass implementation rendered (asserted) | ✅ `liquid-glass` (system `GlassView`) | ✅ `blur` (`BlurView` with `BlurTargetView`) |
+| **Phase 4 J1 tabs:** the six flows above, updated so sign-in lands on the role's first tab (Discover, or Requests for clubs) and Settings opens from the tab bar | ✅ 6/6 on the final code | ✅ 6/6 on the final code |
+| **J1 booking journey** (`.maestro/j1/run.mjs`, fresh accounts per run): the script seeds a verified club with a published activity through the API, then Maestro runs explorer request (E01–E04, Pending shown) → club approve (C10) → explorer ticket, code equal to the API's (E07–E09) → club check-in by code (C11) → session ended by the guarded SQL helper → explorer five-star review (E08). Between flows the script checks the API: booking approved, attendance `present`, review stored. | ✅ (see note) | ✅ (see note) |
+
+**J1 note, stated exactly:** J1 passed once on each platform. The iOS run used the code before three small changes (chevron-only back buttons, the tighter ticket-code style, "Back" as the back button's accessible name); the Android run included the first two but not the third. A final J1 rerun on the committed code was started on iOS when the session ended, and its result was not recorded. It must be rerun before J1 native is called verified on the final code (`E2E_PASSWORD=… node .maestro/j1/run.mjs --device <id> --app-id <id>`, with the e2e API on 3012 and Metro started with `EXPO_PUBLIC_API_URL=http://localhost:3012`).
+
+**Defects found by the J1 native runs and fixed:** the iOS back button showed and announced "(tabs)" (the route group's name); it is now chevron-only with "Back" as its accessible name. The 26-character ticket code wrapped awkwardly with wide letter spacing.
 
 No runtime errors were logged by Metro during the final runs. The implementation each platform used is asserted by the `gallery` flow, not inferred from screenshots. Screenshots were reviewed for the iOS welcome, settings and Arabic screens and the Android settings and gallery.
 
@@ -78,6 +84,11 @@ No runtime errors were logged by Metro during the final runs. The implementation
 7. The sign-in screen had no visible back control.
 
 ## Not tested or blocked (not claimed)
+
+- **J1 native on the final code:** see the J1 note above; the last rerun has no recorded result.
+- **Native club setup:** C01, C03, C04 and C06–C09 are web-only so far; the native J1 test seeds the club through the API. Native C10 uses the account's first club (no switcher, C02).
+- **"Add to calendar" on native:** not built. Writing the `.ics` file and opening the share sheet needs `expo-sharing`, which is not installed (needs your approval); native shows a note that it's on the web.
+- **Native RTL layout with a development build (G-13):** not done in Phase 4 yet. All native runs used Expo Go.
 
 - **Physical devices:** no iPhone or Android phone was tested, so physical-phone networking is untested. Simulator and emulator only.
 - **Development builds:** not built (FD-08 bundle ids). On-device iOS 26 glass, RTL layout mirroring on native, push and `expo-updates` reload are untested.

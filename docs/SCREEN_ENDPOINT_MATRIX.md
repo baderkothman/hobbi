@@ -8,7 +8,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 **Phase 3 (2026-12-24):** the screens marked **Built** below are done.
 
-**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; the native versions follow. `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
+**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
 
 **Coverage:**
 
@@ -36,15 +36,15 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 | Screen | Feature | Operations | Realtime | Status |
 |---|---|---|---|---|
-| E01 Discover | Recommendations, categories | `discovery.listRecommendedActivities`, `discovery.listCategories`, `discovery.searchActivities` | n/a | **Built W** (Phase 4 J1) |
-| E02 Search | Search, location and advanced filters | `discovery.searchActivities`, `discovery.listCategories` | n/a | **Partial W**: text, category, date, free, availability; no location filter ⚠ G-17 |
-| E03 Activity detail | Activity and club information | `discovery.getActivity`, `discovery.listActivitySessions`, `reviews.listForClub` | n/a | **Partial W**: activity and sessions; club reviews (`reviews.listForClub`) not shown yet |
-| E04 Request booking | Booking requests, waitlist join | `bookings.create`, `waitlists.join` | n/a | **Built W** (Idempotency-Key; waitlist on a full session) |
+| E01 Discover | Recommendations, categories | `discovery.listRecommendedActivities`, `discovery.listCategories`, `discovery.searchActivities` | n/a | **Built W N** (Phase 4 J1) |
+| E02 Search | Search, location and advanced filters | `discovery.searchActivities`, `discovery.listCategories` | n/a | **Partial W N**: text, category, date, free, availability; no location filter ⚠ G-17 |
+| E03 Activity detail | Activity and club information | `discovery.getActivity`, `discovery.listActivitySessions`, `reviews.listForClub` | n/a | **Partial W N**: activity and sessions; club reviews (`reviews.listForClub`) not shown yet |
+| E04 Request booking | Booking requests, waitlist join | `bookings.create`, `waitlists.join` | n/a | **Built W N** (Idempotency-Key; waitlist on a full session) |
 | E05 Club search | Club discovery | `discovery.searchClubs` | n/a | Planned |
 | E06 Club profile | Club profile, follow, mute, membership, message | `discovery.getClub`, `activities.listForClub`, `clubs.listLocations`, `community.listClubPosts`, `reviews.listForClub`, `social.followClub`, `social.unfollowClub`, `social.updateClubFollow`, `community.requestMembership`, `community.withdrawMembershipRequest`, `messaging.openConversation` | n/a | Planned (G-07 resolved) |
-| E07 My bookings | Booking history, waitlists | `bookings.listMine`, `waitlists.listMine` | `notification.created` → invalidate | **Built W** |
-| E08 Booking detail | Status, cancellation, calendar, review | `bookings.get`, `bookings.cancel`, `bookings.exportCalendarEvent`, `reviews.create` | `notification.created` (`booking.*`) | **Partial W**: status, timeline, cancel, calendar, ticket, review; announcements (G-10 interim) not shown yet ⚠ G-18 |
-| E09 Ticket | Digital ticket | `bookings.getTicket` | n/a | **Built W** (QR drawn as SVG, opaque material) |
+| E07 My bookings | Booking history, waitlists | `bookings.listMine`, `waitlists.listMine` | `notification.created` → invalidate | **Built W N** |
+| E08 Booking detail | Status, cancellation, calendar, review | `bookings.get`, `bookings.cancel`, `bookings.exportCalendarEvent`, `reviews.create` | `notification.created` (`booking.*`) | **Partial W N**: status, timeline, cancel, ticket, review; calendar file on web only; announcements (G-10 interim) not shown yet ⚠ G-18 |
+| E09 Ticket | Digital ticket | `bookings.getTicket` | n/a | **Built W N** (QR drawn as SVG, opaque surface) |
 | E10 Waitlist offer | Offers, acceptance, expiry, leaving | `waitlists.acceptOffer`, `waitlists.declineOffer`, `waitlists.removeEntry`, `waitlists.listMine` | `notification.created` (`waitlist.*`) | Planned |
 | E11 Feed | Feed, stories, reactions | `community.getFeed`, `community.listStoryFeed`, `community.likePost`, `community.unlikePost` | n/a | Planned |
 | E12 Post detail | Post and comments | `community.getPost`, `community.listComments`, `community.createComment`, `community.deleteComment`, `community.updatePost`, `community.deletePost` | n/a | Planned |
@@ -80,8 +80,8 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | C07 Activities | Activity management | `activities.listForClub` | n/a | **Built W** |
 | C08 Activity editor | Create and edit drafts | `activities.create`, `activities.update`, `activities.deleteDraft`, `discovery.getActivity`, `discovery.listCategories`, `clubs.listLocations`, `media.initiateUpload`, `media.completeUpload` | n/a | **Built W** |
 | C09 Schedule | Sessions, recurring series, publishing | `discovery.listActivitySessions`, `activities.createSession`, `activities.updateSession`, `activities.cancelSession`, `activities.listSeries`, `activities.createSeries`, `activities.updateSeries`, `activities.endSeries`, `activities.publish`, `activities.unpublish` | n/a | **Partial W**: add and cancel sessions, weekly series, end series, publish and unpublish; no session or series edit |
-| C10 Booking requests | Approve, reject, cancel | `bookings.listForClub`, `bookings.get`, `bookings.approve`, `bookings.reject`, `bookings.cancel` | `notification.created` (`booking.requested`, `booking.cancelled`) | **Partial W**: approve and reject; club-side cancel not yet |
-| C11 Session roster | Participants, attendance, check-in, announcements | `attendance.listParticipants`, `attendance.recordAttendance`, `attendance.checkInByTicket`, `attendance.sendAnnouncement` | n/a | **Partial W**: participants, attendance, check-in by ticket code; no announcements |
+| C10 Booking requests | Approve, reject, cancel | `bookings.listForClub`, `bookings.get`, `bookings.approve`, `bookings.reject`, `bookings.cancel` | `notification.created` (`booking.requested`, `booking.cancelled`) | **Partial W N**: approve and reject; club-side cancel not yet; native uses the first club (no C02) and links each request to its roster |
+| C11 Session roster | Participants, attendance, check-in, announcements | `attendance.listParticipants`, `attendance.recordAttendance`, `attendance.checkInByTicket`, `attendance.sendAnnouncement` | n/a | **Partial W N**: participants, attendance, check-in by ticket code; no announcements |
 | C12 Session waitlist | Waitlist management, spot offers | `waitlists.listForSession`, `waitlists.offerSpot`, `waitlists.removeEntry` | n/a | Planned |
 | C13 Broadcast | Participant broadcasts | `messaging.broadcastToParticipants` | `message.created` | Planned |
 | C14 Members | Membership requests and members | `community.listMembershipRequests`, `community.approveMembershipRequest`, `community.rejectMembershipRequest`, `community.listMembers`, `community.removeMember` | `notification.created` (`membership.requested`) | Planned |
