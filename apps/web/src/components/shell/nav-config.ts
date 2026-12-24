@@ -102,7 +102,7 @@ export const adminNav: NavGroup[] = [
     label: 'queues',
     items: [
       { label: 'verification', icon: ShieldCheckIcon, path: '/admin/verification', screen: 'AD07', ready: true },
-      { label: 'moderation', icon: ImageIcon, path: '/admin/moderation', screen: 'AD09', ready: false },
+      { label: 'moderation', icon: ImageIcon, path: '/admin/moderation', screen: 'AD09', ready: true },
       { label: 'reports', icon: FlagIcon, path: '/admin/reports', screen: 'AD11', ready: false },
     ],
   },

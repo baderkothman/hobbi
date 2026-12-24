@@ -22,6 +22,8 @@ describe('notificationTarget', () => {
   it('opens the club verification screen when a decision arrives', () => {
     expect(notificationTarget({ type: 'verification.decided', data: { clubId: A, verificationRequestId: B } })).toEqual({ kind: 'verification', clubId: A });
     expect(notificationTarget({ type: 'verification.decided', data: { clubId: 'nope' } })).toBeNull();
+    expect(notificationTarget({ type: 'moderation.decided', data: { mediaId: A, caseId: B } })).toEqual({ kind: 'media', mediaId: A });
+    expect(notificationTarget({ type: 'moderation.decided', data: { caseId: B } })).toBeNull();
   });
 
   it('never builds a link from ids that are not UUID strings', () => {

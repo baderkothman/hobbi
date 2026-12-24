@@ -7,7 +7,8 @@ export type NotificationTarget =
   | { kind: 'booking'; bookingId: string }
   | { kind: 'offer'; entryId: string; sessionId?: string }
   | { kind: 'activity'; activityId: string }
-  | { kind: 'verification'; clubId: string };
+  | { kind: 'verification'; clubId: string }
+  | { kind: 'media'; mediaId: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -42,6 +43,10 @@ export function notificationTarget(n: Notification): NotificationTarget | null {
   if (n.type === 'verification.decided') {
     const clubId = id(data, 'clubId');
     if (clubId) return { kind: 'verification', clubId };
+  }
+  if (n.type === 'moderation.decided') {
+    const mediaId = id(data, 'mediaId');
+    if (mediaId) return { kind: 'media', mediaId };
   }
   return null;
 }

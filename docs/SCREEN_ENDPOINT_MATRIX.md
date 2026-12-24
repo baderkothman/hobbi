@@ -8,7 +8,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 **Phase 3 (2026-12-24):** the screens marked **Built** below are done.
 
-**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. **J2 (waitlist offer):** E10 and E20 are built on web and native. **J3 (club onboarding):** A03 and the club setup screens are built on web and native; J3 runs end to end on both. Native uses the account's first club (C02, the switcher, is not built). **J4 (session day):** C10–C12 are built on web and native. **J5 (community and messaging):** E06, E11–E13, E16 (minimal), E18, E19, C14 and C18 on web and native; stories (E14), people search (E15), connections (E17), broadcast (C13) and community management (C15–C17) are not built; block and report belong to J7. `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
+**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. **J2 (waitlist offer):** E10 and E20 are built on web and native. **J3 (club onboarding):** A03 and the club setup screens are built on web and native; J3 runs end to end on both. Native uses the account's first club (C02, the switcher, is not built). **J4 (session day):** C10–C12 are built on web and native. **J5 (community and messaging):** E06, E11–E13, E16 (minimal), E18, E19, C14 and C18 on web and native; stories (E14), people search (E15), connections (E17), broadcast (C13) and community management (C15–C17) are not built; block and report belong to J7. **J6 (moderation and appeal):** AD09 and AD10 on web (admin is web-only, FD-03), E29 on web and native. `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
 
 **Coverage:**
 
@@ -64,7 +64,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | E26 Blocked people | Blocking | `safety.listBlocks`, `safety.unblockPerson` | n/a | Planned |
 | E27 Report | Reporting | `safety.createReport` | n/a | Planned |
 | E28 Delete account | Account deletion | `accounts.requestDeletion`, `accounts.cancelDeletion` | `session.revoked` | Planned |
-| E29 Media status | Moderation state, appeals | `media.get`, `media.createAppeal`, `media.delete` | `notification.created` (`moderation.decided`) | Planned ⚠ G-02 |
+| E29 Media status | Moderation state, appeals | `media.get`, `media.createAppeal`, `media.delete` | `notification.created` (`moderation.decided`) | **Built W N**: status, one appeal, appeal state, delete; reached from the `moderation.decided` notification (no list of own uploads, G-02) |
 | E30 Push permission | Push devices | `notifications.registerPushDevice`, `notifications.unregisterPushDevice` | n/a | Blocked: Q-11 and a development build |
 
 ## 3. Club
@@ -110,8 +110,8 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | AD06 Activities | Activity management, unpublish | `admin.listActivities`, `admin.unpublishActivity` | Planned ⚠ G-01 |
 | AD07 Verification queue | Club verification | `admin.listVerificationRequests` | **Built W** |
 | AD08 Verification review | Document review, decisions | `admin.getVerificationRequest`, `admin.approveVerification`, `admin.rejectVerification`, `admin.requestVerificationInfo` | **Built W** |
-| AD09 Moderation queue | Media moderation, appeals | `admin.listModerationCases` | Planned |
-| AD10 Moderation case | Approve, reject, escalate | `admin.getModerationCase`, `admin.approveModerationCase`, `admin.rejectModerationCase`, `admin.escalateModerationCase` | Planned |
+| AD09 Moderation queue | Media moderation, appeals | `admin.listModerationCases` | **Built W**: new uploads or appeals, by status, oldest first |
+| AD10 Moderation case | Approve, reject, escalate | `admin.getModerationCase`, `admin.approveModerationCase`, `admin.rejectModerationCase`, `admin.escalateModerationCase` | **Built W**: preview, appeal statement, approve, reject with reason, escalate with note |
 | AD11 Reports | Safety reports | `admin.listReports` | Planned |
 | AD12 Report detail | Resolution, content removal | `admin.getReport`, `admin.dismissReport`, `admin.removeReportedContent` | Planned |
 | AD13 Campaign monitoring | Campaign monitoring | `admin.listCampaigns` | Planned |
