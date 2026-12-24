@@ -32,6 +32,8 @@ export function interpolate(template: string, values: Record<string, string | nu
   return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
 }
 
+export { deviceTimeZone, utcToZonedLocal, zonedToUtc } from './time.js';
+
 /** The localized category name, falling back to the API's English name for unknown slugs. */
 export function categoryName(locale: Locale, slug: string, apiName?: string): string {
   return (catalogs[locale].categories as Record<string, string>)[slug] ?? apiName ?? slug;

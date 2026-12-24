@@ -220,3 +220,38 @@ describe('realtime', () => {
     expectTypeOf<RealtimeEvents['conversation.read']>().toEqualTypeOf<Rt.ConversationReadData>();
   });
 });
+
+describe('uploadMedia', () => {
+  it('initiates with an idempotency key, sends the bytes, then completes', async () => {
+    const calls: string[] = [];
+    const media = { id: '00000000-0000-4000-8000-000000000001', status: 'pending_moderation' };
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req = input instanceof Request ? input : new Request(input, init);
+      calls.push(`${req.method} ${new URL(req.url).pathname} ${req.headers.get('idempotency-key') ?? ''}`);
+      if (req.url.endsWith('/v1/media/uploads'))
+        return Response.json({ media: { ...media, status: 'awaiting_upload' }, upload: { method: 'PUT', url: 'https://bucket/x', headers: { 'content-type': 'image/png' }, expiresAt: '2027-01-01T00:00:00Z' } }, { status: 201 });
+      return Response.json(media);
+    }) as typeof globalThis.fetch;
+    const api = createHobbiClient({ baseUrl: 'https://api.example.com', fetch });
+    const puts: string[] = [];
+    const { uploadMedia } = await import('./upload.js');
+    const done = await uploadMedia(api, { purpose: 'avatar', contentType: 'image/png', sizeBytes: 10, key: 'k-1', put: async (u) => void puts.push(`${u.method} ${u.url}`) });
+    expect(done.status).toBe('pending_moderation');
+    expect(puts).toEqual(['PUT https://bucket/x']);
+    expect(calls).toEqual(['POST /v1/media/uploads k-1', `POST /v1/media/${media.id}/complete `]);
+  });
+
+  it('reports a failed byte transfer as a retryable network failure and never completes', async () => {
+    const calls: string[] = [];
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req = input instanceof Request ? input : new Request(input, init);
+      calls.push(new URL(req.url).pathname);
+      return Response.json({ media: { id: 'm' }, upload: { method: 'PUT', url: 'https://bucket/x', headers: {}, expiresAt: '2027-01-01T00:00:00Z' } }, { status: 201 });
+    }) as typeof globalThis.fetch;
+    const api = createHobbiClient({ baseUrl: 'https://api.example.com', fetch });
+    const { uploadMedia } = await import('./upload.js');
+    const err = (await uploadMedia(api, { purpose: 'avatar', contentType: 'image/png', sizeBytes: 10, put: async () => { throw new Error('offline'); } }).catch((e: unknown) => e)) as ApiError;
+    expect(err.retryable).toBe(true);
+    expect(calls).toEqual(['/v1/media/uploads']);
+  });
+});

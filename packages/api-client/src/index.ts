@@ -7,6 +7,7 @@ export * from './errors.js';
 export * from './auth-refresh.js';
 export * from './query.js';
 export * from './realtime.js';
+export * from './upload.js';
 
 export type HobbiClient = Client<paths>;
 

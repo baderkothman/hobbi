@@ -2,7 +2,7 @@
   "name": "@hobbi/i18n",
   "version": "0.0.0",
   "private": true,
-  "description": "Hobbi domain vocabulary in English and Arabic (FD-06): categories, statuses, error codes and notification titles, keyed by the API's own enums. Data only, no UI.",
+  "description": "Hobbi domain vocabulary in English and Arabic (FD-06): categories, statuses, error codes and notification titles, keyed by the API's own enums. Data and small formatting helpers, no UI.",
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
