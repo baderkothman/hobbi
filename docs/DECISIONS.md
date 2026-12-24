@@ -1045,3 +1045,26 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **Q-22:** changing email.
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.
+
+## Part C: Frontend decisions (approved 2026-12-24)
+
+You approved every recommendation in [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) §11 on 2026-12-24. The details and rationale are in that document; this part is the record.
+
+| ID | Decision |
+|---|---|
+| FD-01 | Frontend work happens on `feat/frontend-foundation`, branched from `feat/backend-foundation`. Commits are made per verified slice; nothing is pushed. |
+| FD-02 | Web reads authenticated data in the browser with `credentials: 'include'` against the API host. Server rendering is for public, anonymous data only. The same-origin rewrite stays deferred. |
+| FD-03 | The admin console is web only. An admin who signs in on the native app sees "Use the web console". |
+| FD-04 | One web origin serves the public pages, the app and `/admin` by path. The API has its own host. One `CORS_ORIGINS` entry per environment. |
+| FD-05 | Approved token extensions: dark palette, spacing, type weights and line heights, motion, status styles, 4 new category pairs, glass materials and z-index. **This lifts ARCHITECTURE.md §3's "`@hobbi/design-tokens` must not be changed in this phase"** for the frontend phase. |
+| FD-06 | New data-only package `@hobbi/i18n` for the domain vocabulary shared by web and native. |
+| FD-07 | Arabic uses Western digits (`ar-u-nu-latn`) until Q-06 settles markets. Money is shown in the activity's own currency. |
+| FD-08 | **Partly open.** App name "Hobbi", slug `hobbi`, scheme `hobbi`, brand icons. The iOS bundle id and Android package are **left unset** until you choose an org id, so native development builds (RTL reload, iOS 26 glass on a device, push) are blocked until then. |
+| FD-09 | The dependency list in FRONTEND_ARCHITECTURE §10 is approved. Each package is installed in the phase that first uses it, at a version that passes the workspace release-age policy. |
+| FD-10 | Both apps offer an in-app "Reduce transparency" switch in addition to OS detection. |
+| FD-11 | Tickets show the code as text and as a QR code. Check-in starts with manual code entry; camera scanning comes later. |
+| FD-12 | The ux-laws "yellow Pro highlight" rule is dropped. "Attended" comes from attendance data. Yellow means "waiting on a decision". |
+| FD-13 | **G-07 is approved as an additive API change** (the explorer's relation on `ClubView` plus a public `membershipMode`). It will be built as its own backend slice before E06 in Phase 4. G-01 and G-04 keep the interim UX. |
+| FD-14 | **Declined:** `hobbi-handoff/spec.md` and `decisions.md` are not used. Requirements come from this repo's docs and `openapi.json`. |
+
+**Correction recorded during Phase 3:** the Phase 1 docs and prototype said approving a booking could fail with `NO_FREE_SEAT`. That was wrong: a pending request already holds its seat (Q-02, BR-BKG-2), so approval never fails on capacity, and rejecting or cancelling frees a seat for the waitlist. C10, J4 and the prototype were corrected.

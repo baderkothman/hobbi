@@ -1,0 +1,130 @@
+# Screen → Feature → Endpoint Matrix
+
+Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECISIONS.md) Part C).
+
+- Screen IDs come from [SCREEN_INVENTORY.md](SCREEN_INVENTORY.md).
+- Operations are named by OpenAPI `operationId`. Paths, roles and errors are in `apps/api/openapi.json` and [FEATURE_ENDPOINT_MATRIX.md](FEATURE_ENDPOINT_MATRIX.md).
+- Realtime events are listed in [WEBSOCKET_EVENTS.md](WEBSOCKET_EVENTS.md).
+
+**Coverage:**
+
+- All **193 operations** map to at least one screen or to a named system consumer (§6).
+- Run `node scripts/check-screen-matrix.mjs` to confirm it. The script fails when an operation is missing from this file. Wiring it into CI is part of Phase 3.
+- **Implementation status:** every row is **Planned**. `⚠` marks a row that is partly blocked by a gap in [FRONTEND_API_GAPS.md](FRONTEND_API_GAPS.md).
+
+## 1. Public and authentication
+
+| Screen | Feature | Operations | Realtime | Status |
+|---|---|---|---|---|
+| P01 Public home | Browse categories and activities | `discovery.listCategories`, `discovery.searchActivities` | n/a | Planned |
+| P02 Public activity | Public activity details | `discovery.getActivity`, `discovery.listActivitySessions`, `reviews.listForClub` | n/a | Planned |
+| P03 Public club | Public club details | `discovery.getClub`, `activities.listForClub`, `clubs.listLocations`, `reviews.listForClub` | n/a | Planned |
+| A02 Sign in | Login | `auth.login`, `accounts.getMe` | connect after sign-in | Planned |
+| A03 Register | Account registration (18+) | `auth.register` | n/a | Planned |
+| A04 Forgot password | Password reset request | `auth.requestPasswordReset` | n/a | Planned |
+| A05 Reset password | Password reset | `auth.resetPassword` | n/a | Planned ⚠ G-09 (native) |
+| A06 Interests | Interests onboarding | `discovery.listCategories`, `accounts.replaceInterests` | n/a | Planned |
+| A07 Accept invitation | Manager invitations | `clubs.acceptManagerInvitation` | n/a | Planned ⚠ G-09 (native) |
+| A08 Session expired | Session handling | `auth.refreshToken` (native, single-flight) | `session.revoked` | Planned |
+| A09 Pending deletion | Restricted session | `accounts.getMe`, `accounts.cancelDeletion`, `auth.logout` | n/a | Planned |
+
+## 2. Explorer
+
+| Screen | Feature | Operations | Realtime | Status |
+|---|---|---|---|---|
+| E01 Discover | Recommendations, categories | `discovery.listRecommendedActivities`, `discovery.listCategories`, `discovery.searchActivities` | n/a | Planned |
+| E02 Search | Search, location and advanced filters | `discovery.searchActivities`, `discovery.listCategories` | n/a | Planned |
+| E03 Activity detail | Activity and club information | `discovery.getActivity`, `discovery.listActivitySessions`, `reviews.listForClub` | n/a | Planned |
+| E04 Request booking | Booking requests, waitlist join | `bookings.create`, `waitlists.join` | n/a | Planned |
+| E05 Club search | Club discovery | `discovery.searchClubs` | n/a | Planned |
+| E06 Club profile | Club profile, follow, mute, membership, message | `discovery.getClub`, `activities.listForClub`, `clubs.listLocations`, `community.listClubPosts`, `reviews.listForClub`, `social.followClub`, `social.unfollowClub`, `social.updateClubFollow`, `community.requestMembership`, `community.withdrawMembershipRequest`, `messaging.openConversation` | n/a | Planned ⚠ G-07 (membership state) |
+| E07 My bookings | Booking history, waitlists | `bookings.listMine`, `waitlists.listMine` | `notification.created` → invalidate | Planned |
+| E08 Booking detail | Status, cancellation, calendar, review | `bookings.get`, `bookings.cancel`, `bookings.exportCalendarEvent`, `reviews.create` | `notification.created` (`booking.*`) | Planned |
+| E09 Ticket | Digital ticket | `bookings.getTicket` | n/a | Planned |
+| E10 Waitlist offer | Offers, acceptance, expiry, leaving | `waitlists.acceptOffer`, `waitlists.declineOffer`, `waitlists.removeEntry`, `waitlists.listMine` | `notification.created` (`waitlist.*`) | Planned |
+| E11 Feed | Feed, stories, reactions | `community.getFeed`, `community.listStoryFeed`, `community.likePost`, `community.unlikePost` | n/a | Planned |
+| E12 Post detail | Post and comments | `community.getPost`, `community.listComments`, `community.createComment`, `community.deleteComment`, `community.updatePost`, `community.deletePost` | n/a | Planned |
+| E13 Composer | Posts and media upload | `community.createPost`, `media.initiateUpload`, `media.completeUpload`, `media.get` | n/a | Planned |
+| E14 Stories | Publish and view stories | `community.createStory`, `community.deleteStory`, `community.listStoryFeed`, `media.initiateUpload`, `media.completeUpload` | n/a | Planned |
+| E15 People search | People discovery | `social.searchPeople` | n/a | Planned |
+| E16 Person profile | Profile, follow, block, message | `social.getPerson`, `community.listPersonPosts`, `social.followPerson`, `social.unfollowPerson`, `social.listMutualConnections`, `safety.blockPerson`, `messaging.openConversation` | n/a | Planned |
+| E17 Connections | Followers, following, friends | `social.listFollowers`, `social.listFollowing`, `social.listFriends` | n/a | Planned |
+| E18 Inbox | Conversation list, unread counts | `messaging.listConversations`, `messaging.getUnreadCount` | `message.created`, `conversation.updated`, `unread.counts` | Planned |
+| E19 Conversation | Messages, read receipts, mute | `messaging.getConversation`, `messaging.listMessages`, `messaging.sendMessage`, `messaging.markConversationRead`, `messaging.muteConversation`, `messaging.unmuteConversation` | `message.created`, `message.removed`, `conversation.read` | Planned |
+| E20 Notifications | Notifications and reminders | `notifications.list`, `notifications.markRead`, `notifications.markAllRead`, `notifications.delete` | `notification.created`, `unread.counts` | Planned ⚠ G-03 (localization) |
+| E21 My reviews | Review history | `reviews.listMine` | n/a | Planned |
+| E22 My profile | Own profile | `accounts.getMe`, `community.listPersonPosts` | n/a | Planned |
+| E23 Edit profile | Profile and avatar | `accounts.updateMe`, `media.initiateUpload`, `media.completeUpload`, `media.get` | n/a | Planned |
+| E24 Settings | Preferences, interests | `accounts.replaceInterests`, `discovery.listCategories` | n/a | Planned ⚠ G-06 |
+| E25 Security | Sessions, password, sign out | `auth.listSessions`, `auth.revokeSession`, `auth.revokeOtherSessions`, `auth.changePassword`, `auth.logout` | `session.revoked` | Planned |
+| E26 Blocked people | Blocking | `safety.listBlocks`, `safety.unblockPerson` | n/a | Planned |
+| E27 Report | Reporting | `safety.createReport` | n/a | Planned |
+| E28 Delete account | Account deletion | `accounts.requestDeletion`, `accounts.cancelDeletion` | `session.revoked` | Planned |
+| E29 Media status | Moderation state, appeals | `media.get`, `media.createAppeal`, `media.delete` | `notification.created` (`moderation.decided`) | Planned ⚠ G-02 |
+| E30 Push permission | Push devices | `notifications.registerPushDevice`, `notifications.unregisterPushDevice` | n/a | Blocked: Q-11 and a development build |
+
+## 3. Club
+
+| Screen | Feature | Operations | Realtime | Status |
+|---|---|---|---|---|
+| C01 Register club | Club registration | `clubs.register` | n/a | Planned |
+| C02 My clubs | Club switcher | `clubs.listMine` | n/a | Planned |
+| C03 Dashboard | Club dashboard | `clubs.getDashboard`, `analytics.getClubOverview`, `bookings.listForClub` (pending, first page) | `notification.created` (`booking.requested`) | Planned ⚠ G-04 |
+| C04 Verification | Verification submission and status | `verification.getStatus`, `verification.submit`, `verification.respondToInfoRequest`, `media.initiateUpload`, `media.completeUpload` | `notification.created` (`verification.decided`) | Planned |
+| C05 Profile editor | Profile, contact details, logo, cover | `discovery.getClub`, `clubs.updateProfile`, `media.initiateUpload`, `media.completeUpload`, `media.get` | n/a | Planned |
+| C06 Locations | Locations | `clubs.listLocations`, `clubs.createLocation`, `clubs.updateLocation`, `clubs.archiveLocation` | n/a | Planned |
+| C07 Activities | Activity management | `activities.listForClub` | n/a | Planned |
+| C08 Activity editor | Create and edit drafts | `activities.create`, `activities.update`, `activities.deleteDraft`, `discovery.getActivity`, `discovery.listCategories`, `clubs.listLocations`, `media.initiateUpload`, `media.completeUpload` | n/a | Planned |
+| C09 Schedule | Sessions, recurring series, publishing | `discovery.listActivitySessions`, `activities.createSession`, `activities.updateSession`, `activities.cancelSession`, `activities.listSeries`, `activities.createSeries`, `activities.updateSeries`, `activities.endSeries`, `activities.publish`, `activities.unpublish` | n/a | Planned |
+| C10 Booking requests | Approve, reject, cancel | `bookings.listForClub`, `bookings.get`, `bookings.approve`, `bookings.reject`, `bookings.cancel` | `notification.created` (`booking.requested`, `booking.cancelled`) | Planned |
+| C11 Session roster | Participants, attendance, check-in, announcements | `attendance.listParticipants`, `attendance.recordAttendance`, `attendance.checkInByTicket`, `attendance.sendAnnouncement` | n/a | Planned |
+| C12 Session waitlist | Waitlist management, spot offers | `waitlists.listForSession`, `waitlists.offerSpot`, `waitlists.removeEntry` | n/a | Planned |
+| C13 Broadcast | Participant broadcasts | `messaging.broadcastToParticipants` | `message.created` | Planned |
+| C14 Members | Membership requests and members | `community.listMembershipRequests`, `community.approveMembershipRequest`, `community.rejectMembershipRequest`, `community.listMembers`, `community.removeMember` | `notification.created` (`membership.requested`) | Planned |
+| C15 Community | Posts, stories, pinning, moderation | `community.listClubPosts`, `community.createPost`, `community.pinPost`, `community.unpinPost`, `community.hidePost`, `community.unhidePost`, `community.createStory`, `community.deleteStory` | n/a | Planned |
+| C16 Community reports | Club report handling | `safety.listClubReports`, `safety.resolveClubReport`, `safety.escalateReport` | n/a | Planned |
+| C17 Audience | Followers and insights | `social.listClubFollowers`, `analytics.getFollowerStats` | n/a | Planned |
+| C18 Club inbox | Club messaging | `messaging.listConversations` (`asClubId`), `messaging.getUnreadCount`, plus every E19 operation | `message.created`, `unread.counts` (club inbox) | Planned |
+| C19 Campaigns | Campaign history | `campaigns.listForClub`, `campaigns.get` | n/a | Planned |
+| C20 Campaign composer | Create, schedule, send, cancel | `campaigns.create`, `campaigns.update`, `campaigns.deleteDraft`, `campaigns.send`, `campaigns.cancelScheduled` | n/a | Planned |
+| C21 Reviews | Reviews and replies | `reviews.listForClub`, `reviews.upsertReply` | n/a | Planned |
+| C22 Analytics | Club analytics | `analytics.getClubOverview`, `analytics.getBookingStats`, `analytics.getActivityStats`, `analytics.getParticipantStats`, `analytics.getFollowerStats` | n/a | Planned |
+| C23 Exports | CSV exports | `exports.exportBookings`, `exports.exportParticipants`, `exports.exportFollowers` | n/a | Planned |
+| C24 Team | Managers, invitations, permissions | `clubs.listManagers`, `clubs.updateManagerPermissions`, `clubs.removeManager`, `clubs.inviteManager`, `clubs.listManagerInvitations`, `clubs.revokeManagerInvitation` | n/a | Planned |
+| C25 Subscription | Subscription status | `subscriptions.get` | n/a | Planned |
+| C26 Settings | Club settings | `clubs.getSettings`, `clubs.updateSettings` | n/a | Planned |
+
+## 4. Admin (web)
+
+| Screen | Feature | Operations | Status |
+|---|---|---|---|
+| AD01 Dashboard | Platform dashboard and statistics | `admin.getDashboard`, `admin.getPlatformStats` | Planned |
+| AD02 Users | User management | `admin.listUsers` | Planned |
+| AD03 User detail | Suspension and restoration | `admin.getUser`, `admin.suspendUser`, `admin.restoreUser` | Planned |
+| AD04 Clubs | Club management | `admin.listClubs` | Planned |
+| AD05 Club detail | Club suspension, subscription | `admin.getClub`, `admin.suspendClub`, `admin.restoreClub`, `subscriptions.setStatus` | Planned |
+| AD06 Activities | Activity management, unpublish | `admin.listActivities`, `admin.unpublishActivity` | Planned ⚠ G-01 |
+| AD07 Verification queue | Club verification | `admin.listVerificationRequests` | Planned |
+| AD08 Verification review | Document review, decisions | `admin.getVerificationRequest`, `admin.approveVerification`, `admin.rejectVerification`, `admin.requestVerificationInfo` | Planned |
+| AD09 Moderation queue | Media moderation, appeals | `admin.listModerationCases` | Planned |
+| AD10 Moderation case | Approve, reject, escalate | `admin.getModerationCase`, `admin.approveModerationCase`, `admin.rejectModerationCase`, `admin.escalateModerationCase` | Planned |
+| AD11 Reports | Safety reports | `admin.listReports` | Planned |
+| AD12 Report detail | Resolution, content removal | `admin.getReport`, `admin.dismissReport`, `admin.removeReportedContent` | Planned |
+| AD13 Campaign monitoring | Campaign monitoring | `admin.listCampaigns` | Planned |
+| AD14 Subscription monitoring | Subscription monitoring | `subscriptions.listAll` | Planned |
+| AD15 Audit log | Audit logs | `admin.listAuditLogs` | Planned |
+
+## 5. Cross-cutting
+
+| Screen | Operations | Notes |
+|---|---|---|
+| X01 Offline / API unreachable | `health.ready` | Polled only while the app is in the offline state. |
+| X03 Component gallery | none | Mock fixtures only, development builds only. |
+
+## 6. System consumers (no dedicated screen)
+
+| Operation | Consumer |
+|---|---|
+| `health.live` | Not used by the clients. It is the deployment liveness probe. |
+| `auth.refreshToken` | The native API layer: single-flight refresh on 401, before the socket reconnects (FRONTEND_ARCHITECTURE §4.3). |
+| `accounts.getMe` | The session bootstrap for both apps: role shell selection, a restricted session, the profile. |
