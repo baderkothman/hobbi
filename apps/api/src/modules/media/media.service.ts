@@ -20,7 +20,7 @@ import { ProblemException } from '../../common/http/problem.exception.js';
 import { isUniqueViolation } from '../../database/errors.js';
 import type { Principal } from '../auth/principal.js';
 import { ClubAccess, hasPermission } from '../clubs/club-access.service.js';
-import { HEAD_BYTES, imageDimensions, mp4DurationMs, sniffContentType } from './inspect.js';
+import { HEAD_BYTES, imageDimensions, mp4DurationMs, neutralizeMp4Metadata, sniffContentType } from './inspect.js';
 import { stripMetadata } from './strip-metadata.js';
 import { BlocksService } from '../social/blocks.service.js';
 import { MediaRepository, type MediaRow } from './media.repository.js';
@@ -36,6 +36,9 @@ const PURPOSE_TYPES: Record<string, readonly string[]> = {
   club_cover: IMAGE_CONTENT_TYPES,
   activity_cover: IMAGE_CONTENT_TYPES,
   verification_document: DOCUMENT_CONTENT_TYPES,
+  // M9: the only purposes that take video.
+  post: [...IMAGE_CONTENT_TYPES, ...VIDEO_CONTENT_TYPES],
+  story: [...IMAGE_CONTENT_TYPES, ...VIDEO_CONTENT_TYPES],
 };
 
 /** What a club purpose needs from the uploader (ClubAccess). */
@@ -45,6 +48,9 @@ export const CLUB_PURPOSE_NEED = {
   club_cover: 'club.profile',
   activity_cover: 'activities.manage',
   verification_document: 'owner',
+  // Posting and stories as a club (BR-COM-1).
+  post: 'community.moderate',
+  story: 'community.moderate',
 } as const;
 
 /** Private purposes skip public moderation: approved after validation, owner (and admins) only (BR-MED-4). */
@@ -234,6 +240,10 @@ export class MediaService {
     // BR-SAF-1: between two users who block each other, avatars do not exist. Anonymous
     // requests still see approved avatars, which are public by design (DECISIONS, M7 notes).
     if (row.purpose === 'avatar' && viewer && !options.ignoreBlocks && (await this.blocks.blockedEitherWay(viewer.id, row.ownerUserId))) return none;
+    if (row.status === 'approved' && (row.purpose === 'post' || row.purpose === 'story')) {
+      // Never public by itself: only while a post or story that uses it is visible to this viewer.
+      return (await this.repo.visibleThroughContent(row.id, viewer?.id ?? null)) ? { visible: true, download: true, manage: false } : none;
+    }
     if (row.status === 'approved' && PUBLIC_ONCE_APPROVED.has(row.purpose)) {
       // A suspended owner's media is hidden from everyone but its managers (BR-ACC-7, BR-CLB-9).
       if (await this.repo.ownerIsSuspended(row.id)) return none;
@@ -429,7 +439,13 @@ export class MediaService {
     const duration = await mp4DurationMs((start, end) => this.readRange(row.storageKey, start, end), row.sizeBytes);
     if (duration === null) return 'The video duration could not be read.';
     if (duration > MAX_VIDEO_DURATION_MS) return `Videos may be at most ${MAX_VIDEO_DURATION_MS / 1000} seconds long.`;
-    // Video metadata (e.g. QuickTime location atoms) is handled when video purposes open (M9).
+    // Q-23 for video (M9): location and other metadata boxes become `free` boxes of the same size,
+    // before anyone else can see the file. A file that cannot be walked is rejected (fail closed).
+    const video = await this.disk.getBuffer(row.storageKey);
+    if (video.length !== row.sizeBytes) return 'The uploaded size does not match the declared size.';
+    const neutralized = neutralizeMp4Metadata(video);
+    if (!neutralized.ok) return 'The video structure could not be processed.';
+    if (neutralized.changed) await this.disk.put(row.storageKey, video, { contentType: row.contentType });
     return { width: null, height: null, durationMs: duration, sizeBytes: row.sizeBytes };
   }
 

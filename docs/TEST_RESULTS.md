@@ -2,6 +2,67 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-24: M9 (community: posts, comments, stories, memberships, community reports)
+
+Committed on `feat/backend-foundation` after M13 (`aa7ad5a`). Nothing is pushed: the repository has no remote.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks. Lint has 4 warnings, all in code from before M5. |
+| `pnpm test` (unit) | ✅ 236: validation 180 (examples of the new contracts included), api-client 4, API 52 (4 new for the video metadata stripper) |
+| `pnpm test:int` | ✅ 64 |
+| `pnpm test:e2e` | ✅ 248: 12 new community tests, listed below; the M2 media test now expects `post` uploads to be open, and a video avatar to be refused |
+| Contract | ✅ 173 operations, each matching FEATURE_ENDPOINT_MATRIX exactly: 26 `community.*` and 3 `safety.*` operations added. Generation is deterministic; `openapi:check` runs after the commit. |
+| Migrations | ✅ `0013` (memberships, posts, post media, likes, comments, stories; three enums) generated; a further `drizzle-kit generate` finds no changes. Applied to the development database. |
+| Rebuilt image, fresh database | ✅ Rebuilt after the review fixes: 14 migrations; ready with jobs on; the feed and creating a post 401 anonymously, an unknown post 404; no error logged; exit code 0. The temporary database was dropped. |
+| Mutation checks | ✅ Removing any one of 11 visibility clauses fails the suite: the post block clause and its club exception (Q-34), followers, members, hidden status, author active, the moderator override (Q-45), the comment block clause, the story follow and approved-media clauses, and media access through content. Undoing the members-paging fix or the double-tap guard fails its test too. |
+
+**M9 end-to-end cases:**
+
+- **The visibility matrix:**
+  - **Viewers:** anonymous, the author, a follower, a member, a stranger, club staff, a moderator the author blocked (who sees everything, Q-45), a person the author blocked, and a person who blocked the author.
+  - **Posts:** public, followers-only, members-only, and a hidden public post, all in a community.
+  - **Checked for each pair:** the post, the club list, the person list, the comments and the media, against the expected set.
+  - **Suspension:** a suspended author's posts disappear for everyone else, and the matrix holds again after restore.
+- **Posting rules:**
+  - A club account without `actingClubId`, and a non-member posting in a community, get 403.
+  - `members` without a community, blank text and 5001 characters get 400.
+  - Posting as a club puts the post in that club's community.
+  - Someone else's media, an avatar, an unknown id and media already used get 422.
+  - The author sees media still in moderation; others see only approved media.
+  - Two posts racing for one media item get 201 and 422.
+  - Blocking the manager who wrote a club post leaves the club's post visible (Q-34).
+- **Editing and deleting:** only the author edits; staff and other people get 403. Moderators delete community posts, and the media goes with them.
+- **Likes and comments:**
+  - Likes are idempotent with counts and `liked`; club accounts get 403.
+  - Club comments show as the club.
+  - A person the author blocked cannot comment (404), and blocked commenters are hidden from each other.
+  - Comments are deleted by their author or the post's author; another club's owner gets 403.
+- **Pins and hiding:**
+  - At most 3 pins (409 for a fourth); pinning is idempotent; a manager without `community.moderate` gets 403.
+  - Pinned posts come first on page one, and later pages carry no repeats.
+  - Hiding unpins the post, removes it for anonymous callers and is audit-logged; unhiding restores it.
+- **The feed:** the person's own post, a followed person's followers-only post, and a followed club's post appear. A stranger's post and a muted club's own post do not (Q-48). A club account's feed shows its club's posts.
+- **Stories:**
+  - Media in moderation is shown only to the author; once approved, followers see it and others do not, and its media URL follows the same rule.
+  - Media cannot be used twice, and a story still in moderation cannot be reported by a follower (404).
+  - When expired, a story disappears, its media 404s, and the purge deletes the story and its media.
+  - Only the author deletes a story.
+- **Video upload:** a real MP4 upload through the presigned URL, carrying a location atom, a location key and XMP, is stored without the location, at the same size, with its media data intact and a 3 s duration.
+- **Memberships:**
+  - Open mode joins at once; a second request gets 409, and club accounts get 403.
+  - Approval mode queues the request and notifies the owner. Approval notifies the person; a second approval gets 409.
+  - Only the requester can withdraw; a rejection works.
+  - Members and moderators can list members, others get 403. A member can leave, a moderator can remove, and removing again gets 404.
+  - A member who left rejoins at once, but a removed member is `pending` again (Q-46).
+  - Paging the members with someone blocked in the middle neither repeats nor skips.
+- **Community reports:**
+  - A community post goes to the club as `open`. A personal post, and one written by the club itself, go to the admins as `escalated`. Reporting your own post gets 422.
+  - The admins' queue leaves out the club's open reports. The club's queue never shows the reporter, and non-moderators get 403.
+  - `hide` hides the post and actions both reports about it; a second resolution gets 409.
+  - An escalated comment report enters the admin queue and can no longer be resolved by the club. Admins remove it, and its author is notified.
+- **Anonymization:** personal posts, comments, likes and memberships are deleted; a post made as a club by a manager who was later deleted stays public.
+
 ## 2026-12-24: M13 (administration), built ahead of M9 to M12
 
 Committed on `feat/backend-foundation` after M8 (`9430fe3`). Nothing is pushed: the repository has no remote.

@@ -14328,9 +14328,3227 @@
         ]
       }
     },
+    "/v1/feed": {
+      "get": {
+        "description": "Newest first: people you follow, clubs you follow and have not muted (BR-SOC-2), and the communities you belong to. Club accounts see the communities of their clubs. Visibility rules: `public`; `followers` of the author (or of the club, for posts made as a club); `members` of the community. Hidden posts show only to their author and the community’s moderators; a block either way hides a person’s posts (BR-SAF-1).\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Explorers and club accounts.",
+        "operationId": "community.getFeed",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1–100, default 20)",
+            "schema": {
+              "default": 20,
+              "description": "Page size (1–100, default 20)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from `page.nextCursor` of the previous page",
+            "schema": {
+              "description": "Opaque cursor from `page.nextCursor` of the previous page",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of posts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Your feed",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/posts": {
+      "post": {
+        "description": "Text up to 5000 characters and up to 10 of your own `post` uploads (Q-42). Media shows once approved; until then the post shows without it (BR-COM-3). Post inside a community as an active member or staff; post as a club with `actingClubId` (staff with `community.moderate`), which places it in that club’s community (BR-COM-1).\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Explorers as themselves; club accounts as a club (`community.moderate`).",
+        "operationId": "community.createPost",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePostRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`NOT_A_MEMBER`; `POST_NOT_ALLOWED`: a club account without `actingClubId`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such club",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`INVALID_POST_MEDIA`: media not yours, not a `post` upload, rejected, or already used",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Create a post",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/posts/{postId}": {
+      "get": {
+        "description": "Visibility rules: `public`; `followers` of the author (or of the club, for posts made as a club); `members` of the community. Hidden posts show only to their author and the community’s moderators; a block either way hides a person’s posts (BR-SAF-1). Anonymous callers see public posts only.\n\n**Authentication:** optional (cookie session or bearer token)\n**Access:** Anyone who can see the post.",
+        "operationId": "community.getPost",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "description": "Post id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such post, or you cannot see it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "View a post",
+        "tags": [
+          "Community"
+        ]
+      },
+      "patch": {
+        "description": "The text and visibility; media and community stay as they are. `members` needs a community.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** The author only.",
+        "operationId": "community.updatePost",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "description": "Post id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePostRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such post, or you cannot see it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`POST_NOT_ALLOWED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Edit a post",
+        "tags": [
+          "Community"
+        ]
+      },
+      "delete": {
+        "description": "Deletes the post with its likes, comments and media.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** The author, or Staff of the post’s community with `community.moderate` (BR-COM-4).",
+        "operationId": "community.deletePost",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "description": "Post id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such post, or you cannot see it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Delete a post",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/posts/{postId}/like": {
+      "put": {
+        "description": "Idempotent (BR-COM-7). The post must be visible to you. No notification is sent.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Explorer accounts.",
+        "operationId": "community.likePost",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "description": "Post id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Liked"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such post, or you cannot see it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Like a post",
+        "tags": [
+          "Community"
+        ]
+      },
+      "delete": {
+        "description": "Idempotent.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Explorer accounts.",
+        "operationId": "community.unlikePost",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "description": "Post id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Not liked"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Unlike a post",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/posts/{postId}/comments": {
+      "get": {
+        "description": "Oldest first. Inherits the post’s visibility; comments by people you cannot see (a block either way, a suspended account) are left out.\n\n**Authentication:** optional (cookie session or bearer token)\n**Access:** Anyone who can see the post.",
+        "operationId": "community.listComments",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "description": "Post id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1–100, default 20)",
+            "schema": {
+              "default": 20,
+              "description": "Page size (1–100, default 20)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from `page.nextCursor` of the previous page",
+            "schema": {
+              "description": "Opaque cursor from `page.nextCursor` of the previous page",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of comments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such post, or you cannot see it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "List comments",
+        "tags": [
+          "Community"
+        ]
+      },
+      "post": {
+        "description": "Up to 2000 characters (Q-42). The post must be visible to you, so a block with its author refuses it. Club accounts comment as a club (`actingClubId`). No notification is sent.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Explorers as themselves; club accounts as a club (`community.moderate`).",
+        "operationId": "community.createComment",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "description": "Post id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The comment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`POST_NOT_ALLOWED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such post, or you cannot see it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Comment on a post",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/posts/{postId}/pin": {
+      "post": {
+        "description": "Shows the post first in its community; at most 3 per community (Q-42). Idempotent.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Staff of the post’s community with `community.moderate` (BR-COM-4).",
+        "operationId": "community.pinPost",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "description": "Post id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such post, or you cannot see it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`PIN_LIMIT_REACHED`; `POST_NOT_ALLOWED`: hidden posts cannot be pinned",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Pin a post",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/posts/{postId}/unpin": {
+      "post": {
+        "description": "Idempotent.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Staff of the post’s community with `community.moderate` (BR-COM-4).",
+        "operationId": "community.unpinPost",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "description": "Post id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such post, or you cannot see it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Unpin a post",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/posts/{postId}/hide": {
+      "post": {
+        "description": "Hidden from everyone but its author and the community’s moderators (Q-44); unpinned. Audit-logged. Idempotent.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Staff of the post’s community with `community.moderate` (BR-COM-4).",
+        "operationId": "community.hidePost",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "description": "Post id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such post, or you cannot see it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Hide a post",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/posts/{postId}/unhide": {
+      "post": {
+        "description": "Audit-logged. Idempotent.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Staff of the post’s community with `community.moderate` (BR-COM-4).",
+        "operationId": "community.unhidePost",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "description": "Post id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such post, or you cannot see it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Unhide a post",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/comments/{commentId}": {
+      "delete": {
+        "description": "BR-COM-7.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** The comment’s author, the post’s author, or Staff of the post’s community with `community.moderate` (BR-COM-4).",
+        "operationId": "community.deleteComment",
+        "parameters": [
+          {
+            "name": "commentId",
+            "required": true,
+            "in": "path",
+            "description": "Comment id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such comment, or you cannot see it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Delete a comment",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/users/{userId}/posts": {
+      "get": {
+        "description": "Their own posts (not those made as a club), newest first. Visibility rules: `public`; `followers` of the author (or of the club, for posts made as a club); `members` of the community. Hidden posts show only to their author and the community’s moderators; a block either way hides a person’s posts (BR-SAF-1).\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Explorers and club accounts; the person must be visible to you.",
+        "operationId": "community.listPersonPosts",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "User id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1–100, default 20)",
+            "schema": {
+              "default": 20,
+              "description": "Page size (1–100, default 20)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from `page.nextCursor` of the previous page",
+            "schema": {
+              "description": "Opaque cursor from `page.nextCursor` of the previous page",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of posts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such explorer, or a block between you",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "A person’s posts",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/clubs/{clubId}/posts": {
+      "get": {
+        "description": "Pinned posts first (on the first page only), then newest first. Visibility rules: `public`; `followers` of the author (or of the club, for posts made as a club); `members` of the community. Hidden posts show only to their author and the community’s moderators; a block either way hides a person’s posts (BR-SAF-1). Anonymous callers see public posts only.\n\n**Authentication:** optional (cookie session or bearer token)\n**Access:** Anyone; members-only posts need a membership, hidden posts the moderators.",
+        "operationId": "community.listClubPosts",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "description": "Club id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1–100, default 20)",
+            "schema": {
+              "default": 20,
+              "description": "Page size (1–100, default 20)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from `page.nextCursor` of the previous page",
+            "schema": {
+              "description": "Opaque cursor from `page.nextCursor` of the previous page",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of posts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such club, or suspended",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "A club’s community",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/clubs/{clubId}/membership-requests": {
+      "post": {
+        "description": "Clubs in `open` mode accept at once (`active`); `approval` clubs queue the request (`pending`) and notify their moderators (BR-COM-6).\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Explorer accounts.",
+        "operationId": "community.requestMembership",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "description": "Club id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The membership",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such club, or suspended",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`MEMBERSHIP_EXISTS`: already a member or pending",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Join a community",
+        "tags": [
+          "Community"
+        ]
+      },
+      "get": {
+        "description": "Oldest first.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Staff with `community.moderate`.",
+        "operationId": "community.listMembershipRequests",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "description": "Club id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1–100, default 20)",
+            "schema": {
+              "default": 20,
+              "description": "Page size (1–100, default 20)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from `page.nextCursor` of the previous page",
+            "schema": {
+              "description": "Opaque cursor from `page.nextCursor` of the previous page",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Pending membership requests",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/clubs/{clubId}/members": {
+      "get": {
+        "description": "Active members, newest first. Members see only the people visible to them.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Members, and staff with `community.moderate`.",
+        "operationId": "community.listMembers",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "description": "Club id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1–100, default 20)",
+            "schema": {
+              "default": 20,
+              "description": "Page size (1–100, default 20)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from `page.nextCursor` of the previous page",
+            "schema": {
+              "description": "Opaque cursor from `page.nextCursor` of the previous page",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of members",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Community members",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/clubs/{clubId}/members/{userId}": {
+      "delete": {
+        "description": "Your own id: you leave (`left`). Someone else’s: moderators remove them (`removed`).\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** The member themselves, or staff with `community.moderate`.",
+        "operationId": "community.removeMember",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "description": "Club id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "User id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No longer a member"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: not an active member",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Leave, or remove a member",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/clubs/{clubId}/reports": {
+      "get": {
+        "description": "Reports about posts and comments in this community (Q-40), oldest first, `open` by default. Never who filed them (BR-SAF-4).\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Staff with `community.moderate`.",
+        "operationId": "safety.listClubReports",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "description": "Club id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1–100, default 20)",
+            "schema": {
+              "default": 20,
+              "description": "Page size (1–100, default 20)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from `page.nextCursor` of the previous page",
+            "schema": {
+              "description": "Opaque cursor from `page.nextCursor` of the previous page",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "open",
+              "type": "string",
+              "enum": [
+                "open",
+                "escalated",
+                "dismissed",
+                "actioned"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of reports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubReportPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Community reports",
+        "tags": [
+          "Safety & Reports"
+        ]
+      }
+    },
+    "/v1/membership-requests/{requestId}/approve": {
+      "post": {
+        "description": "The person becomes an active member and is notified.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Staff with `community.moderate`.",
+        "operationId": "community.approveMembershipRequest",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "description": "Membership id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The membership",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`MEMBERSHIP_INVALID_STATE`: not pending",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Approve a request",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/membership-requests/{requestId}/reject": {
+      "post": {
+        "description": "No notification is sent.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Staff with `community.moderate`.",
+        "operationId": "community.rejectMembershipRequest",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "description": "Membership id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The membership",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`MEMBERSHIP_INVALID_STATE`: not pending",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Reject a request",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/membership-requests/{requestId}": {
+      "delete": {
+        "description": "Pending requests only.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** The requester.",
+        "operationId": "community.withdrawMembershipRequest",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "description": "Membership id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Withdrawn"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`MEMBERSHIP_INVALID_STATE`: not pending",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Withdraw a request",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/stories": {
+      "post": {
+        "description": "One of your own `story` uploads; followers see it once the media is approved, until 24 hours after publishing (BR-COM-5, Q-43). Club accounts publish as a club (`actingClubId`).\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Explorers as themselves; club accounts as a club (`community.moderate`).",
+        "operationId": "community.createStory",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The story",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`INVALID_POST_MEDIA`: media not yours, not a `story` upload, rejected, or already used",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Publish a story",
+        "tags": [
+          "Community"
+        ]
+      },
+      "get": {
+        "description": "Unexpired stories of people and clubs you follow (muted clubs left out), and your own, newest first.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Explorers and club accounts.",
+        "operationId": "community.listStoryFeed",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1–100, default 20)",
+            "schema": {
+              "default": 20,
+              "description": "Page size (1–100, default 20)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from `page.nextCursor` of the previous page",
+            "schema": {
+              "description": "Opaque cursor from `page.nextCursor` of the previous page",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of stories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Stories",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/stories/{storyId}": {
+      "delete": {
+        "description": "Deletes the story and its media.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** The author, or the acting club’s moderators.",
+        "operationId": "community.deleteStory",
+        "parameters": [
+          {
+            "name": "storyId",
+            "required": true,
+            "in": "path",
+            "description": "Story id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Delete a story",
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/v1/reports/{reportId}/resolve": {
+      "post": {
+        "description": "`hide` hides the post or comment and actions every open community report about it; `dismiss` closes this report (BR-SAF-3). Audit-logged.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Staff with `community.moderate` of the report’s community.",
+        "operationId": "safety.resolveClubReport",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "description": "Report id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveClubReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubReportView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such community report",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`REPORT_NOT_OPEN`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Resolve a community report",
+        "tags": [
+          "Safety & Reports"
+        ]
+      }
+    },
+    "/v1/reports/{reportId}/escalate": {
+      "post": {
+        "description": "Hands an open community report to the Hobbi team (BR-SAF-3). The club keeps seeing it, read-only. Audit-logged.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Staff with `community.moderate` of the report’s community.",
+        "operationId": "safety.escalateReport",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "description": "Report id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalateReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubReportView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such community report",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`REPORT_NOT_OPEN`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Escalate to Hobbi",
+        "tags": [
+          "Safety & Reports"
+        ]
+      }
+    },
     "/v1/admin/dashboard": {
       "get": {
-        "description": "The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users. Posts, reviews and campaigns join with their milestones.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Platform admins only (BR-ADM-1).",
+        "description": "The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users. Reviews and campaigns join with their milestones.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Platform admins only (BR-ADM-1).",
         "operationId": "admin.getDashboard",
         "parameters": [],
         "responses": {
@@ -15981,7 +19199,7 @@
     },
     "/v1/admin/reports": {
       "get": {
-        "description": "The queue (`open` and `escalated`) by default, oldest first; filter by status or target type.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Platform admins only (BR-ADM-1).",
+        "description": "The admins’ queue by default: every `escalated` report, plus `open` reports that no club community handles (Q-40). Oldest first; filter by status or target type.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Platform admins only (BR-ADM-1).",
         "operationId": "admin.listReports",
         "parameters": [
           {
@@ -16917,6 +20135,13 @@
           "USER_INVALID_STATE",
           "CLUB_INVALID_STATE",
           "REPORT_NOT_OPEN",
+          "POST_NOT_ALLOWED",
+          "INVALID_POST_MEDIA",
+          "PIN_LIMIT_REACHED",
+          "MEMBERSHIP_EXISTS",
+          "MEMBERSHIP_INVALID_STATE",
+          "NOT_A_MEMBER",
+          "REPORT_NOT_CLUB",
           "IDEMPOTENCY_KEY_REQUIRED",
           "IDEMPOTENCY_KEY_INVALID",
           "IDEMPOTENCY_KEY_REUSED",
@@ -17696,7 +20921,7 @@
             "maximum": 104857600
           },
           "clubId": {
-            "description": "Required for club purposes (`club_logo`, `club_cover`, `verification_document`); not allowed otherwise",
+            "description": "Required for club purposes (`club_logo`, `club_cover`, `activity_cover`, `verification_document`); optional for `post` and `story` (media posted as that club); not allowed otherwise",
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -17719,6 +20944,8 @@
         "type": "string",
         "enum": [
           "avatar",
+          "post",
+          "story",
           "club_logo",
           "club_cover",
           "activity_cover",
@@ -23605,6 +26832,938 @@
           "createdAt": "2027-01-12T10:00:00Z"
         }
       },
+      "PostPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostView"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "id": "9a1c3e5f-7b9d-4f1a-8c3e-5f7a9b1c3d5e",
+              "author": {
+                "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+                "displayName": "Alex",
+                "username": "alex.explores",
+                "avatar": null
+              },
+              "club": null,
+              "community": {
+                "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+                "slug": "boulder-buda",
+                "name": "Boulder Buda",
+                "verified": true
+              },
+              "body": "Great session tonight!",
+              "visibility": "public",
+              "status": "active",
+              "pinned": false,
+              "media": [],
+              "likeCount": 4,
+              "commentCount": 1,
+              "viewer": {
+                "liked": false,
+                "canEdit": false,
+                "canDelete": false,
+                "canModerate": false
+              },
+              "createdAt": "2027-01-12T10:00:00Z",
+              "editedAt": null
+            }
+          ],
+          "page": {
+            "nextCursor": null,
+            "hasMore": false
+          }
+        }
+      },
+      "PostView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "author": {
+            "nullable": true,
+            "description": "The person, for posts made as themselves; null for posts made as a club",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonSummary"
+              }
+            ]
+          },
+          "club": {
+            "nullable": true,
+            "description": "The club, for posts made as a club",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClubSummary"
+              }
+            ]
+          },
+          "community": {
+            "nullable": true,
+            "description": "The club community the post is in, if any",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClubSummary"
+              }
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/PostVisibility"
+          },
+          "status": {
+            "description": "`hidden` is shown only to the author and the community’s moderators",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContentStatus"
+              }
+            ]
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentMedia"
+            }
+          },
+          "likeCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "commentCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Comments you can see"
+          },
+          "viewer": {
+            "type": "object",
+            "properties": {
+              "liked": {
+                "type": "boolean"
+              },
+              "canEdit": {
+                "type": "boolean"
+              },
+              "canDelete": {
+                "type": "boolean"
+              },
+              "canModerate": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "liked",
+              "canEdit",
+              "canDelete",
+              "canModerate"
+            ],
+            "additionalProperties": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          },
+          "editedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "club",
+          "community",
+          "body",
+          "visibility",
+          "status",
+          "pinned",
+          "media",
+          "likeCount",
+          "commentCount",
+          "viewer",
+          "createdAt",
+          "editedAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "9a1c3e5f-7b9d-4f1a-8c3e-5f7a9b1c3d5e",
+          "author": {
+            "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+            "displayName": "Alex",
+            "username": "alex.explores",
+            "avatar": null
+          },
+          "club": null,
+          "community": {
+            "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+            "slug": "boulder-buda",
+            "name": "Boulder Buda",
+            "verified": true
+          },
+          "body": "Great session tonight!",
+          "visibility": "public",
+          "status": "active",
+          "pinned": false,
+          "media": [],
+          "likeCount": 4,
+          "commentCount": 1,
+          "viewer": {
+            "liked": false,
+            "canEdit": false,
+            "canDelete": false,
+            "canModerate": false
+          },
+          "createdAt": "2027-01-12T10:00:00Z",
+          "editedAt": null
+        }
+      },
+      "PostVisibility": {
+        "type": "string",
+        "enum": [
+          "public",
+          "followers",
+          "members"
+        ],
+        "description": "`followers`: of the author, or of the club when posted as a club. `members`: the community’s active members and staff (needs `communityClubId`)."
+      },
+      "ContentStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "hidden",
+          "removed"
+        ]
+      },
+      "ContentMedia": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_moderation",
+              "approved"
+            ],
+            "description": "Only the author sees media still in moderation"
+          },
+          "url": {
+            "nullable": true,
+            "type": "string"
+          },
+          "urlExpiresAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          }
+        },
+        "required": [
+          "mediaId",
+          "kind",
+          "status",
+          "url",
+          "urlExpiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "CreatePostRequest": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "default": "",
+            "description": "Plain text, up to 5000 characters",
+            "type": "string",
+            "maxLength": 5000
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/PostVisibility"
+          },
+          "communityClubId": {
+            "description": "Post inside this club’s community (an active membership or a staff role)",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "actingClubId": {
+            "description": "Post as this club (staff with `community.moderate`); the post goes in its community",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "mediaIds": {
+            "default": [],
+            "description": "Your own `post` uploads, or the acting club’s, in order",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          }
+        },
+        "required": [
+          "visibility"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "body": "Great session tonight!",
+          "visibility": "public",
+          "communityClubId": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61"
+        }
+      },
+      "UpdatePostRequest": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "visibility": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostVisibility"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "example": {
+          "body": "Great session tonight! (edited)"
+        }
+      },
+      "CommentPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentView"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "id": "2b4d6f8a-0c2e-4a4b-9d6f-8a0c2e4b6d8f",
+              "postId": "9a1c3e5f-7b9d-4f1a-8c3e-5f7a9b1c3d5e",
+              "author": {
+                "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+                "displayName": "Alex",
+                "username": "alex.explores",
+                "avatar": null
+              },
+              "club": null,
+              "body": "See you next week!",
+              "status": "active",
+              "viewer": {
+                "canDelete": true
+              },
+              "createdAt": "2027-01-12T10:00:00Z"
+            }
+          ],
+          "page": {
+            "nextCursor": null,
+            "hasMore": false
+          }
+        }
+      },
+      "CommentView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "postId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "author": {
+            "nullable": true,
+            "description": "Null for comments made as a club",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonSummary"
+              }
+            ]
+          },
+          "club": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClubSummary"
+              }
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContentStatus"
+          },
+          "viewer": {
+            "type": "object",
+            "properties": {
+              "canDelete": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "canDelete"
+            ],
+            "additionalProperties": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "postId",
+          "author",
+          "club",
+          "body",
+          "status",
+          "viewer",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "2b4d6f8a-0c2e-4a4b-9d6f-8a0c2e4b6d8f",
+          "postId": "9a1c3e5f-7b9d-4f1a-8c3e-5f7a9b1c3d5e",
+          "author": {
+            "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+            "displayName": "Alex",
+            "username": "alex.explores",
+            "avatar": null
+          },
+          "club": null,
+          "body": "See you next week!",
+          "status": "active",
+          "viewer": {
+            "canDelete": true
+          },
+          "createdAt": "2027-01-12T10:00:00Z"
+        }
+      },
+      "CreateCommentRequest": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "actingClubId": {
+            "description": "Comment as this club (staff with `community.moderate`)",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "body": "See you next week!"
+        }
+      },
+      "MembershipView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "clubId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "person": {
+            "nullable": true,
+            "description": "Null when the person is no longer visible to you",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonSummary"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/MembershipStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          },
+          "decidedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "clubId",
+          "person",
+          "status",
+          "createdAt",
+          "decidedAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "8a0c2e4a-6b8d-4f0a-9c2e-4a6b8d0f2a4c",
+          "clubId": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+          "person": {
+            "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+            "displayName": "Alex",
+            "username": "alex.explores",
+            "avatar": null
+          },
+          "status": "pending",
+          "createdAt": "2027-01-12T10:00:00Z",
+          "decidedAt": null
+        }
+      },
+      "MembershipStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "active",
+          "rejected",
+          "withdrawn",
+          "removed",
+          "left"
+        ]
+      },
+      "MembershipPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MembershipView"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "id": "8a0c2e4a-6b8d-4f0a-9c2e-4a6b8d0f2a4c",
+              "clubId": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+              "person": {
+                "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+                "displayName": "Alex",
+                "username": "alex.explores",
+                "avatar": null
+              },
+              "status": "pending",
+              "createdAt": "2027-01-12T10:00:00Z",
+              "decidedAt": null
+            }
+          ],
+          "page": {
+            "nextCursor": null,
+            "hasMore": false
+          }
+        }
+      },
+      "ClubReportPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClubReportView"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "id": "3a5c7e9b-1d3f-4b5c-8e7a-9b1d3f5a7c9e",
+              "targetType": "post",
+              "targetId": "9a1c3e5f-7b9d-4f1a-8c3e-5f7a9b1c3d5e",
+              "reason": "spam",
+              "details": null,
+              "status": "open",
+              "resolutionNote": null,
+              "createdAt": "2027-01-12T10:00:00Z"
+            }
+          ],
+          "page": {
+            "nextCursor": null,
+            "hasMore": false
+          }
+        }
+      },
+      "ClubReportView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "targetType": {
+            "$ref": "#/components/schemas/ReportTargetType"
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReportReason"
+          },
+          "details": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "escalated",
+              "dismissed",
+              "actioned"
+            ]
+          },
+          "resolutionNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "targetType",
+          "targetId",
+          "reason",
+          "details",
+          "status",
+          "resolutionNote",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "3a5c7e9b-1d3f-4b5c-8e7a-9b1d3f5a7c9e",
+          "targetType": "post",
+          "targetId": "9a1c3e5f-7b9d-4f1a-8c3e-5f7a9b1c3d5e",
+          "reason": "spam",
+          "details": null,
+          "status": "open",
+          "resolutionNote": null,
+          "createdAt": "2027-01-12T10:00:00Z"
+        }
+      },
+      "CreateStoryRequest": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Your own `story` upload, or the acting club’s; shown once approved (Q-43)",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "actingClubId": {
+            "description": "Publish as this club (staff with `community.moderate`)",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          }
+        },
+        "required": [
+          "mediaId"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "mediaId": "6f8a0c2e-4a6b-4d8f-8a2c-4e6a8b0d2f4a",
+          "caption": "Summit!"
+        }
+      },
+      "StoryView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "author": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonSummary"
+              }
+            ]
+          },
+          "club": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClubSummary"
+              }
+            ]
+          },
+          "media": {
+            "$ref": "#/components/schemas/ContentMedia"
+          },
+          "caption": {
+            "nullable": true,
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "club",
+          "media",
+          "caption",
+          "expiresAt",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "4d6f8a0c-2e4a-4b6d-8f0a-2c4e6a8b0d2f",
+          "author": {
+            "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+            "displayName": "Alex",
+            "username": "alex.explores",
+            "avatar": null
+          },
+          "club": null,
+          "media": {
+            "mediaId": "6f8a0c2e-4a6b-4d8f-8a2c-4e6a8b0d2f4a",
+            "kind": "image",
+            "status": "approved",
+            "url": "https://storage.example.com/signed",
+            "urlExpiresAt": "2027-01-12T10:00:00Z"
+          },
+          "caption": "Summit!",
+          "expiresAt": "2027-01-13T10:00:00Z",
+          "createdAt": "2027-01-12T10:00:00Z"
+        }
+      },
+      "StoryPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoryView"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "id": "4d6f8a0c-2e4a-4b6d-8f0a-2c4e6a8b0d2f",
+              "author": {
+                "id": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+                "displayName": "Alex",
+                "username": "alex.explores",
+                "avatar": null
+              },
+              "club": null,
+              "media": {
+                "mediaId": "6f8a0c2e-4a6b-4d8f-8a2c-4e6a8b0d2f4a",
+                "kind": "image",
+                "status": "approved",
+                "url": "https://storage.example.com/signed",
+                "urlExpiresAt": "2027-01-12T10:00:00Z"
+              },
+              "caption": "Summit!",
+              "expiresAt": "2027-01-13T10:00:00Z",
+              "createdAt": "2027-01-12T10:00:00Z"
+            }
+          ],
+          "page": {
+            "nextCursor": null,
+            "hasMore": false
+          }
+        }
+      },
+      "ResolveClubReportRequest": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "hide",
+              "dismiss"
+            ],
+            "description": "`hide` hides the post, comment or story; `dismiss` closes the report"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "action": "hide",
+          "note": "Off-topic advertising."
+        }
+      },
+      "EscalateReportRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000
+          }
+        },
+        "additionalProperties": false,
+        "example": {
+          "note": "Possible threat; needs the Hobbi team."
+        }
+      },
       "AdminDashboard": {
         "type": "object",
         "properties": {
@@ -23615,7 +27774,7 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991,
-                "description": "Open or escalated reports"
+                "description": "The admins’ report queue (Q-40): escalated reports, and open ones no club handles"
               },
               "moderationOpen": {
                 "type": "integer",
@@ -23691,6 +27850,18 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "visiblePosts": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Posts not hidden or removed (M9)"
+              },
+              "liveStories": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Unexpired stories (M9)"
               }
             },
             "required": [
@@ -23702,7 +27873,9 @@
               "suspendedClubs",
               "publishedActivities",
               "upcomingSessions",
-              "bookingsLast30Days"
+              "bookingsLast30Days",
+              "visiblePosts",
+              "liveStories"
             ],
             "additionalProperties": false
           },
@@ -23736,7 +27909,9 @@
             "suspendedClubs": 1,
             "publishedActivities": 90,
             "upcomingSessions": 410,
-            "bookingsLast30Days": 860
+            "bookingsLast30Days": 860,
+            "visiblePosts": 5400,
+            "liveStories": 120
           },
           "generatedAt": "2027-01-12T10:00:00Z"
         }
@@ -24960,7 +29135,7 @@
             "status": "active",
             "ownerUserId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000013",
             "clubId": null,
-            "messageBody": null
+            "body": null
           },
           "otherOpenReports": 1
         }
@@ -24978,7 +29153,7 @@
           },
           "status": {
             "nullable": true,
-            "description": "The target’s own status (account, club, activity or media status; `removed` for a removed message)",
+            "description": "The target’s own status (account, club, activity, media or content status; `removed` once removed)",
             "type": "string"
           },
           "ownerUserId": {
@@ -24997,9 +29172,9 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
           },
-          "messageBody": {
+          "body": {
             "nullable": true,
-            "description": "For a message: its text, kept for review even after removal",
+            "description": "The text of a message, post, comment or story caption, kept for review even after removal",
             "type": "string"
           }
         },
@@ -25009,7 +29184,7 @@
           "status",
           "ownerUserId",
           "clubId",
-          "messageBody"
+          "body"
         ],
         "additionalProperties": false
       },

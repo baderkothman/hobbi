@@ -51,15 +51,15 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Mutual connections and friends | E | `social.listMutualConnections`, `social.listFriends` | M7 ✅ |
 | | Mute followed clubs | E | `social.updateClubFollow` | M7 ✅ |
 | | Clubs cannot follow | S | Policy: only explorers may follow (BR-CLB-8) | M7 |
-| Community | Personalized feeds | E C | `community.getFeed` | M9 |
-| | Create and manage posts | E C | `community.createPost`, `community.getPost`, `community.updatePost`, `community.deletePost`, `community.listPersonPosts`, `community.listClubPosts` | M9 |
-| | Publish and retrieve stories | E C | `community.createStory`, `community.listStoryFeed`, `community.deleteStory`, plus the S expiry job | M9 |
-| | Associate media with posts | E C | `community.createPost` and `community.updatePost` (`mediaIds`) | M9 |
-| | Like, unlike and comment | E C | `community.likePost`, `community.unlikePost`, `community.listComments`, `community.createComment`, `community.deleteComment` | M9 |
-| | Request club membership | E | `community.requestMembership`, `community.withdrawMembershipRequest` | M9 |
-| | Approve and reject membership | C | `community.listMembershipRequests`, `community.approveMembershipRequest`, `community.rejectMembershipRequest` | M9 |
-| | Retrieve and manage members | C E | `community.listMembers`, `community.removeMember` | M9 |
-| | Pin, unpin and hide posts | C | `community.pinPost`, `community.unpinPost`, `community.hidePost`, `community.unhidePost` | M9 |
+| Community | Personalized feeds | E C | `community.getFeed` | M9 ✅ |
+| | Create and manage posts | E C | `community.createPost`, `community.getPost`, `community.updatePost`, `community.deletePost`, `community.listPersonPosts`, `community.listClubPosts` | M9 ✅ |
+| | Publish and retrieve stories | E C | `community.createStory`, `community.listStoryFeed`, `community.deleteStory`, plus the S expiry job | M9 ✅ |
+| | Associate media with posts | E C | `community.createPost` (`mediaIds`); media is fixed once posted, `community.updatePost` edits text and visibility | M9 ✅ |
+| | Like, unlike and comment | E C | `community.likePost`, `community.unlikePost`, `community.listComments`, `community.createComment`, `community.deleteComment` | M9 ✅ |
+| | Request club membership | E | `community.requestMembership`, `community.withdrawMembershipRequest` | M9 ✅ |
+| | Approve and reject membership | C | `community.listMembershipRequests`, `community.approveMembershipRequest`, `community.rejectMembershipRequest` | M9 ✅ |
+| | Retrieve and manage members | C E | `community.listMembers`, `community.removeMember` | M9 ✅ |
+| | Pin, unpin and hide posts | C | `community.pinPost`, `community.unpinPost`, `community.hidePost`, `community.unhidePost` | M9 ✅ |
 | Messaging | Create and retrieve conversations | E C | `messaging.openConversation`, `messaging.listConversations`, `messaging.getConversation` | M8 ✅ |
 | | Explorer-to-explorer and explorer-to-club | E C | `messaging.openConversation` (target is a user or a club) | M8 ✅ |
 | | Send and retrieve messages | E C | `messaging.sendMessage`, `messaging.listMessages` | M8 ✅ |
@@ -86,8 +86,8 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | Safety & Reports | Report users and content | E C | `safety.createReport` | M7 ✅ (messages M8 ✅) |
 | | Block and unblock | E | `safety.blockPerson`, `safety.unblockPerson`, `safety.listBlocks` | M7 ✅ |
 | | Enforce block restrictions | S | Shared `BlockService` used by social, messaging, community and discovery of people (BR-SAF-1) | M7 onward |
-| | Club community reports | C | `safety.listClubReports`, `safety.resolveClubReport` | M9 |
-| | Escalate to admins | C | `safety.escalateReport` | M9 |
+| | Club community reports | C | `safety.listClubReports`, `safety.resolveClubReport` | M9 ✅ |
+| | Escalate to admins | C | `safety.escalateReport` | M9 ✅ |
 | Club Management | Register clubs | C | `clubs.register` | M3 ✅ |
 | | Profiles, logos and cover media | C | `clubs.updateProfile` | M3 ✅ |
 | | Contact information and locations | C | `clubs.updateProfile`, `clubs.listLocations`, `clubs.createLocation`, `clubs.updateLocation`, `clubs.archiveLocation` | M3 ✅ |

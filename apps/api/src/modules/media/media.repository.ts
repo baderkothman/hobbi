@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database, type DbExecutor } from '../../database/database.module.js';
+import { visiblePost, visibleStory } from '../community/visibility.js';
 import { activities, clubs, clubVerificationDocuments, clubVerificationRequests, media, moderationCases, userProfiles } from '../../database/schema/index.js';
 
 export type MediaRow = typeof media.$inferSelect;
@@ -33,6 +34,16 @@ export class MediaRepository {
       .select()
       .from(media)
       .where(and(inArray(media.id, ids), eq(media.status, 'approved'), sql`NOT ${ownerSuspended()}`));
+  }
+
+  /** Post or story media: visible while a post or story using it is visible to `viewer` (M9). */
+  async visibleThroughContent(id: string, viewer: string | null): Promise<boolean> {
+    const { rows } = await this.db.execute(sql`
+      SELECT 1 FROM post_media pm JOIN posts p ON p.id = pm.post_id WHERE pm.media_id = ${id}::uuid AND ${visiblePost('p', viewer)}
+      UNION ALL
+      SELECT 1 FROM stories s WHERE s.media_id = ${id}::uuid AND ${visibleStory('s', viewer)}
+      LIMIT 1`);
+    return rows.length > 0;
   }
 
   /** True when the media's owner (its club, or the person for personal media) is suspended. */

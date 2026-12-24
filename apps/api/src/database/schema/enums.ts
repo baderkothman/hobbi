@@ -96,3 +96,7 @@ export const reportReason = pgEnum('report_reason', ['spam', 'harassment', 'hate
 export const reportStatus = pgEnum('report_status', ['open', 'escalated', 'dismissed', 'actioned']);
 export const conversationKind = pgEnum('conversation_kind', ['user_user', 'user_club']);
 export const messageKind = pgEnum('message_kind', ['text', 'broadcast', 'system']);
+export const membershipStatus = pgEnum('membership_status', ['pending', 'active', 'rejected', 'withdrawn', 'removed', 'left']);
+export const postVisibility = pgEnum('post_visibility', ['public', 'followers', 'members']);
+/** Posts, comments and stories: `hidden` by club moderators, `removed` by admins (Q-38). */
+export const contentStatus = pgEnum('content_status', ['active', 'hidden', 'removed']);

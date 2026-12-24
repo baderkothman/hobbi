@@ -245,7 +245,7 @@ describe('Administration (M13)', () => {
       const bad = await say(ann, convo.id, 'nasty words');
       const first = await report(bob, 'message', bad.id);
       const viewed = AdminReportView.parse((await get(`/v1/admin/reports/${first.id}`).expect(200)).body);
-      expect(viewed.target).toMatchObject({ exists: true, status: 'visible', messageBody: 'nasty words', ownerUserId: ann.id });
+      expect(viewed.target).toMatchObject({ exists: true, status: 'visible', body: 'nasty words', ownerUserId: ann.id });
       expect(await auditRows('admin.report.message_viewed', bad.id)).toHaveLength(1);
       await request(http).get(`/v1/admin/reports/${first.id}`).set(cid.auth).expect(403);
 
@@ -256,7 +256,7 @@ describe('Administration (M13)', () => {
       });
       const removedEvent = new Promise<unknown>((resolve) => annSocket.once('message.removed', (e: { data: unknown }) => resolve(e.data)));
       const result = AdminReportView.parse((await post(`/v1/admin/reports/${first.id}/remove-content`, { reason: 'Abusive.' }).expect(200)).body);
-      expect(result).toMatchObject({ status: 'actioned', target: { status: 'removed', messageBody: 'nasty words' } });
+      expect(result).toMatchObject({ status: 'actioned', target: { status: 'removed', body: 'nasty words' } });
       expect(await removedEvent).toEqual({ conversationId: convo.id, messageId: bad.id });
       annSocket.close();
       expect(await auditRows('admin.report.message_viewed', bad.id)).toHaveLength(1); // the removal itself logs no view

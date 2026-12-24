@@ -74,7 +74,7 @@ function toReport(r: ReportRow): AdminReportSummary {
   };
 }
 
-const GONE: ReportTargetSummary = { exists: false, label: null, status: null, ownerUserId: null, clubId: null, messageBody: null };
+const GONE: ReportTargetSummary = { exists: false, label: null, status: null, ownerUserId: null, clubId: null, body: null };
 
 /**
  * Activities and the report queue for platform admins (M13, BR-SAF-3). Removing reported content
@@ -181,7 +181,8 @@ export class AdminContentService {
   /** The queue (`open` and `escalated`) by default, oldest first. */
   async listReports(query: AdminReportsQuery): Promise<AdminReportPage> {
     const scope = { status: query.status ?? 'queue', targetType: query.targetType ?? null };
-    const conditions: SQL[] = [query.status ? sql`r.status = ${query.status}::report_status` : sql`r.status IN ('open', 'escalated')`];
+    // Q-40: the admins' queue is everything escalated, plus open reports that no club handles.
+    const conditions: SQL[] = [query.status ? sql`r.status = ${query.status}::report_status` : sql`(r.status = 'escalated' OR (r.status = 'open' AND r.club_id IS NULL))`];
     if (query.targetType) conditions.push(sql`r.target_type = ${query.targetType}::report_target`);
     if (query.cursor) {
       const after = this.cursors.decode<{ at: string; id: string }>(query.cursor, scope);
@@ -304,8 +305,23 @@ export class AdminContentService {
           }
           break;
         }
+        case 'post':
+        case 'comment':
+        case 'story': {
+          const table = report.target_type === 'post' ? 'posts' : report.target_type === 'comment' ? 'post_comments' : 'stories';
+          const { rows } = await tx.execute<{ author_user_id: string; acting_club_id: string | null }>(sql`
+            UPDATE ${sql.raw(table)} SET status = 'removed' WHERE id = ${targetId}::uuid AND status <> 'removed'
+            RETURNING author_user_id, acting_club_id`);
+          if (report.target_type === 'post') await tx.execute(sql`UPDATE posts SET pinned_at = NULL WHERE id = ${targetId}::uuid`);
+          const removed = rows[0];
+          if (removed) {
+            responsible = removed.acting_club_id ? { clubId: removed.acting_club_id } : { userId: removed.author_user_id };
+            await this.notifyRemoval(tx, admin, responsible, 'community.moderate', `Your ${report.target_type} was removed`, input.reason, { [`${report.target_type}Id`]: targetId });
+          }
+          break;
+        }
         default:
-          // Posts, comments, stories and reviews cannot be reported before M9 and M10.
+          // Reviews cannot be reported before M10.
           throw ProblemException.notFound('Nothing to remove.');
       }
       let suspended: string | null = null;
@@ -368,7 +384,7 @@ export class AdminContentService {
     tx: Transaction,
     admin: Principal,
     responsible: { userId?: string; clubId?: string },
-    permission: 'messaging' | 'club.profile' | 'activities.manage',
+    permission: 'messaging' | 'club.profile' | 'activities.manage' | 'community.moderate',
     title: string,
     reason: string,
     data: Record<string, string>,
@@ -386,22 +402,22 @@ export class AdminContentService {
         const r = await one<{ name: string; status: string }>(
           sql`SELECT p.display_name AS name, u.status FROM users u JOIN user_profiles p ON p.user_id = u.id WHERE u.id = ${id}::uuid`,
         );
-        return r ? { exists: true, label: r.name, status: r.status, ownerUserId: id, clubId: null, messageBody: null } : GONE;
+        return r ? { exists: true, label: r.name, status: r.status, ownerUserId: id, clubId: null, body: null } : GONE;
       }
       case 'club': {
         const r = await one<{ name: string; status: string }>(sql`SELECT name, status FROM clubs WHERE id = ${id}::uuid AND deleted_at IS NULL`);
-        return r ? { exists: true, label: r.name, status: r.status, ownerUserId: null, clubId: id, messageBody: null } : GONE;
+        return r ? { exists: true, label: r.name, status: r.status, ownerUserId: null, clubId: id, body: null } : GONE;
       }
       case 'activity': {
         const r = await one<{ title: string; status: string; club_id: string }>(sql`SELECT title, status, club_id FROM activities WHERE id = ${id}::uuid`);
-        return r ? { exists: true, label: r.title, status: r.status, ownerUserId: null, clubId: r.club_id, messageBody: null } : GONE;
+        return r ? { exists: true, label: r.title, status: r.status, ownerUserId: null, clubId: r.club_id, body: null } : GONE;
       }
       case 'media': {
         const r = await one<{ purpose: string; status: string; owner_user_id: string; owner_club_id: string | null }>(
           sql`SELECT purpose, status, owner_user_id, owner_club_id FROM media WHERE id = ${id}::uuid`,
         );
         return r
-          ? { exists: r.status !== 'deleted', label: r.purpose, status: r.status, ownerUserId: r.owner_club_id ? null : r.owner_user_id, clubId: r.owner_club_id, messageBody: null }
+          ? { exists: r.status !== 'deleted', label: r.purpose, status: r.status, ownerUserId: r.owner_club_id ? null : r.owner_user_id, clubId: r.owner_club_id, body: null }
           : GONE;
       }
       case 'message': {
@@ -414,7 +430,28 @@ export class AdminContentService {
               status: r.removed ? 'removed' : 'visible',
               ownerUserId: r.sender_club_id ? null : r.sender_user_id,
               clubId: r.sender_club_id,
-              messageBody: r.body,
+              body: r.body,
+            }
+          : GONE;
+      }
+      case 'post':
+      case 'comment':
+      case 'story': {
+        const r = await one<{ body: string | null; status: string; author_user_id: string; acting_club_id: string | null; community_club_id: string | null }>(
+          type === 'post'
+            ? sql`SELECT body, status, author_user_id, acting_club_id, community_club_id FROM posts WHERE id = ${id}::uuid`
+            : type === 'comment'
+              ? sql`SELECT c.body, c.status, c.author_user_id, c.acting_club_id, p.community_club_id FROM post_comments c JOIN posts p ON p.id = c.post_id WHERE c.id = ${id}::uuid`
+              : sql`SELECT caption AS body, status, author_user_id, acting_club_id, NULL::uuid AS community_club_id FROM stories WHERE id = ${id}::uuid`,
+        );
+        return r
+          ? {
+              exists: true,
+              label: null,
+              status: r.status,
+              ownerUserId: r.acting_club_id ? null : r.author_user_id,
+              clubId: r.acting_club_id ?? r.community_club_id,
+              body: r.body,
             }
           : GONE;
       }

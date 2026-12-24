@@ -312,6 +312,81 @@ BR-ACC-7 does not say what happens to the bookings of a suspended explorer.
 - **Decided (2026-12-24): the default, as built.** They are kept, as BR-CLB-9 keeps a suspended club's bookings. Clubs still see the person as a participant; seats are not released.
 - **Option not taken:** cancel their future bookings and waitlist entries at suspension (`cancelled_by = system`), which a restore would not undo.
 
+### Q-40 Who handles reports about community content (raised in M9)
+
+BR-SAF-2 and BR-SAF-3 let club staff resolve reports about content in their community, but do not say which reports those are.
+
+- **Decided (2026-12-24): the default, as built.**
+  - **To the club (`open`, with `club_id`):** a post inside a club community, or a comment on one, written by a person.
+  - **To the admins (`escalated`, no club):**
+    - content the community's own club wrote, because a club never judges itself (BR-SAF-4);
+    - stories, which belong to no community;
+    - personal posts outside any community.
+  - **The admins' queue** is every `escalated` report plus `open` reports without a club. An escalated report stays visible to the club, read-only.
+
+### Q-41 Club content when the person who wrote it is deleted (raised in M9)
+
+Q-09 deletes a deleted person's posts, comments and stories.
+
+- **Decided (2026-12-24): the default, as built.** content made **as a club** belongs to the club and stays, as club messages do (M8). Personal content goes, with its media.
+
+### Q-42 Community content limits (raised in M9)
+
+- **Decided (2026-12-24): the default, as built.**
+  - **Posts:** up to 5000 characters and up to 10 images or videos.
+  - **Comments:** 1 to 2000 characters.
+  - **Story captions:** up to 200 characters.
+  - **Pinned posts:** at most 3 per community.
+  - **Media** is attached when posting and cannot be changed later; editing covers the text and visibility.
+
+### Q-43 Stories (raised in M9)
+
+- **Decided (2026-12-24): the default, as built.**
+  - **Who sees them:** followers of the person, or of the club for club stories, plus the club's staff, and the author. Anonymous callers see none.
+  - **Media in moderation:** a story can be published before its media is approved, but only its author sees it until then.
+  - **Expiry:** 24 hours after publishing, whatever the moderation. Expired stories are deleted with their media every 10 minutes (with `JOBS_ENABLED`).
+  - **Muted clubs** are left out of the story list, as from the feed (BR-SOC-2).
+
+### Q-44 Hidden posts and the author (raised in M9)
+
+- **Decided (2026-12-24): the default, as built.**
+  - A hidden post stays visible to its author, marked `status: hidden`, and to the community's moderators; it is hidden from everyone else.
+  - Hiding also unpins it.
+  - Removed content (`removed`, by admins) is shown to no one.
+- **No notifications for likes and comments:** BR-NTF-2 has no type for them, so none are sent.
+
+### Q-45 Moderators and blocks inside their community (raised in M9)
+
+Q-34 says a block between people never covers a club. In a community, moderation acts for the club too: if personal blocks or follower-only visibility applied to moderators, a member could post where the moderators cannot see, and block every staff account to dodge moderation.
+
+- **Decided (2026-12-24): the default, as built.**
+  - The community's moderators (owner, or `community.moderate`) see every post and comment in it that is not `removed`, whatever its visibility and whatever blocks they are part of.
+  - They see the author's name and avatar.
+  - This is the M9 exception to the M7 rule that a blocked person looks absent, as read-only threads were the M8 exception (BR-MSG-3).
+  - Outside their community, moderators are ordinary viewers.
+
+### Q-46 A removed member asking to rejoin (raised in M9)
+
+- **Decided (2026-12-24): the default, as built.**
+  - In an `open` club, a person the moderators removed goes through approval if they ask again; otherwise removal would undo itself.
+  - A person who left on their own rejoins as before.
+
+### Q-47 Deleting content that has been reported (raised in M9)
+
+- **Decided (2026-12-24): the default, as built.**
+  - Authors may delete their posts and comments, even while reports about them are open. The content is then gone, and the admin view shows `exists: false`.
+  - Messages cannot be deleted by their authors (M8), so their reports always keep the text.
+  - Keeping reported content for review would be a retention rule; revisit together with Q-09 (legal review).
+
+### Q-48 What muting a club covers (raised in M9)
+
+BR-SOC-2: muting a followed club stops "that club's posts" from appearing in the feed.
+
+- **Decided (2026-12-24): the default, as built.**
+  - Posts **made as the club**, and its stories, leave your feed.
+  - Posts by people in its community still appear if you follow those people or are a member. A muted club no longer brings its community into your feed by itself.
+- **Option not taken:** mute the whole community (the first version built in M9).
+
 ### Q-30 Seats held during the deletion grace period (raised in M5)
 
 During the 14-day grace period (BR-ACC-8) the restricted session allows only the profile, cancelling the deletion, sign-out and sessions. An explorer who requested deletion therefore cannot cancel bookings or leave waitlists, and keeps holding those seats until anonymization releases them. Clubs keep seeing them as participants.
@@ -731,5 +806,35 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **Reports:** the queue is `open` and `escalated`, oldest first. A dismissal closes one report and frees the reporter's open-report slot (closing the M7 hand-off). A removal follows Q-38. An author or target that is already suspended counts as done (`alreadySuspended` in the audit metadata), so a repeat offender's content can still be removed. Dismissing or removing does not log a view of a reported message; only opening the report does.
 - **Statistics** use one grouped scan per table, joined to the series of days.
 - **Post-commit work** (revocations, email, object deletion, socket events) runs step by step after the transaction. Failures are logged and never turn a completed action into an error.
+
+**M9 implementation notes (2026-12-24):**
+
+- **One visibility rule per kind of content.** `visiblePost`, `visibleComment` and `visibleStory` (`apps/api/src/modules/community/visibility.ts`) are parenthesized SQL conditions, as `visiblePerson` is.
+  - **Where they apply:** every post, comment and story the API returns, counts or serves media for: get, the person and club lists, the feed, comments, likes, reports and media access.
+  - **Clauses:**
+    - status (`hidden` for the author and moderators, Q-44; `removed` for no one);
+    - an active author (or an active club, for content made as a club);
+    - an active community club (staff aside);
+    - no block either way with a person (Q-34: never for club content);
+    - visibility (`public`; `followers` of the person or club; `members` and staff of the community).
+  - **Moderators** of a community see everything in it that is not removed, blocks and visibility aside (Q-45).
+  - **Testing:** a table-driven matrix (9 viewers, including a moderator the author blocked, × 4 kinds of post) checks the post, both lists, the comments and the media for each. Removing any one of 11 clauses fails the suite: the post block clause and its club exception (Q-34), followers, members, hidden status, author active, the moderator override, the comment block clause, the story follow clause, the story approved-media clause (through reporting a story still in moderation), and media access through content.
+- **Posting:**
+  - Explorers post as themselves; club accounts post as a club (`actingClubId`, `community.moderate`), which puts the post in that club's community.
+  - Posting inside a community needs an active membership or a staff role.
+  - Media must be the author's own `post` uploads (or the club's), unused, and not failed, rejected or deleted (BR-COM-3).
+- **Likes** are for explorers. Comments are by explorers, or by club accounts as a club.
+- **Media:**
+  - `post` and `story` uploads are open, and are the only purposes that take video. With a `clubId` they need `community.moderate`.
+  - Their media is never public by itself: it is shown only while a post or story using it is visible to the viewer, so it returns 404 once a story expires.
+  - **Two requests racing for the same media:** the unique indexes decide, and the loser gets 422 (tested), never 500.
+  - **Video metadata (Q-23 for video):** QuickTime and MP4 `udta` and `meta` boxes (at the top level, and under `moov`, `trak` and `mdia`) and top-level XMP `uuid` boxes become `free` boxes of the same size with zeroed contents. Chunk offsets stay valid even with `moov` before `mdat`. A file that cannot be walked is rejected. Pure TypeScript, no ffmpeg. The whole video (at most 100 MB) is read into memory once, at completion, and rewritten only when metadata was found, so concurrent completions add up in memory. **Scope:** only metadata boxes are neutralized. Location carried in a timed-metadata *track* inside the media data (some action cameras and drones) is not removed; that would need a track-level rewrite.
+- **Deleting** a post or story deletes it for good, with its media and their files, even when reported (Q-47). Admin removal (Q-38) marks posts, comments and stories `removed` and keeps them for review; the story purge leaves removed stories alone.
+- **Memberships:** the members list pages over every row and then filters what a member may see, so paging never repeats or skips (tested). Removed members rejoin through approval (Q-46).
+- **Feed and mute** follow Q-48.
+- **Query cost (v1):** `commentCount` re-runs the post and comment rules for every comment of every post on a page, and the feed walks posts newest first through the visibility rule. Fine at v1 sizes; denormalized counts or a feed table would come later.
+- **Pins:** at most 3 per community, serialized with a per-club advisory lock. Pinned posts come first on the first page of the club's list; later pages hold only unpinned posts.
+- **Reports:** Q-40 routing; the admin dashboard counts the same queue as the admin list. Club moderators resolve with `hide` (the content is hidden, and every open community report about it is actioned) or `dismiss`, or escalate. Every decision is audit-logged.
+- **Anonymization** (Q-41) deletes personal posts, comments, likes, stories and memberships, and keeps club content (closing the M7 membership hand-off).
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

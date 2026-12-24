@@ -204,6 +204,14 @@ export class AccountsRepository {
       await tx.delete(userFollows).where(or(inArray(userFollows.followerId, ids), inArray(userFollows.followeeId, ids)));
       await tx.delete(clubFollows).where(inArray(clubFollows.userId, ids));
       await tx.delete(userBlocks).where(or(inArray(userBlocks.blockerId, ids), inArray(userBlocks.blockedId, ids)));
+      // Community (M9, Q-09, Q-41): their personal posts (with likes, comments and post media rows),
+      // comments, likes, stories and memberships go. Content made as a club belongs to the club and stays.
+      const idList = sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `);
+      await tx.execute(sql`DELETE FROM posts WHERE author_user_id IN (${idList}) AND acting_club_id IS NULL`);
+      await tx.execute(sql`DELETE FROM post_comments WHERE author_user_id IN (${idList}) AND acting_club_id IS NULL`);
+      await tx.execute(sql`DELETE FROM post_likes WHERE user_id IN (${idList})`);
+      await tx.execute(sql`DELETE FROM stories WHERE author_user_id IN (${idList}) AND acting_club_id IS NULL`);
+      await tx.execute(sql`DELETE FROM club_memberships WHERE user_id IN (${idList})`);
 
       await tx
         .update(userProfiles)

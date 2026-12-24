@@ -52,7 +52,7 @@ export class AdminOverviewController {
     operationId: 'admin.getDashboard',
     summary: 'Platform dashboard',
     description:
-      'The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users. Posts, reviews and campaigns join with their milestones.',
+      'The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users. Reviews and campaigns join with their milestones.',
     auth: 'required',
     access: ADMIN,
     success: { status: 200, description: 'The dashboard', schema: AdminDashboard },
@@ -300,7 +300,7 @@ export class AdminReportsController {
     tag: 'Administration',
     operationId: 'admin.listReports',
     summary: 'List reports',
-    description: 'The queue (`open` and `escalated`) by default, oldest first; filter by status or target type.',
+    description: 'The admins’ queue by default: every `escalated` report, plus `open` reports that no club community handles (Q-40). Oldest first; filter by status or target type.',
     auth: 'required',
     access: ADMIN,
     success: { status: 200, description: 'A page of reports', schema: AdminReportPage },

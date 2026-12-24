@@ -8,6 +8,7 @@ import { reports } from '../../database/schema/index.js';
 import type { Principal } from '../auth/principal.js';
 import { MediaService } from '../media/media.service.js';
 import { MessagingService } from '../messaging/messaging.service.js';
+import { visibleComment, visiblePost, visibleStory } from '../community/visibility.js';
 
 /**
  * Reports (BR-SAF-2..4). The target must exist and be one the reporter could see, **blocks
@@ -15,10 +16,10 @@ import { MessagingService } from '../messaging/messaging.service.js';
  *
  * Reports about users, clubs, activities and media are outside any club community, so they go
  * straight to the admins (`escalated`, per the report state machine) with no `club_id`: a club never
- * sees reports about itself, its activities or its media (BR-SAF-4). Community content (posts,
- * comments, stories) arrives with M9 and reviews with M10; until then those targets do not exist
- * (404). Messages (M8) are private, not community content, so they go to the admins too. The admin
- * queue is M13.
+ * sees reports about itself, its activities or its media (BR-SAF-4). Posts and comments inside a
+ * club community (M9) go to that community's moderators as `open` (Q-40); stories and personal
+ * content go to the admins. Messages (M8) are private, so they go to the admins too. Reviews
+ * arrive with M10.
  */
 @Injectable()
 export class ReportsService {
@@ -32,7 +33,8 @@ export class ReportsService {
     if (input.targetType === 'user' && input.targetId === reporter.id) {
       throw ProblemException.businessRule('CANNOT_REPORT_SELF', 'You cannot report yourself');
     }
-    if (!(await this.targetExists(reporter, input.targetType, input.targetId))) throw ProblemException.notFound('Nothing to report here.');
+    const community = await this.communityTarget(reporter, input.targetType, input.targetId);
+    if (community === null && !(await this.targetExists(reporter, input.targetType, input.targetId))) throw ProblemException.notFound('Nothing to report here.');
     try {
       const [row] = await this.db
         .insert(reports)
@@ -42,7 +44,9 @@ export class ReportsService {
           targetId: input.targetId,
           reason: input.reason,
           details: input.details ?? null,
-          status: 'escalated',
+          // Q-40: content inside a club community goes to its moderators first; the rest to the admins.
+          clubId: community?.clubId ?? null,
+          status: community?.clubId ? 'open' : 'escalated',
         })
         .returning();
       return {
@@ -59,6 +63,33 @@ export class ReportsService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Posts, comments and stories (M9): `null` for other types. The target must exist, not be
+   * removed, and be visible to the reporter, blocks aside (a victim blocks, then reports).
+   * `clubId` is the community whose moderators handle it, unless the club itself wrote it.
+   */
+  private async communityTarget(reporter: Principal, type: CreateReportRequest['targetType'], id: string): Promise<{ clubId: string | null } | null> {
+    if (type !== 'post' && type !== 'comment' && type !== 'story') return null;
+    const blockedWith = (author: ReturnType<typeof sql>) => sql`EXISTS (SELECT 1 FROM user_blocks b
+      WHERE (b.blocker_id = ${reporter.id}::uuid AND b.blocked_id = ${author}) OR (b.blocker_id = ${author} AND b.blocked_id = ${reporter.id}::uuid))`;
+    const query =
+      type === 'post'
+        ? sql`SELECT p.author_user_id AS author, p.acting_club_id AS acting, p.community_club_id AS community FROM posts p
+              WHERE p.id = ${id}::uuid AND p.status <> 'removed' AND (${visiblePost('p', reporter.id)} OR (p.acting_club_id IS NULL AND ${blockedWith(sql`p.author_user_id`)}))`
+        : type === 'comment'
+          ? sql`SELECT c.author_user_id AS author, c.acting_club_id AS acting, p.community_club_id AS community FROM post_comments c JOIN posts p ON p.id = c.post_id
+                WHERE c.id = ${id}::uuid AND c.status <> 'removed' AND (${visibleComment('c', 'p', reporter.id)} OR (c.acting_club_id IS NULL AND ${blockedWith(sql`c.author_user_id`)}))`
+          : sql`SELECT s.author_user_id AS author, s.acting_club_id AS acting, NULL::uuid AS community FROM stories s
+                WHERE s.id = ${id}::uuid AND s.status <> 'removed' AND s.expires_at > now()
+                  AND (${visibleStory('s', reporter.id)} OR (s.acting_club_id IS NULL AND ${blockedWith(sql`s.author_user_id`)}))`;
+    const { rows } = await this.db.execute<{ author: string; acting: string | null; community: string | null }>(query);
+    const target = rows[0];
+    if (!target) throw ProblemException.notFound('Nothing to report here.');
+    if (target.author === reporter.id && !target.acting) throw ProblemException.businessRule('CANNOT_REPORT_SELF', 'You cannot report your own content');
+    // Content written as the community's own club goes to the admins: a club never judges itself.
+    return { clubId: target.community && target.acting !== target.community ? target.community : null };
   }
 
   private async targetExists(reporter: Principal, type: CreateReportRequest['targetType'], id: string): Promise<boolean> {
@@ -80,7 +111,7 @@ export class ReportsService {
         return verdict === 'reportable';
       }
       default:
-        return false; // post, comment, story, review: not built yet (M9, M10)
+        return false; // review: not built yet (M10)
     }
   }
 }

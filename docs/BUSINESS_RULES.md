@@ -139,7 +139,7 @@ stateDiagram-v2
 | BR-SOC-3 | Friends are people who follow each other. Mutual connections are people that both the viewer and the target follow [Q-13]. |
 | BR-SAF-1 | Blocking removes follows in both directions and hides each user's profile, posts, comments and stories from the other; they look as if they do not exist (404). New conversations and messages between the two are refused. *As built in M7:* also search, follower, following and mutual lists, counts and avatars; any non-admin account can be blocked; unblocking does not restore follows; blocking never prevents reporting. *M8:* a message thread stays readable (BR-MSG-3), and its messages stay reportable. |
 | BR-SAF-2 | Anyone signed in can report a user, post, comment, story, message, club, activity, review or media item, with a reason [Q-33]. If a report concerns content inside a club community, the club's staff with `community.moderate` can see it. |
-| BR-SAF-3 | Club staff can resolve community reports by hiding the content or dismissing the report. They can also escalate a report to the platform admins. Only an admin can remove content, or suspend a user or club, across the platform. |
+| BR-SAF-3 | Club staff can resolve community reports by hiding the content or dismissing the report. They can also escalate a report to the platform admins. Only an admin can remove content, or suspend a user or club, across the platform. *As built in M9:* which reports reach a club follows [Q-40]. |
 | BR-SAF-4 | Reporters are never revealed to the club or to the reported user. |
 
 ### Report state machine
@@ -159,11 +159,11 @@ stateDiagram-v2
 | ID | Rule |
 |---|---|
 | BR-COM-1 | Posts are authored by a user. Staff with `community.moderate` can post **as the club** (`acting_club_id`). A post placed inside a club community needs an active membership or a staff role. |
-| BR-COM-2 | Visibility can be `public`, `followers` (followers of the author, or of the acting club) or `members` (active members of the community club). |
-| BR-COM-3 | Attached media must belong to the author or the acting club. Media is shown only after it is `approved`; until then the post is shown without it. |
+| BR-COM-2 | Visibility can be `public`, `followers` (followers of the author, or of the acting club) or `members` (active members of the community club). *As built in M9:* plus blocks (never for club content), hidden posts for authors and moderators [Q-44], and active authors and clubs; one SQL rule everywhere. |
+| BR-COM-3 | Attached media must belong to the author or the acting club. Media is shown only after it is `approved`; until then the post is shown without it. *As built in M9:* the author's own `post` uploads (or the club's), at most 10 [Q-42]; post and story media is visible only through visible content; video metadata is stripped. |
 | BR-COM-4 | Staff with `community.moderate` can pin, unpin, hide or unhide posts in their club's community. The author can always edit or delete their own posts. |
-| BR-COM-5 | Stories expire after 24 hours [Q-13], and a job purges them. |
-| BR-COM-6 | A membership request is `pending`, or immediately `active` when the club setting `membership_mode` is `open`. Staff approve or reject requests. The requester can withdraw. A member can leave, and staff can remove a member. |
+| BR-COM-5 | Stories expire after 24 hours [Q-13], and a job purges them. *As built in M9:* followers only; media must be approved first [Q-43]. |
+| BR-COM-6 | A membership request is `pending`, or immediately `active` when the club setting `membership_mode` is `open`. Staff approve or reject requests. The requester can withdraw. A member can leave, and staff can remove a member. *As built in M9:* moderators are notified of requests (`membership.requested`) and the person of an approval (`membership.approved`). |
 | BR-COM-7 | Likes are idempotent. Comments can be deleted by their author, by the post's author, or by community staff. |
 
 ```mermaid

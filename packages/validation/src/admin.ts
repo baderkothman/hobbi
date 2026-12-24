@@ -197,10 +197,10 @@ export const ReportTargetSummary = z
   .object({
     exists: z.boolean(),
     label: z.string().nullable().meta({ description: 'A name or title to show' }),
-    status: z.string().nullable().meta({ description: 'The target’s own status (account, club, activity or media status; `removed` for a removed message)' }),
+    status: z.string().nullable().meta({ description: 'The target’s own status (account, club, activity, media or content status; `removed` once removed)' }),
     ownerUserId: Uuid.nullable().meta({ description: 'The person responsible: the user, the media owner or the message’s author' }),
     clubId: Uuid.nullable().meta({ description: 'The club concerned, if any' }),
-    messageBody: z.string().nullable().meta({ description: 'For a message: its text, kept for review even after removal' }),
+    body: z.string().nullable().meta({ description: 'The text of a message, post, comment or story caption, kept for review even after removal' }),
   })
   .meta({ id: 'ReportTargetSummary' });
 export type ReportTargetSummary = z.infer<typeof ReportTargetSummary>;
@@ -247,7 +247,7 @@ export const AdminReportView = AdminReportSummary.extend({
   examples: [
     {
       ...EXAMPLE_REPORT,
-      target: { exists: true, label: 'Chris', status: 'active', ownerUserId: EXAMPLE_REPORT.targetId, clubId: null, messageBody: null },
+      target: { exists: true, label: 'Chris', status: 'active', ownerUserId: EXAMPLE_REPORT.targetId, clubId: null, body: null },
       otherOpenReports: 1,
     },
   ],
@@ -311,11 +311,11 @@ export type AuditLogPage = z.infer<typeof AuditLogPage>;
 
 // ------------------------------------------------------ dashboard and stats
 
-/** Counts of what exists today. Posts, reviews and campaigns join with their milestones. */
+/** Counts of what exists today. Reviews and campaigns join with their milestones. */
 export const AdminDashboard = z
   .object({
     queues: z.object({
-      reports: z.int().meta({ description: 'Open or escalated reports' }),
+      reports: z.int().meta({ description: 'The admins’ report queue (Q-40): escalated reports, and open ones no club handles' }),
       moderationOpen: z.int(),
       moderationEscalated: z.int(),
       verificationRequests: z.int().meta({ description: 'Submitted or waiting for more information' }),
@@ -330,6 +330,8 @@ export const AdminDashboard = z
       publishedActivities: z.int(),
       upcomingSessions: z.int(),
       bookingsLast30Days: z.int(),
+      visiblePosts: z.int().meta({ description: 'Posts not hidden or removed (M9)' }),
+      liveStories: z.int().meta({ description: 'Unexpired stories (M9)' }),
     }),
     generatedAt: Timestamp,
   })
@@ -338,7 +340,7 @@ export const AdminDashboard = z
     examples: [
       {
         queues: { reports: 3, moderationOpen: 5, moderationEscalated: 1, verificationRequests: 2 },
-        totals: { explorers: 1200, clubAccounts: 40, suspendedUsers: 2, clubs: 35, verifiedClubs: 30, suspendedClubs: 1, publishedActivities: 90, upcomingSessions: 410, bookingsLast30Days: 860 },
+        totals: { explorers: 1200, clubAccounts: 40, suspendedUsers: 2, clubs: 35, verifiedClubs: 30, suspendedClubs: 1, publishedActivities: 90, upcomingSessions: 410, bookingsLast30Days: 860, visiblePosts: 5400, liveStories: 120 },
         generatedAt: EXAMPLE_AT,
       },
     ],

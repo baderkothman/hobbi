@@ -20,7 +20,7 @@ interface AuditRow extends Record<string, unknown> {
 
 /**
  * Read-only platform views (M13): the dashboard, daily statistics and the audit log. Only what
- * exists is counted: posts, reviews and campaigns join with M9 to M11. Admin accounts are never
+ * exists is counted: reviews and campaigns join with M10 and M11. Admin accounts are never
  * counted as users.
  */
 @Injectable()
@@ -33,7 +33,7 @@ export class AdminInsightsService {
   async dashboard(): Promise<AdminDashboard> {
     const { rows } = await this.db.execute<Record<string, number>>(sql`
       SELECT
-        (SELECT count(*)::int FROM reports WHERE status IN ('open', 'escalated')) AS reports,
+        (SELECT count(*)::int FROM reports WHERE status = 'escalated' OR (status = 'open' AND club_id IS NULL)) AS reports,
         (SELECT count(*)::int FROM moderation_cases WHERE status = 'open') AS moderation_open,
         (SELECT count(*)::int FROM moderation_cases WHERE status = 'escalated') AS moderation_escalated,
         (SELECT count(*)::int FROM club_verification_requests WHERE status IN ('submitted', 'needs_info')) AS verification_requests,
@@ -45,7 +45,9 @@ export class AdminInsightsService {
         (SELECT count(*)::int FROM clubs WHERE deleted_at IS NULL AND status = 'suspended') AS suspended_clubs,
         (SELECT count(*)::int FROM activities WHERE status = 'published') AS published_activities,
         (SELECT count(*)::int FROM activity_sessions WHERE status = 'scheduled' AND starts_at > now()) AS upcoming_sessions,
-        (SELECT count(*)::int FROM bookings WHERE created_at > now() - interval '30 days') AS bookings_30d`);
+        (SELECT count(*)::int FROM bookings WHERE created_at > now() - interval '30 days') AS bookings_30d,
+        (SELECT count(*)::int FROM posts WHERE status = 'active') AS visible_posts,
+        (SELECT count(*)::int FROM stories WHERE status = 'active' AND expires_at > now()) AS live_stories`);
     const r = rows[0]!;
     return {
       queues: {
@@ -64,6 +66,8 @@ export class AdminInsightsService {
         publishedActivities: r.published_activities!,
         upcomingSessions: r.upcoming_sessions!,
         bookingsLast30Days: r.bookings_30d!,
+        visiblePosts: r.visible_posts!,
+        liveStories: r.live_stories!,
       },
       generatedAt: new Date().toISOString(),
     };

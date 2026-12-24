@@ -249,14 +249,16 @@ erDiagram
     post_visibility visibility "public|followers|members"
     content_status status "active|hidden|removed"
     timestamptz pinned_at
-    timestamptz deleted_at
+    timestamptz edited_at
   }
   stories {
     uuid id PK
     uuid author_user_id FK
     uuid acting_club_id FK
-    uuid media_id FK
-    timestamptz expires_at
+    uuid media_id FK "unique"
+    text caption "up to 200"
+    content_status status
+    timestamptz expires_at "created + 24 h"
   }
   reports {
     uuid id PK
@@ -465,7 +467,9 @@ Anonymization removes manager seats and pending invitations, and leaves club-own
 | `conversation_participants` | exactly one of `user_id` and `club_id` is set: `num_nonnulls(user_id, club_id) = 1` |
 | `conversations` | `club_id` is set exactly for `user_club` |
 | `messages` | `char_length(body) between 1 and 4000` |
-| `posts` | `community_club_id is not null` when `visibility = 'members'` |
+| `posts` | `community_club_id is not null` when `visibility = 'members'`; `acting_club_id` is null or equals `community_club_id`; body at most 5000 characters |
+| `post_comments` | body 1 to 2000 characters |
+| `stories` | caption at most 200 characters |
 
 ### Main indexes
 

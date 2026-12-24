@@ -210,8 +210,9 @@ describe('Media and moderation (M2)', () => {
       expect(problem(video).code).toBe('MEDIA_TYPE_NOT_ALLOWED');
       const big = await request(http).post('/v1/media/uploads').set(owner.auth).send({ purpose: 'avatar', contentType: 'image/png', sizeBytes: 11 * 1024 * 1024 }).expect(422);
       expect(problem(big).code).toBe('MEDIA_TOO_LARGE');
-      // Purposes are opened by the milestone that owns them.
-      await request(http).post('/v1/media/uploads').set(owner.auth).send({ purpose: 'post', contentType: 'image/png', sizeBytes: 10 }).expect(400);
+      // Purposes are opened by the milestone that owns them; only post and story (M9) take video.
+      await request(http).post('/v1/media/uploads').set(owner.auth).send({ purpose: 'post', contentType: 'video/mp4', sizeBytes: 10 }).expect(201);
+      expect(problem(await request(http).post('/v1/media/uploads').set(owner.auth).send({ purpose: 'avatar', contentType: 'video/mp4', sizeBytes: 10 }).expect(422)).code).toBe('MEDIA_TYPE_NOT_ALLOWED');
       await request(http).post('/v1/media/uploads').send({ purpose: 'avatar', contentType: 'image/png', sizeBytes: 10 }).expect(401);
     });
 

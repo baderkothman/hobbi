@@ -27,7 +27,7 @@ export type MediaPurpose = z.infer<typeof MediaPurpose>;
 
 /** Purposes `POST /v1/media/uploads` accepts today. */
 export const UploadPurpose = z
-  .enum(['avatar', 'club_logo', 'club_cover', 'activity_cover', 'verification_document'])
+  .enum(['avatar', 'post', 'story', 'club_logo', 'club_cover', 'activity_cover', 'verification_document'])
   .meta({ id: 'UploadPurpose', description: 'Purposes currently open for upload' });
 
 /** Purposes owned by a club: they need `clubId`. */
@@ -91,12 +91,16 @@ export const InitiateUploadRequest = z
     purpose: UploadPurpose,
     contentType: MediaContentType,
     sizeBytes: z.int().min(1).max(MAX_VIDEO_BYTES),
-    clubId: Uuid.optional().meta({ description: 'Required for club purposes (`club_logo`, `club_cover`, `verification_document`); not allowed otherwise' }),
+    clubId: Uuid.optional().meta({
+      description:
+        'Required for club purposes (`club_logo`, `club_cover`, `activity_cover`, `verification_document`); optional for `post` and `story` (media posted as that club); not allowed otherwise',
+    }),
   })
   .superRefine((value, ctx) => {
     const clubPurpose = (CLUB_PURPOSES as readonly string[]).includes(value.purpose);
+    const eitherPurpose = value.purpose === 'post' || value.purpose === 'story';
     if (clubPurpose && !value.clubId) ctx.addIssue({ code: 'custom', path: ['clubId'], message: 'Required for this purpose' });
-    if (!clubPurpose && value.clubId) ctx.addIssue({ code: 'custom', path: ['clubId'], message: 'Not allowed for this purpose' });
+    if (!clubPurpose && !eitherPurpose && value.clubId) ctx.addIssue({ code: 'custom', path: ['clubId'], message: 'Not allowed for this purpose' });
   })
   .meta({
     id: 'InitiateUploadRequest',
