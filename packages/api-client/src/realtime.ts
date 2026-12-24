@@ -51,9 +51,8 @@ export interface RealtimeOptions {
   /** Called when the handshake is refused (`connect_error` with `UNAUTHORIZED`). */
   onUnauthorized?: () => void;
   /**
-   * Socket.IO transports, in order. Default `['websocket', 'polling']`. Native currently uses
-   * `['polling']`: React Native's WebSocket sends an `Origin` header, which the API refuses for
-   * origins outside CORS_ORIGINS even with a bearer token (FRONTEND_API_GAPS G-15).
+   * Socket.IO transports, in order. Default `['websocket', 'polling']`; with `websocket` alone there
+   * is no polling fallback and no upgrade (used to prove a client really runs over WebSocket).
    */
   transports?: ('websocket' | 'polling')[];
 }

@@ -1,0 +1,47 @@
+# FD-07 / G-16: in Arabic, dates come from the Intl polyfill with Western digits (ar-u-nu-latn).
+appId: ${APP_ID}
+env:
+  EMAIL: web-e2e-explorer@example.com
+---
+- runFlow: launch-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: welcome-sign-in
+    timeout: 90000
+- tapOn:
+    text: العربية
+    optional: true
+- extendedWaitUntil:
+    visible: تسجيل الدخول
+    timeout: 60000
+- runFlow: sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible: المظهر
+    timeout: 30000
+- tapOn: الجلسات وكلمة المرور وتسجيل الخروج
+- extendedWaitUntil:
+    visible: هذا الجهاز
+    timeout: 20000
+# Relative times are Arabic ("منذ …") and use Western digits, never Arabic-Indic ones.
+- assertVisible: "آخر نشاط .*"
+- assertNotVisible: ".*[٠-٩].*"
+- takeScreenshot: screenshots/security-ar
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: الإعدادات
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- tapOn: English
+- extendedWaitUntil:
+    visible: Appearance
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: sign-out
+- tapOn:
+    id: sign-out

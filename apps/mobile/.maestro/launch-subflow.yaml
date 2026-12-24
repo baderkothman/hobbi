@@ -14,6 +14,11 @@ appId: ${APP_ID}
     commands:
       - clearState
 - openLink: ${APP_URL}
+# Expo Go shows its developer-menu sheet once after its data is cleared; it can appear late.
+- extendedWaitUntil:
+    visible: Continue
+    timeout: 15000
+    optional: true
 - tapOn:
     text: Continue
     optional: true

@@ -1,6 +1,6 @@
 # Frontend Test Results
 
-Phase 3 (foundation), 2026-12-24, branch `feat/frontend-foundation`. Every result below was run against the **real local API** (`node --env-file=.env dist/main.js`, PostgreSQL 17 and MinIO in Docker). There are no mocks; the only fixtures are the isolated component galleries. Untested areas are listed at the end and are **not** claimed as working.
+Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend-foundation`. Every result below was run against the **real local API** (`node --env-file=.env dist/main.js`, PostgreSQL 17 and MinIO in Docker). There are no mocks; the only fixtures are the isolated component galleries. Untested areas are listed at the end and are **not** claimed as working.
 
 ## Workspace checks
 
@@ -50,7 +50,8 @@ Phase 3 (foundation), 2026-12-24, branch `feat/frontend-foundation`. Every resul
 | `club-shell`: club account routing, no-club state, sign-out | ✅ | ✅ |
 | `admin-web-only`: FD-03 screen for admins | ✅ | ✅ |
 | `rtl-language`: Arabic UI and back to English (in Expo Go: Arabic text, left-to-right layout, restart notice, per G-13) | ✅ | ✅ |
-| `explorer-session` realtime step: the in-app socket over long-polling (G-15) connects and receives its first event | ✅ | ✅ |
+| `explorer-session` realtime step: the in-app socket connects and receives its first event. In Phase 4 this was re-run with `transports: ['websocket']` only (no polling fallback). | ✅ | ✅ |
+| `arabic-dates` (Phase 4): Arabic relative times through the Intl polyfill, with Western digits | ✅ | ✅ |
 | `gallery`: which glass implementation rendered (asserted) | ✅ `liquid-glass` (system `GlassView`) | ✅ `blur` (`BlurView` with `BlurTargetView`) |
 
 No runtime errors were logged by Metro during the final runs. The implementation each platform used is asserted by the `gallery` flow, not inferred from screenshots. Screenshots were reviewed for the iOS welcome, settings and Arabic screens and the Android settings and gallery.

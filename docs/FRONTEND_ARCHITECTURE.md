@@ -17,9 +17,9 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
   - **NativeTabs are deferred to Phase 4.** Phase 3 has a single signed-in screen per role, and a one-tab bar would be misleading. `expo-router/native-tabs` is present in 58.1.2.
   - Glass follows LIQUID_GLASS §2: `GlassView` on iOS 26, `BlurView` with `BlurTargetView` on Android 12+, opaque elsewhere.
 - **Deviations caused by findings:**
-  - Native realtime uses Socket.IO long-polling (G-15).
-  - Native dates fall back without Intl (G-16).
-  - The local API has to be started with `node --env-file=.env dist/main.js` (G-14).
+  - Native realtime ran over long-polling until G-15 was fixed on the API; it is WebSocket-first again, proven on both simulators with the polling fallback removed.
+  - Native Intl comes from the `@formatjs` polyfills (G-16, resolved).
+  - `pnpm --filter api dev` works for the web app again (G-14, resolved).
   - Expo Go can't flip RTL layout (G-13).
 - **Interim landing:** until P01 and each role's home ship, signed-in users land on Settings, and `/{lang}` redirects into the signed-in area. Navigation entries for unbuilt screens are declared but hidden (`ready: false`), so there are no dead links.
 - **Dependencies installed** (FD-09):
