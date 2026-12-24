@@ -9,6 +9,8 @@ const MEDIA_UPLOAD_REQUEST = 'hobbi:throttle:media-upload-request';
 const INVITATION_REQUEST = 'hobbi:throttle:invitation-request';
 const ANNOUNCEMENT_REQUEST = 'hobbi:throttle:announcement-request';
 const REPORT_REQUEST = 'hobbi:throttle:report-request';
+const BROADCAST_REQUEST = 'hobbi:throttle:broadcast-request';
+const MESSAGE_SEND = 'hobbi:throttle:message-send';
 
 /** Sign-in, sign-up and password change: limited per IP and per email (API_STANDARDS §12). */
 export const CredentialAttempt = () => SetMetadata(CREDENTIAL_ATTEMPT, true);
@@ -22,6 +24,10 @@ export const InvitationRequest = () => SetMetadata(INVITATION_REQUEST, true);
 export const AnnouncementRequest = () => SetMetadata(ANNOUNCEMENT_REQUEST, true);
 /** Reports: limited per account per hour, so reporting cannot be used to flood the admin queue. */
 export const ReportRequest = () => SetMetadata(REPORT_REQUEST, true);
+/** Broadcasts to participants: limited per account per hour, so participants are not flooded. */
+export const BroadcastRequest = () => SetMetadata(BROADCAST_REQUEST, true);
+/** Sent messages: limited per account per minute (API_STANDARDS §12). */
+export const MessageSend = () => SetMetadata(MESSAGE_SEND, true);
 
 type Req = { ip?: string; user?: { id?: string }; body?: { email?: unknown } };
 
@@ -114,6 +120,26 @@ export class AppThrottlerGuard extends ThrottlerGuard {
               ttl: 3_600_000,
               limit: env.ANNOUNCEMENT_RATE_LIMIT_PER_HOUR,
               skipIf: marked(ANNOUNCEMENT_REQUEST),
+              getTracker: (req) => {
+                const user = (req as Req).user;
+                return user?.id ? `user:${user.id}` : ipKey(req as Req);
+              },
+            },
+            {
+              name: 'messagesPerAccount',
+              ttl: 60_000,
+              limit: env.MESSAGE_RATE_LIMIT_PER_MINUTE,
+              skipIf: marked(MESSAGE_SEND),
+              getTracker: (req) => {
+                const user = (req as Req).user;
+                return user?.id ? `user:${user.id}` : ipKey(req as Req);
+              },
+            },
+            {
+              name: 'broadcastsPerAccount',
+              ttl: 3_600_000,
+              limit: env.BROADCAST_RATE_LIMIT_PER_HOUR,
+              skipIf: marked(BROADCAST_REQUEST),
               getTracker: (req) => {
                 const user = (req as Req).user;
                 return user?.id ? `user:${user.id}` : ipKey(req as Req);

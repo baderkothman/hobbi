@@ -2375,12 +2375,194 @@ export interface paths {
         put?: never;
         /**
          * Report a person or content
-         * @description Reports a user, club, activity or media item with a reason (Q-33); posts, comments, stories, messages and reviews become reportable with their milestones. You can report someone you blocked. Reporters are never revealed to the club or the reported person (BR-SAF-4). Reports outside a club community go straight to the Hobbi team. One open report per target; limited per account per hour.
+         * @description Reports a user, club, activity, media item or message with a reason (Q-33); posts, comments, stories and reviews become reportable with their milestones. You can report someone you blocked, and a message from them: its thread stays readable. A message is reportable by the other side of its conversation, never by its own side (`CANNOT_REPORT_SELF`). Reporters are never revealed to the club or the reported person (BR-SAF-4). Reports outside a club community go straight to the Hobbi team. One open report per target; limited per account per hour.
          *
          *     **Authentication:** required (cookie session or bearer token)
          *     **Access:** Any signed-in account; the target must exist and be one you could see.
          */
         post: operations["safety.createReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List conversations
+         * @description Your inbox, or a club’s with `asClubId`, most recent first, with each conversation’s unread count (BR-MSG-5), mute state and last message. A person you can no longer see (a block, a suspended or deleted account) shows as `person: null`, and the thread is read-only (`canSend: false`, BR-MSG-3).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Explorers (own inbox); staff with `messaging` (`asClubId`).
+         */
+        get: operations["messaging.listConversations"];
+        put?: never;
+        /**
+         * Open a conversation
+         * @description Returns the conversation with a person or a club, creating it if needed (BR-MSG-1): there is one per pair. Explorer to explorer needs the other person to be visible to you (no block either way, BR-SAF-1). Explorer to club needs an active club. A club starts one (`asClubId`) only with an explorer who follows it or has booked or queued for its activities (Q-35). A new conversation shows in inboxes once it has a message.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Explorers as themselves; club accounts with `asClubId` (staff with `messaging`).
+         */
+        post: operations["messaging.openConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count unread messages
+         * @description Unread conversations and messages in your inbox, or a club’s with `asClubId`. Muted conversations still count (BR-MSG-7).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Explorers (own inbox); staff with `messaging` (`asClubId`).
+         */
+        get: operations["messaging.getUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/{conversationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View a conversation
+         * @description One conversation as your side sees it, with how far the other side has read (read indicators).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** PARTICIPANT: the person in the conversation, or staff with `messaging` of the club in it (as the club). Anyone else gets 404.
+         */
+        get: operations["messaging.getConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/{conversationId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List messages
+         * @description Newest first, by `(createdAt, id)`. After a reconnect, clients read the first page again to catch up: realtime delivery is at most once. A message sent as a club names the club, never the staff member.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** PARTICIPANT: the person in the conversation, or staff with `messaging` of the club in it (as the club). Anyone else gets 404.
+         */
+        get: operations["messaging.listMessages"];
+        put?: never;
+        /**
+         * Send a message
+         * @description Plain text, 1 to 4000 characters (BR-MSG-4). Idempotent per `clientMessageId`: sending the same id and text again returns the first message. Staff send as the club (BR-MSG-2). The other side gets a `message.received` notification unless it muted the conversation (BR-MSG-7); while one is unread, further messages add none (Q-36). Notifications never contain the text. Limited per account per minute. Realtime clients receive it as Socket.IO events (WEBSOCKET_EVENTS.md).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** PARTICIPANT: the person in the conversation, or staff with `messaging` of the club in it (as the club). Anyone else gets 404.
+         */
+        post: operations["messaging.sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/{conversationId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a conversation read
+         * @description Moves your side’s read position to `lastReadMessageId`, or to the latest message. It never moves backwards (BR-MSG-5). Your message notifications for this conversation are marked read too. The other side receives `conversation.read`.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** PARTICIPANT: the person in the conversation, or staff with `messaging` of the club in it (as the club). Anyone else gets 404.
+         */
+        post: operations["messaging.markConversationRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/{conversationId}/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mute a conversation
+         * @description Idempotent. Unread still counts; no push or notification (BR-MSG-7). A club’s mute applies to all its staff (BR-MSG-2).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** PARTICIPANT: the person in the conversation, or staff with `messaging` of the club in it (as the club). Anyone else gets 404.
+         */
+        put: operations["messaging.muteConversation"];
+        post?: never;
+        /**
+         * Unmute a conversation
+         * @description Idempotent.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** PARTICIPANT: the person in the conversation, or staff with `messaging` of the club in it (as the club). Anyone else gets 404.
+         */
+        delete: operations["messaging.unmuteConversation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/activities/{activityId}/broadcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Message the participants
+         * @description Sends one message, as the club, to every approved participant of the activity, or of one session (`sessionId`) (BR-MSG-6). Each copy lands in the participant’s conversation with the club, which is created if needed. The activity’s sessions count when not cancelled and ended less than 7 days ago. Participants who muted the club conversation get the message without a push. Limited per account per hour. Realtime clients receive it as Socket.IO events (WEBSOCKET_EVENTS.md).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Staff with `messaging` of the activity’s club.
+         */
+        post: operations["messaging.broadcastToParticipants"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2522,7 +2704,7 @@ export interface components {
          * @description Stable error code
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR" | "CLUB_SLUG_TAKEN" | "INVALID_CLUB_MEDIA" | "ALREADY_STAFF" | "INVITATION_EXISTS" | "INVITATION_INVALID" | "INVITATION_EMAIL_MISMATCH" | "OWNER_CANNOT_LEAVE" | "CANNOT_CHANGE_OWNER" | "VERIFICATION_ALREADY_OPEN" | "VERIFICATION_NOT_ALLOWED" | "REQUEST_NOT_OPEN" | "INVALID_DOCUMENT" | "OWNS_CLUBS" | "CLUB_NOT_VERIFIED" | "SUBSCRIPTION_REQUIRED" | "ACTIVITY_INCOMPLETE" | "ACTIVITY_NOT_DRAFT" | "ACTIVITY_INVALID_STATE" | "ACTIVITY_LOCKED_BY_ADMIN" | "NO_UPCOMING_SESSION" | "INVALID_LOCATION" | "INVALID_TIMEZONE" | "INVALID_ACTIVITY_MEDIA" | "SESSION_IN_PAST" | "SESSION_INVALID_STATE" | "CAPACITY_BELOW_RESERVED" | "SERIES_INVALID_STATE" | "SESSION_FULL" | "SESSION_NOT_BOOKABLE" | "SESSION_NOT_FULL" | "BOOKING_EXISTS" | "BOOKING_INVALID_STATE" | "WAITLIST_ENTRY_EXISTS" | "WAITLIST_INVALID_STATE" | "WAITLIST_OFFER_PENDING" | "OFFER_EXPIRED" | "NO_FREE_SEAT" | "ATTENDANCE_WINDOW_CLOSED" | "TICKET_NOT_VALID" | "CANNOT_FOLLOW_SELF" | "CANNOT_BLOCK_SELF" | "CANNOT_REPORT_SELF" | "NOT_FOLLOWING" | "ALREADY_REPORTED" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_KEY_IN_USE";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR" | "CLUB_SLUG_TAKEN" | "INVALID_CLUB_MEDIA" | "ALREADY_STAFF" | "INVITATION_EXISTS" | "INVITATION_INVALID" | "INVITATION_EMAIL_MISMATCH" | "OWNER_CANNOT_LEAVE" | "CANNOT_CHANGE_OWNER" | "VERIFICATION_ALREADY_OPEN" | "VERIFICATION_NOT_ALLOWED" | "REQUEST_NOT_OPEN" | "INVALID_DOCUMENT" | "OWNS_CLUBS" | "CLUB_NOT_VERIFIED" | "SUBSCRIPTION_REQUIRED" | "ACTIVITY_INCOMPLETE" | "ACTIVITY_NOT_DRAFT" | "ACTIVITY_INVALID_STATE" | "ACTIVITY_LOCKED_BY_ADMIN" | "NO_UPCOMING_SESSION" | "INVALID_LOCATION" | "INVALID_TIMEZONE" | "INVALID_ACTIVITY_MEDIA" | "SESSION_IN_PAST" | "SESSION_INVALID_STATE" | "CAPACITY_BELOW_RESERVED" | "SERIES_INVALID_STATE" | "SESSION_FULL" | "SESSION_NOT_BOOKABLE" | "SESSION_NOT_FULL" | "BOOKING_EXISTS" | "BOOKING_INVALID_STATE" | "WAITLIST_ENTRY_EXISTS" | "WAITLIST_INVALID_STATE" | "WAITLIST_OFFER_PENDING" | "OFFER_EXPIRED" | "NO_FREE_SEAT" | "ATTENDANCE_WINDOW_CLOSED" | "TICKET_NOT_VALID" | "CANNOT_FOLLOW_SELF" | "CANNOT_BLOCK_SELF" | "CANNOT_REPORT_SELF" | "NOT_FOLLOWING" | "ALREADY_REPORTED" | "CANNOT_MESSAGE" | "CANNOT_MESSAGE_SELF" | "CLIENT_MESSAGE_ID_REUSED" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_KEY_IN_USE";
         ProblemFieldError: {
             /** @description Location of the invalid value, e.g. `body.email` or `query.limit` */
             path: string;
@@ -5893,6 +6075,396 @@ export interface components {
             reason: components["schemas"]["ReportReason"];
             /** @enum {string} */
             status: "open" | "escalated" | "dismissed" | "actioned";
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+        };
+        /**
+         * @example {
+         *       "clubId": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61"
+         *     }
+         */
+        OpenConversationRequest: {
+            /**
+             * Format: uuid
+             * @description The explorer to talk to
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            userId?: string;
+            /**
+             * Format: uuid
+             * @description The club to talk to
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            clubId?: string;
+            /**
+             * Format: uuid
+             * @description Open it as this club (staff with `messaging`); only with `userId`
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            asClubId?: string;
+        };
+        /**
+         * @example {
+         *       "id": "6c4e2a8f-1b3d-4f5a-9c7e-2d4f6a8b0c12",
+         *       "kind": "user_club",
+         *       "asClubId": null,
+         *       "counterpart": {
+         *         "type": "club",
+         *         "person": null,
+         *         "club": {
+         *           "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *           "slug": "boulder-buda",
+         *           "name": "Boulder Buda",
+         *           "verified": true
+         *         }
+         *       },
+         *       "lastMessage": {
+         *         "id": "7d5f3b9a-2c4e-4a6b-8d0f-3e5a7c9b1d23",
+         *         "conversationId": "6c4e2a8f-1b3d-4f5a-9c7e-2d4f6a8b0c12",
+         *         "sender": {
+         *           "type": "person",
+         *           "userId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *           "clubId": null
+         *         },
+         *         "mine": true,
+         *         "kind": "text",
+         *         "body": "Is there parking near the gym?",
+         *         "clientMessageId": "c0a8f3e2-5b7d-4c1e-9a3f-6b8d0e2f4a61",
+         *         "createdAt": "2027-01-12T10:00:00Z"
+         *       },
+         *       "unreadCount": 0,
+         *       "muted": false,
+         *       "canSend": true,
+         *       "counterpartRead": {
+         *         "lastReadMessageId": "7d5f3b9a-2c4e-4a6b-8d0f-3e5a7c9b1d23",
+         *         "readAt": "2027-01-12T10:05:00Z"
+         *       },
+         *       "createdAt": "2027-01-12T09:59:00Z",
+         *       "lastMessageAt": "2027-01-12T10:00:00Z"
+         *     }
+         */
+        ConversationView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            /** @enum {string} */
+            kind: "user_user" | "user_club";
+            /**
+             * Format: uuid
+             * @description The club you read this conversation as, or null when you read it as yourself
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            asClubId: string | null;
+            counterpart: components["schemas"]["ConversationCounterpart"];
+            lastMessage: components["schemas"]["MessageView"] | null;
+            /** @description Messages from the other side after your read position (BR-MSG-5) */
+            unreadCount: number;
+            /** @description Muted for your side: unread still counts, no push or notification (BR-MSG-7) */
+            muted: boolean;
+            /** @description False when the thread is read-only: a block between you, or the other account is unavailable (BR-MSG-3) */
+            canSend: boolean;
+            /** @description How far the other side has read (read indicators) */
+            counterpartRead: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                lastReadMessageId: string | null;
+                /**
+                 * Format: date-time
+                 * @description ISO 8601 timestamp in UTC
+                 * @example 2027-03-01T17:00:00Z
+                 */
+                readAt: string | null;
+            };
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            lastMessageAt: string | null;
+        };
+        ConversationCounterpart: {
+            /** @enum {string} */
+            type: "person" | "club";
+            /** @description For `person`: null when the account is unavailable to you; show a placeholder */
+            person: components["schemas"]["PersonSummary"] | null;
+            club: components["schemas"]["ClubSummary"] | null;
+        };
+        /**
+         * @example {
+         *       "id": "7d5f3b9a-2c4e-4a6b-8d0f-3e5a7c9b1d23",
+         *       "conversationId": "6c4e2a8f-1b3d-4f5a-9c7e-2d4f6a8b0c12",
+         *       "sender": {
+         *         "type": "person",
+         *         "userId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *         "clubId": null
+         *       },
+         *       "mine": true,
+         *       "kind": "text",
+         *       "body": "Is there parking near the gym?",
+         *       "clientMessageId": "c0a8f3e2-5b7d-4c1e-9a3f-6b8d0e2f4a61",
+         *       "createdAt": "2027-01-12T10:00:00Z"
+         *     }
+         */
+        MessageView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            conversationId: string;
+            sender: components["schemas"]["MessageSender"];
+            /** @description Sent by you, or by your club when you read as the club */
+            mine: boolean;
+            /**
+             * @description `broadcast`: one copy of a message the club sent to an activity’s participants (BR-MSG-6)
+             * @enum {string}
+             */
+            kind: "text" | "broadcast" | "system";
+            body: string;
+            /** @description Only on your own side’s messages */
+            clientMessageId: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+        };
+        MessageSender: {
+            /** @enum {string} */
+            type: "person" | "club";
+            /**
+             * Format: uuid
+             * @description Set when a person wrote it
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            userId: string | null;
+            /**
+             * Format: uuid
+             * @description Set when it was sent as a club
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            clubId: string | null;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "6c4e2a8f-1b3d-4f5a-9c7e-2d4f6a8b0c12",
+         *           "kind": "user_club",
+         *           "asClubId": null,
+         *           "counterpart": {
+         *             "type": "club",
+         *             "person": null,
+         *             "club": {
+         *               "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *               "slug": "boulder-buda",
+         *               "name": "Boulder Buda",
+         *               "verified": true
+         *             }
+         *           },
+         *           "lastMessage": {
+         *             "id": "7d5f3b9a-2c4e-4a6b-8d0f-3e5a7c9b1d23",
+         *             "conversationId": "6c4e2a8f-1b3d-4f5a-9c7e-2d4f6a8b0c12",
+         *             "sender": {
+         *               "type": "person",
+         *               "userId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *               "clubId": null
+         *             },
+         *             "mine": true,
+         *             "kind": "text",
+         *             "body": "Is there parking near the gym?",
+         *             "clientMessageId": "c0a8f3e2-5b7d-4c1e-9a3f-6b8d0e2f4a61",
+         *             "createdAt": "2027-01-12T10:00:00Z"
+         *           },
+         *           "unreadCount": 0,
+         *           "muted": false,
+         *           "canSend": true,
+         *           "counterpartRead": {
+         *             "lastReadMessageId": "7d5f3b9a-2c4e-4a6b-8d0f-3e5a7c9b1d23",
+         *             "readAt": "2027-01-12T10:05:00Z"
+         *           },
+         *           "createdAt": "2027-01-12T09:59:00Z",
+         *           "lastMessageAt": "2027-01-12T10:00:00Z"
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        ConversationPage: {
+            data: components["schemas"]["ConversationView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "conversations": 2,
+         *       "messages": 5,
+         *       "clubId": null
+         *     }
+         */
+        UnreadCount: {
+            /** @description Conversations with at least one unread message */
+            conversations: number;
+            /** @description Unread messages in all of them */
+            messages: number;
+            /**
+             * Format: uuid
+             * @description The club inbox counted, or null for your own
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            clubId: string | null;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "7d5f3b9a-2c4e-4a6b-8d0f-3e5a7c9b1d23",
+         *           "conversationId": "6c4e2a8f-1b3d-4f5a-9c7e-2d4f6a8b0c12",
+         *           "sender": {
+         *             "type": "person",
+         *             "userId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *             "clubId": null
+         *           },
+         *           "mine": true,
+         *           "kind": "text",
+         *           "body": "Is there parking near the gym?",
+         *           "clientMessageId": "c0a8f3e2-5b7d-4c1e-9a3f-6b8d0e2f4a61",
+         *           "createdAt": "2027-01-12T10:00:00Z"
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        MessagePage: {
+            data: components["schemas"]["MessageView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "clientMessageId": "c0a8f3e2-5b7d-4c1e-9a3f-6b8d0e2f4a61",
+         *       "body": "Is there parking near the gym?"
+         *     }
+         */
+        SendMessageRequest: {
+            /** @description Your id for this message (a UUID is recommended). Sending again with the same id returns the first message. */
+            clientMessageId: string;
+            /** @description Plain text, 1 to 4000 characters; never rendered as HTML (BR-MSG-4) */
+            body: string;
+        };
+        /**
+         * @example {
+         *       "lastReadMessageId": "7d5f3b9a-2c4e-4a6b-8d0f-3e5a7c9b1d23"
+         *     }
+         */
+        MarkReadRequest: {
+            /**
+             * Format: uuid
+             * @description Read up to this message; omit to read everything. Never moves backwards (BR-MSG-5).
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            lastReadMessageId?: string;
+        };
+        /**
+         * @example {
+         *       "conversationId": "6c4e2a8f-1b3d-4f5a-9c7e-2d4f6a8b0c12",
+         *       "lastReadMessageId": "7d5f3b9a-2c4e-4a6b-8d0f-3e5a7c9b1d23",
+         *       "readAt": "2027-01-12T10:05:00Z",
+         *       "unreadCount": 0
+         *     }
+         */
+        ReadState: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            conversationId: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            lastReadMessageId: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            readAt: string | null;
+            unreadCount: number;
+        };
+        /**
+         * @example {
+         *       "body": "The wall is closed for cleaning on Friday; sessions move to the north room."
+         *     }
+         */
+        BroadcastRequest: {
+            /** @description Plain text, 1 to 4000 characters; never rendered as HTML (BR-MSG-4) */
+            body: string;
+            /**
+             * Format: uuid
+             * @description Only this session’s participants; omit for the whole activity
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            sessionId?: string;
+        };
+        /**
+         * @example {
+         *       "id": "8e6a4c2f-3d5b-4e7a-9f1c-4a6c8e0a2b34",
+         *       "activityId": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *       "sessionId": null,
+         *       "recipientCount": 14,
+         *       "createdAt": "2027-01-12T10:00:00Z"
+         *     }
+         */
+        BroadcastReceipt: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            activityId: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            sessionId: string | null;
+            recipientCount: number;
             /**
              * Format: date-time
              * @description ISO 8601 timestamp in UTC
@@ -15224,6 +15796,817 @@ export interface operations {
                 };
             };
             /** @description `CANNOT_REPORT_SELF` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "messaging.listConversations": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                /** @description Read the club’s inbox instead of your own (staff with `messaging`) */
+                asClubId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of conversations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "messaging.openConversation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenConversationRequest"];
+            };
+        };
+        responses: {
+            /** @description The conversation, existing or new */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not staff with `messaging`, or a club account without `asClubId`; `CANNOT_MESSAGE`: the explorer has no tie to the club (Q-35) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such explorer or club, or a block between you */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CANNOT_MESSAGE_SELF` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "messaging.getUnreadCount": {
+        parameters: {
+            query?: {
+                /** @description Read the club’s inbox instead of your own (staff with `messaging`) */
+                asClubId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "messaging.getConversation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Conversation id */
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such conversation, or you are not in it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "messaging.listMessages": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Conversation id */
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such conversation, or you are not in it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "messaging.sendMessage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Conversation id */
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description The message */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CANNOT_MESSAGE`: the thread is read-only (a block between you, or the other side is unavailable; BR-MSG-3) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such conversation, or you are not in it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CLIENT_MESSAGE_ID_REUSED`: that id was used for a different message */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `RATE_LIMITED`: too many messages; see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "messaging.markConversationRead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Conversation id */
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkReadRequest"];
+            };
+        };
+        responses: {
+            /** @description Your read position */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadState"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such conversation, or you are not in it; or no such message in it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "messaging.muteConversation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Conversation id */
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such conversation, or you are not in it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "messaging.unmuteConversation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Conversation id */
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unmuted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such conversation, or you are not in it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "messaging.broadcastToParticipants": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional. A unique key (a UUID is recommended) that makes retries safe: for 24 hours, repeating the same request with the same key returns the original response with `Idempotent-Replayed: true` instead of acting again. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Activity id */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BroadcastRequest"];
+            };
+        };
+        responses: {
+            /** @description How many participants it reached */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BroadcastReceipt"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such activity, or no such session of it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SESSION_INVALID_STATE`: the session is cancelled or ended more than 7 days ago; `IDEMPOTENCY_KEY_IN_USE`: a request with this key is still running (see `Retry-After`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `IDEMPOTENCY_KEY_REUSED`: the key was used for a different request */
             422: {
                 headers: {
                     [name: string]: unknown;

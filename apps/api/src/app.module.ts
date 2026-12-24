@@ -22,6 +22,7 @@ import { AppOutboxModule } from './infrastructure/outbox/outbox.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { BlocksModule } from './modules/social/blocks.service.js';
 import { SocialModule } from './modules/social/social.module.js';
+import { MessagingModule } from './modules/messaging/messaging.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { ClubAccessModule } from './modules/clubs/club-access.service.js';
 import { ClubsModule } from './modules/clubs/clubs.module.js';
@@ -29,6 +30,7 @@ import { ModerationModule } from './modules/moderation/moderation.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { RealtimeModule } from './modules/realtime/realtime.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -64,12 +66,14 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     MediaModule,
     ModerationModule,
     ClubsModule,
+    RealtimeModule,
     NotificationsModule,
     BlocksModule,
     SeatLedgerModule,
     ActivitiesModule,
     BookingsModule,
     SocialModule,
+    MessagingModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },

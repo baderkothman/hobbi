@@ -23,6 +23,7 @@ import {
   type TokenPair,
 } from '@hobbi/validation';
 import { ProblemException } from '../../common/http/problem.exception.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import { NativeSessions } from './native-sessions.js';
 import { canHoldSession, PrincipalLoader, type Principal } from './principal.js';
 import { UsersRepository } from './users.repository.js';
@@ -77,6 +78,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly nativeSessions: NativeSessions,
     private readonly passwordReset: PasswordResetService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   /** BR-ACC-1..4. Under-18 sign-ups are refused before anything is stored. */
@@ -139,6 +141,7 @@ export class AuthService {
     const handle = nativeHandle(current);
     if (handle) await this.nativeSessions.revoke(principal.id, handle);
     if (refreshToken) await this.tokens.revoke(refreshToken);
+    await this.realtime.revalidateUser(principal.id, 'logout');
   }
 
   async listSessions(principal: Principal, current: CurrentAuth): Promise<SessionList> {
@@ -167,17 +170,24 @@ export class AuthService {
   }
 
   async revokeSession(principal: Principal, sessionId: string): Promise<void> {
+    let revoked = false;
     if (sessionId.startsWith('n_')) {
-      if (await this.nativeSessions.revoke(principal.id, sessionId.slice(2))) return;
+      revoked = await this.nativeSessions.revoke(principal.id, sessionId.slice(2));
     } else if (sessionId.startsWith('w_')) {
       const match = (await this.sessions.list(principal.id)).find((session) => webSessionId(session.id) === sessionId);
-      if (match && (await this.sessions.revoke(match.id, { userId: principal.id }))) return;
+      revoked = Boolean(match && (await this.sessions.revoke(match.id, { userId: principal.id })));
     }
-    throw ProblemException.notFound('No such session.');
+    if (!revoked) throw ProblemException.notFound('No such session.');
+    await this.realtime.revalidateUser(principal.id, 'revoked');
   }
 
-  /** Ends every other sign-in, web and native, keeping the caller's own. */
+  /** Ends every other sign-in, web and native, keeping the caller's own, and disconnects their sockets. */
   async revokeOtherSessions(principal: Principal, current: CurrentAuth): Promise<void> {
+    await this.endOtherSessions(principal, current);
+    await this.realtime.revalidateUser(principal.id, 'revoked');
+  }
+
+  private async endOtherSessions(principal: Principal, current: CurrentAuth): Promise<void> {
     if (isWebSession(current)) {
       await this.sessions.revokeAll(principal.id, { except: current.id });
       await this.nativeSessions.revokeAllExcept(principal.id);
@@ -194,8 +204,10 @@ export class AuthService {
       throw ProblemException.businessRule('INVALID_CREDENTIALS', 'Current password is incorrect');
     }
     await this.users.updatePasswordHash(principal.id, await this.hasher.hash(input.newPassword));
-    await this.revokeOtherSessions(principal, current);
+    await this.endOtherSessions(principal, current);
     if (isWebSession(current)) await this.signIn.rotateSession();
+    // After the rotation: a socket on the caller's old web session id reconnects with the new cookie.
+    await this.realtime.revalidateUser(principal.id, 'password_changed');
   }
 
   /** Always succeeds, whether or not the address has an account (BR-ACC-6). */
@@ -206,6 +218,7 @@ export class AuthService {
   /** Single-use link; success ends every session and token family of the account. */
   async resetPassword(token: string, password: string): Promise<void> {
     const result = await this.passwordReset.reset(token, password);
+    if (result) await this.realtime.revalidateUser(result.userId, 'password_changed');
     if (!result) {
       throw new ProblemException({
         status: HttpStatus.BAD_REQUEST,

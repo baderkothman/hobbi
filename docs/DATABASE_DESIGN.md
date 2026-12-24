@@ -293,16 +293,17 @@ erDiagram
   conversations {
     uuid id PK
     conversation_kind kind "user_user|user_club"
-    text direct_key UK "sorted participant key"
-    timestamptz last_message_at "inbox ordering"
+    text direct_key UK "u:low:high or c:club:user"
+    uuid club_id FK "user_club only"
+    timestamptz last_message_at "inbox ordering; null until the first message"
   }
   conversation_participants {
     uuid id PK
     uuid conversation_id FK
     uuid user_id FK "XOR club_id"
     uuid club_id FK
-    timestamptz last_read_at
-    uuid last_read_message_id FK
+    timestamptz last_read_at "when the position was set"
+    uuid last_read_message_id FK "the read position"
     boolean muted
   }
   messages {
@@ -314,6 +315,15 @@ erDiagram
     text body
     message_kind kind "text|broadcast|system"
     uuid broadcast_id FK
+  }
+  message_broadcasts {
+    uuid id PK
+    uuid club_id FK
+    uuid activity_id FK
+    uuid session_id FK "null: the whole activity"
+    uuid sender_user_id FK
+    text body
+    int recipient_count
   }
   notifications {
     uuid id PK
@@ -451,6 +461,8 @@ Anonymization removes manager seats and pending invitations, and leaves club-own
 | `activities` | `price_minor >= 0` |
 | `reviews` | `rating between 1 and 5` |
 | `conversation_participants` | exactly one of `user_id` and `club_id` is set: `num_nonnulls(user_id, club_id) = 1` |
+| `conversations` | `club_id` is set exactly for `user_club` |
+| `messages` | `char_length(body) between 1 and 4000` |
 | `posts` | `community_club_id is not null` when `visibility = 'members'` |
 
 ### Main indexes
@@ -473,7 +485,8 @@ Each is listed with the query it serves.
 | `waitlist_entries (offer_expires_at) where status = 'offered'` | expiry sweep |
 | `idempotency_keys (key_hash)` primary key, and `(expires_at)` | `Idempotency-Key` lookups and the purge (D-010) |
 | `messages (conversation_id, created_at desc, id desc)` | message history |
-| `conversation_participants (user_id)` and `(club_id)` | inboxes |
+| `conversation_participants (user_id)` and `(club_id)`, unique `(conversation_id, user_id)` and `(conversation_id, club_id)` | inboxes; one row per side |
+| `message_broadcasts (club_id, created_at)` | a club's broadcasts |
 | `notifications (recipient_user_id, created_at desc)`, and a partial index `where read_at is null` | unread items |
 | `posts (community_club_id, pinned_at desc nulls last, created_at desc)` | club feed |
 | `posts (author_user_id, created_at desc)` | profile feed |

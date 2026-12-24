@@ -7,6 +7,7 @@ import { isUniqueViolation } from '../../database/errors.js';
 import { reports } from '../../database/schema/index.js';
 import type { Principal } from '../auth/principal.js';
 import { MediaService } from '../media/media.service.js';
+import { MessagingService } from '../messaging/messaging.service.js';
 
 /**
  * Reports (BR-SAF-2..4). The target must exist and be one the reporter could see, **blocks
@@ -15,14 +16,16 @@ import { MediaService } from '../media/media.service.js';
  * Reports about users, clubs, activities and media are outside any club community, so they go
  * straight to the admins (`escalated`, per the report state machine) with no `club_id`: a club never
  * sees reports about itself, its activities or its media (BR-SAF-4). Community content (posts,
- * comments, stories) arrives with M9, messages with M8 and reviews with M10; until then those
- * targets do not exist (404). The admin queue is M13.
+ * comments, stories) arrives with M9 and reviews with M10; until then those targets do not exist
+ * (404). Messages (M8) are private, not community content, so they go to the admins too. The admin
+ * queue is M13.
  */
 @Injectable()
 export class ReportsService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly media: MediaService,
+    private readonly messaging: MessagingService,
   ) {}
 
   async create(reporter: Principal, input: CreateReportRequest): Promise<ReportReceipt> {
@@ -71,8 +74,13 @@ export class ReportsService {
           WHERE a.id = ${id}::uuid AND a.status = 'published' AND c.status = 'active' AND c.deleted_at IS NULL`);
       case 'media':
         return this.media.reportable(id, reporter);
+      case 'message': {
+        const verdict = await this.messaging.reportable(id, reporter);
+        if (verdict === 'own') throw ProblemException.businessRule('CANNOT_REPORT_SELF', 'You cannot report your own message');
+        return verdict === 'reportable';
+      }
       default:
-        return false; // post, comment, story, message, review: not built yet (M8–M10)
+        return false; // post, comment, story, review: not built yet (M9, M10)
     }
   }
 }

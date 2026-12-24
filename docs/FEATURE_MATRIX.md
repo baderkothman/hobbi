@@ -60,13 +60,13 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Approve and reject membership | C | `community.listMembershipRequests`, `community.approveMembershipRequest`, `community.rejectMembershipRequest` | M9 |
 | | Retrieve and manage members | C E | `community.listMembers`, `community.removeMember` | M9 |
 | | Pin, unpin and hide posts | C | `community.pinPost`, `community.unpinPost`, `community.hidePost`, `community.unhidePost` | M9 |
-| Messaging | Create and retrieve conversations | E C | `messaging.openConversation`, `messaging.listConversations`, `messaging.getConversation` | M8 |
-| | Explorer-to-explorer and explorer-to-club | E C | `messaging.openConversation` (target is a user or a club) | M8 |
-| | Send and retrieve messages | E C | `messaging.sendMessage`, `messaging.listMessages` | M8 |
-| | Real-time delivery | S | Socket.IO `message.created` ([WEBSOCKET_EVENTS.md](WEBSOCKET_EVENTS.md)) | M8 |
-| | Read indicators and unread counts | E C | `messaging.markConversationRead`, `messaging.getUnreadCount`, `conversation.read` event | M8 |
-| | Mute conversations | E C | `messaging.muteConversation`, `messaging.unmuteConversation` | M8 |
-| | Broadcast to participants | C | `messaging.broadcastToParticipants` | M8 |
+| Messaging | Create and retrieve conversations | E C | `messaging.openConversation`, `messaging.listConversations`, `messaging.getConversation` | M8 ✅ |
+| | Explorer-to-explorer and explorer-to-club | E C | `messaging.openConversation` (target is a user or a club) | M8 ✅ |
+| | Send and retrieve messages | E C | `messaging.sendMessage`, `messaging.listMessages` | M8 ✅ |
+| | Real-time delivery | S | Socket.IO `message.created` ([WEBSOCKET_EVENTS.md](WEBSOCKET_EVENTS.md)) | M8 ✅ |
+| | Read indicators and unread counts | E C | `messaging.markConversationRead`, `messaging.getUnreadCount`, `conversation.read` event | M8 ✅ |
+| | Mute conversations | E C | `messaging.muteConversation`, `messaging.unmuteConversation` | M8 ✅ |
+| | Broadcast to participants | C | `messaging.broadcastToParticipants` | M8 ✅ |
 | Notifications | Retrieve and manage | E C A | `notifications.list`, `notifications.delete` | M6 ✅ |
 | | Mark one or all read | E C A | `notifications.markRead`, `notifications.markAllRead` | M6 ✅ |
 | | Push device registration | E C | `notifications.registerPushDevice`, `notifications.unregisterPushDevice` | M6 ✅ |
@@ -83,7 +83,7 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Private storage pending moderation | S | Private bucket and policy-gated signed URLs (D-007) | M2 ✅ |
 | | Moderation appeals | E A | `media.createAppeal`, `admin.listModerationCases` | M2 ✅ |
 | | (Delete own media) | E C | `media.delete` | M2 ✅ |
-| Safety & Reports | Report users and content | E C | `safety.createReport` | M7 ✅ |
+| Safety & Reports | Report users and content | E C | `safety.createReport` | M7 ✅ (messages M8 ✅) |
 | | Block and unblock | E | `safety.blockPerson`, `safety.unblockPerson`, `safety.listBlocks` | M7 ✅ |
 | | Enforce block restrictions | S | Shared `BlockService` used by social, messaging, community and discovery of people (BR-SAF-1) | M7 onward |
 | | Club community reports | C | `safety.listClubReports`, `safety.resolveClubReport` | M9 |

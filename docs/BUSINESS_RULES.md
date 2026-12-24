@@ -26,7 +26,7 @@ The service layer enforces every rule here, and tests cover it. Rules that prote
 | BR-CLB-1 | Only `club` accounts can register clubs. The registering account becomes the **owner**, and a club has exactly one owner. |
 | BR-CLB-2 | A manager acts only within the permissions granted to them. The owner holds every permission. Managing staff, verification and viewing the subscription are owner-only [Q-18]. |
 | BR-CLB-3 | Manager invitations go to an email address, expire after 7 days, and are single-use. Only a `club` account whose email matches can accept one [Q-01b]. |
-| BR-CLB-4 | Removing a manager takes effect immediately. Their realtime room membership is revoked as well. |
+| BR-CLB-4 | Removing a manager takes effect immediately. Their realtime room membership is revoked as well. *As built in M8:* also when a manager loses `messaging`. |
 | BR-CLB-5 | Verification status and subscription status are **independent**. Neither one changes the other. |
 | BR-CLB-6 | Only one verification request can be open (`submitted` or `needs_info`) at a time. Documents must be media with the purpose `verification_document`. They are never public; only the owner and admins can access them. |
 | BR-CLB-7 | Only an admin approves or rejects verification, and every decision is audit-logged. A rejected club may submit a new request. |
@@ -137,7 +137,7 @@ stateDiagram-v2
 | BR-SOC-1 | Only explorers can follow people and clubs. Following yourself is rejected. Follow and unfollow are idempotent (`PUT` and `DELETE`). |
 | BR-SOC-2 | Muting a followed club keeps the follow but stops promotional campaigns and that club's posts from appearing in the feed. |
 | BR-SOC-3 | Friends are people who follow each other. Mutual connections are people that both the viewer and the target follow [Q-13]. |
-| BR-SAF-1 | Blocking removes follows in both directions and hides each user's profile, posts, comments and stories from the other; they look as if they do not exist (404). New conversations and messages between the two are refused. *As built in M7:* also search, follower, following and mutual lists, counts and avatars; any non-admin account can be blocked; unblocking does not restore follows; blocking never prevents reporting. |
+| BR-SAF-1 | Blocking removes follows in both directions and hides each user's profile, posts, comments and stories from the other; they look as if they do not exist (404). New conversations and messages between the two are refused. *As built in M7:* also search, follower, following and mutual lists, counts and avatars; any non-admin account can be blocked; unblocking does not restore follows; blocking never prevents reporting. *M8:* a message thread stays readable (BR-MSG-3), and its messages stay reportable. |
 | BR-SAF-2 | Anyone signed in can report a user, post, comment, story, message, club, activity, review or media item, with a reason [Q-33]. If a report concerns content inside a club community, the club's staff with `community.moderate` can see it. |
 | BR-SAF-3 | Club staff can resolve community reports by hiding the content or dismissing the report. They can also escalate a report to the platform admins. Only an admin can remove content, or suspend a user or club, across the platform. |
 | BR-SAF-4 | Reporters are never revealed to the club or to the reported user. |
@@ -181,13 +181,13 @@ stateDiagram-v2
 
 | ID | Rule |
 |---|---|
-| BR-MSG-1 | Conversations are direct: explorer to explorer, or explorer to club. Opening a conversation that already exists returns it (`direct_key` is unique). |
+| BR-MSG-1 | Conversations are direct: explorer to explorer, or explorer to club. Opening a conversation that already exists returns it (`direct_key` is unique). *As built in M8:* clubs start one only with explorers tied to them [Q-35]; a conversation shows in inboxes once it has a message. |
 | BR-MSG-2 | On the club side, the conversation is handled by staff with the `messaging` permission. Messages they send carry `sender_club_id`, and read state is shared by the club. |
-| BR-MSG-3 | Users who have blocked each other cannot message. Existing threads become read-only. |
+| BR-MSG-3 | Users who have blocked each other cannot message. Existing threads become read-only. *As built in M8:* opening one answers 404; in an existing thread the other person shows as unavailable. A block never covers a club inbox [Q-34]. |
 | BR-MSG-4 | Sending is idempotent per `(sender, client_message_id)`. The body is 1 to 4000 characters, stored as plain text and never rendered as HTML. |
 | BR-MSG-5 | The unread count is the number of messages after `last_read_at` that someone else sent. Marking a conversation read is monotonic: it never moves backwards. |
 | BR-MSG-6 | **Broadcast:** staff with `messaging` send a message to every approved participant of an activity, or of one session. It is delivered as a message in each participant's conversation with the club, which is created if needed. Recipients who muted their conversation with the club still receive the message, but get no push notification (BR-MSG-7). |
-| BR-MSG-7 | A muted conversation still counts unread messages but sends no push or notification. |
+| BR-MSG-7 | A muted conversation still counts unread messages but sends no push or notification. *As built in M8:* unmuted, one unread message notification per conversation at a time [Q-36], never containing the text. |
 
 ## 10. Notifications
 

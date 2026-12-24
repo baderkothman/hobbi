@@ -9,6 +9,7 @@ import { accessLogMiddleware } from './common/http/access-log.middleware.js';
 import { requestIdMiddleware } from './common/http/request-context.js';
 import { AppLogger } from './common/logging/app-logger.js';
 import { buildOpenApiDocument } from './common/swagger/openapi.js';
+import { RealtimeIoAdapter } from './modules/realtime/realtime.adapter.js';
 
 export const JSON_BODY_LIMIT = '100kb';
 
@@ -51,6 +52,8 @@ export function configureApp(app: NestExpressApplication): NestExpressApplicatio
   app.enableCsrfProtection({ trustedOrigins: env.CORS_ORIGINS });
 
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+  // Socket.IO on the same server, path `/socket.io`, namespace `/realtime` (WEBSOCKET_EVENTS.md).
+  app.useWebSocketAdapter(new RealtimeIoAdapter(app, env.CORS_ORIGINS));
 
   if (env.SWAGGER_ENABLED) {
     const document = buildOpenApiDocument(app, apiVersion());

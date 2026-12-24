@@ -13,13 +13,14 @@ import type { Principal } from '../auth/principal.js';
  * through this one condition, so a blocked pair looks the same everywhere: as if absent.
  */
 export function visiblePerson(userId: SQL, viewerId: string): SQL {
-  return sql`EXISTS (
+  // Parenthesized, so the fragment stays one condition under NOT or OR.
+  return sql`(EXISTS (
     SELECT 1 FROM users vu WHERE vu.id = ${userId} AND vu.account_type = 'explorer' AND vu.status = 'active'
   ) AND NOT EXISTS (
     SELECT 1 FROM user_blocks vb
     WHERE (vb.blocker_id = ${viewerId}::uuid AND vb.blocked_id = ${userId})
        OR (vb.blocker_id = ${userId} AND vb.blocked_id = ${viewerId}::uuid)
-  )`;
+  ))`;
 }
 
 /**

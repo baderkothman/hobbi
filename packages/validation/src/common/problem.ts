@@ -91,6 +91,10 @@ export const ERROR_CODES = [
   'CANNOT_REPORT_SELF',
   'NOT_FOLLOWING',
   'ALREADY_REPORTED',
+  // Messaging
+  'CANNOT_MESSAGE',
+  'CANNOT_MESSAGE_SELF',
+  'CLIENT_MESSAGE_ID_REUSED',
   // Idempotency-Key (API_STANDARDS §11), raised by @nestjs/idempotency
   'IDEMPOTENCY_KEY_REQUIRED',
   'IDEMPOTENCY_KEY_INVALID',

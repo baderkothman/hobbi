@@ -2,6 +2,82 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-24: M8 (messaging, realtime gateway, broadcasts)
+
+Committed on `feat/backend-foundation` after M7 (`9c397da`). Nothing is pushed: the repository has no remote.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks. Lint has 4 warnings, all in code from before M5. |
+| `pnpm test` (unit) | ✅ 198: validation 146 (examples of the new contracts included), api-client 4, API 48 |
+| `pnpm test:int` | ✅ 64 |
+| `pnpm test:e2e` | ✅ 222: 15 new messaging and 17 new realtime tests, listed below |
+| Contract | ✅ 127 operations, each matching FEATURE_ENDPOINT_MATRIX exactly: all 10 planned `messaging.*` operations. Generation is deterministic; `openapi:check` runs after the commit. |
+| Migrations | ✅ `0011` (conversations, participants, messages, broadcasts) generated; a further `drizzle-kit generate` finds no changes. Applied to the development database. |
+| Rebuilt image, fresh database | ✅ Rebuilt after the review fixes: 12 migrations; ready with jobs on; conversations, broadcasts and reports 401 anonymously; an anonymous Socket.IO handshake refused with `UNAUTHORIZED` over WebSocket and long-polling; no error logged; exit code 0. The temporary database was dropped. |
+| Mutation checks | ✅ Removing the eviction on manager removal, the handshake's `Origin` check, or the read-indicator block check makes the matching tests fail (4 tests). The cookie handshake from a foreign origin was refused even without our check: the auth package refuses it too. |
+| Bug found | The read-indicator test caught `NOT` applying to only half of the `visiblePerson` SQL fragment; fixed at the source (see DECISIONS, M8 notes). |
+
+**M8 end-to-end cases, messaging (REST):**
+
+- **Opening:**
+  - Opening is idempotent from either side, and an empty conversation stays out of inboxes until its first message.
+  - Messaging yourself gets 422, an unknown person 404, and giving both `userId` and `clubId` 400.
+- **Sending:**
+  - Sends are idempotent per `clientMessageId`, including 5 concurrent retries, which yield one message.
+  - Reusing the id for other text gets 422 `CLIENT_MESSAGE_ID_REUSED`. Blank and 4001-character bodies get 400. HTML is stored as text.
+- **History and read state:**
+  - History pages newest first without gaps or repeats.
+  - Reading never moves backwards. The other side sees the read position, and an unknown message gets 404.
+- **Notifications:**
+  - One unread `message.received` per conversation (Q-36). It never contains the text (a phone number in the message is absent from the notification).
+  - Reading the conversation marks it read, and the next message notifies again.
+  - A muted conversation gets no notification but still counts unread.
+- **Privacy:** a third person gets 404 on every conversation route, and anonymous callers get 401.
+- **Club inboxes:**
+  - The owner and a manager with `messaging` share the inbox and the unread counts. A manager without it gets 403, and another club's owner 403 or 404.
+  - A club account without `asClubId` gets 403.
+  - Staff with `messaging` are notified; others are not.
+  - Replies show the club and never the staff member's id. Read state is the club's.
+- **Q-35:** a club opening a conversation with a stranger gets 403 `CANNOT_MESSAGE`, while followers and bookers are allowed.
+- **Blocks:**
+  - Either side sending gets 403 `CANNOT_MESSAGE`, and opening a new conversation gets 404.
+  - The thread shows `person: null` and `canSend: false`, and its history stays readable. Unblocking lets messages through again.
+  - Blocking the person behind a club leaves the club inbox working (Q-34).
+- **Sends racing a block** (20 rounds): each send either lands or gets 403, never a 5xx, and every later send gets 403.
+- **Broadcasts:**
+  - Only approved participants receive one, across the activity's sessions; pending bookings are left out.
+  - An existing conversation is reused. A muted recipient gets the message without a notification.
+  - The club's own copies are not unread for the club.
+  - An `Idempotency-Key` replay returns the same receipt. Session scope reaches one recipient.
+  - A manager without `messaging` gets 403, an unknown session 404, and a cancelled session 409.
+- **Rate limits:** the third message in a minute gets 429 with `Retry-After`, per account. The second broadcast in an hour gets 429.
+- **Message reports:** a blocked victim reports the sender's message, `escalated` with no club. The sender gets 422, an outsider and an unknown id 404. In a club conversation, staff report the explorer's message and the explorer the club's, while reporting your own side's gets 422.
+- **Suspended club:** it reads its inbox with `canSend: false`. Sending from either side, starting a conversation and broadcasting all get 403 `CANNOT_MESSAGE`. Once reinstated, it sends again.
+- **Anonymization:** messages stay with the sender's id, the person shows as unavailable, and the thread is read-only. Messaging during the grace period gets 403.
+
+**M8 end-to-end cases, realtime (`socket.io-client` against the app on a random port):**
+
+- **Handshake:**
+  - A token connects, `ping` is acknowledged, and `unread.counts` arrives on connect.
+  - Missing or invalid credentials, and a foreign `Origin`, get `UNAUTHORIZED` over WebSocket and long-polling.
+  - The web cookie connects from the trusted origin only.
+  - A suspended account is refused. A deletion request revokes the socket, and the account is refused afterwards.
+- **Delivery:**
+  - `message.created` reaches both of the sender's devices and the recipient, never a third user. It is followed by `conversation.updated` and `unread.counts`, and reading sends `conversation.read` to the other person.
+  - A club inbox reaches the owner and the manager with `messaging`, never a manager without it or another club's owner.
+  - Losing `messaging` stops delivery at once, getting it back restores it, and removal stops it again (BR-CLB-4).
+  - The explorer receives the club's reply naming the club only.
+  - After a block, nothing is delivered, read indicators included.
+  - `notification.created` and the new count arrive after the outbox relay runs.
+- **Limits:**
+  - An unknown event gets `UNKNOWN_EVENT` and a malformed `ping` `INVALID_PAYLOAD`. After 5 refusals the server disconnects the socket.
+  - The 21st `ping` in 10 s gets `RATE_LIMITED`, and a 20 KB payload closes the connection.
+- **Revocation:**
+  - Logging out one native session revokes only its socket (`logout`), and revoking the web session only that socket (`revoked`).
+  - A password change revokes the other sessions' sockets (`password_changed`) and keeps the caller's.
+  - A 2-second access token is disconnected with `token_expired`.
+
 ## 2026-12-24: M7 (social graph, blocks, reports)
 
 Uncommitted on `feat/backend-foundation`; M6 is committed (`b2d70e4`). Nothing is pushed: the repository has no remote.

@@ -270,6 +270,21 @@ Q-13 says clubs cannot be blocked. A club *account*, the person behind a club, c
 - **Decided (2026-12-24): the default.** A block covers that person's own profile and their direct messages, not the club's inbox. A message the blocked staff member sends as the club still arrives, because the club is not blocked. The explorer can mute, unfollow or report the club instead.
 - **Related:** accounts awaiting deletion cannot block or report during the grace period (BR-ACC-8's restricted session). In M7 they are invisible to everyone, so it does not matter yet; with messaging it will.
 
+### Q-35 Clubs starting conversations (raised in M8)
+
+RBAC lets staff with `messaging` open a conversation as the club (`asClubId`), but nothing says with whom. Unrestricted, a club could cold-message any explorer, which overlaps campaigns (M11) and invites spam.
+
+- **Decided (2026-12-24): the default, as built.** A club can start a conversation only with an explorer who follows it, or who has booked or joined a waitlist for one of its sessions. Explorers can always start one with a club, and an existing conversation can always be continued.
+- **Options:** no restriction; or followers only; or bookers only.
+- Changing it later is one query in `MessagingService.hasTie`.
+
+### Q-36 How many message notifications (raised in M8)
+
+BR-NTF-2 has a `message.received` type, but a busy chat would add one notification, and one push, per message.
+
+- **Decided (2026-12-24): the default, as built.** One *unread* `message.received` notification per conversation and recipient. Further messages raise the unread count but add no notification or push until that notification is read. Marking the conversation read also marks its message notifications read. The text names the sender (the person, or the club) and never contains the message, because people type phone numbers (BR-NTF-5).
+- **Options not taken:** one notification per message; or push only, with no entry in the notifications list.
+
 ### Q-30 Seats held during the deletion grace period (raised in M5)
 
 During the 14-day grace period (BR-ACC-8) the restricted session allows only the profile, cancelling the deletion, sign-out and sessions. An explorer who requested deletion therefore cannot cancel bookings or leave waitlists, and keeps holding those seats until anonymization releases them. Clubs keep seeing them as participants.
@@ -621,7 +636,7 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **Reports:**
   - The target must exist and be visible to the reporter, blocks aside: a victim blocks, then reports, and a blocked user's avatar stays reportable.
   - Users, clubs, activities and media are outside any club community, so their reports go straight to the admins as `escalated`, with no `club_id`. A club never sees reports about itself (BR-SAF-4).
-  - Posts, comments, stories, messages and reviews return 404 until their milestones.
+  - Posts, comments, stories and reviews return 404 until their milestones. Messages became reportable in M8.
   - One open report per reporter and target (`ALREADY_REPORTED`), limited per account per hour (`REPORT_RATE_LIMIT_PER_HOUR`).
   - **Reports have no consumer until M13** (the admin queue).
 - **Club follows:**
@@ -632,5 +647,45 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **Anonymization** deletes follows (both directions), club follows and blocks (both directions). Reports filed by or about the user are kept. Memberships are deleted when they arrive (M9).
 - **Rule for later milestones:** every new surface that shows a person must filter with `visiblePerson`, or fetch avatars through the viewer-aware media path. This covers conversations and messages (M8), posts, comments, stories and members (M9), and reviews (M10). `MediaService.publicImages` does not know who is asking, so it is only safe on lists already filtered.
 - **Accepted:** an avatar download link issued before a block stays valid for its signed lifetime (about 15 minutes).
+
+**M8 implementation notes (2026-12-24):**
+
+- **Dependencies:** `@nestjs/websockets` and `@nestjs/platform-socket.io` 12.7.6 (matching the installed Nest core) and `socket.io-client` 4.8.4 for tests, all approved in D-016. `socket.io` 4.8.4 is also a direct dependency, for its types only; it is the same copy `@nestjs/platform-socket.io` installs, so no new code enters the tree.
+- **The gateway** (`/realtime`):
+  - **Handshake:** namespace middleware authenticates through `WsAuthenticator` with the same credential providers as HTTP. It refuses accounts that are not `active` (suspended, and awaiting deletion: the pending-deletion interceptor guards HTTP only), and any browser `Origin` outside `CORS_ORIGINS`.
+  - **Server options:** a small `IoAdapter` subclass (`RealtimeIoAdapter`, installed in `configureApp`) sets them from configuration.
+  - **Client events:** one per-socket middleware handles them (see WEBSOCKET_EVENTS.md), so no HTTP guard, pipe or filter ever runs on a socket.
+- **Revocation** re-checks a user's sockets against their live web sessions, native sessions and account status. It is called from logout, session revocation, revoke-others, password change and reset, and the deletion request (which drops every socket, since the account is no longer `active`). `RealtimeService.disconnectUser(id, 'suspended')` is ready for M13's suspension.
+- **Club inbox rooms** are recomputed when a manager is removed or leaves, their permissions change, or they accept an invitation. Losing `messaging` evicts at once, as removal does (BR-CLB-4).
+- **Conversations:**
+  - One per pair (`direct_key`), opened with `ON CONFLICT DO NOTHING`, so concurrent opens agree.
+  - Person-to-person conversations are explorer↔explorer only (BR-MSG-1). The mutual-follow question in Q-13 stays at its default: not required.
+  - A conversation appears in inboxes once it has a message.
+  - `POST /v1/conversations` answers 200 whether the conversation is new or existing, because opening is idempotent.
+- **Blocks:**
+  - Opening a conversation with a blocked person answers 404, as everywhere in M7.
+  - An existing thread becomes read-only (`canSend: false`, sending answers 403 `CANNOT_MESSAGE`). Its history stays readable and the other person shows as `person: null`.
+  - **This is BR-MSG-3's one exception to the M7 rule that a blocked person looks absent:** the thread stays, the person does not.
+  - Opening and sending between two people take the same pair lock as block and follow.
+  - Blocks never touch a club inbox (Q-34).
+- **Clubs:** a message sent as a club stores the staff member in `sender_user_id`, for the club's own records, and the API never returns it. Read state and mute belong to the club (BR-MSG-2). Clubs start conversations under Q-35.
+- **Idempotency:** the same sender and `clientMessageId` with the same text, in the same conversation and on the same side, returns the first message with 201. Anything else with that id answers 422 `CLIENT_MESSAGE_ID_REUSED`. Concurrent retries resolve on the unique index.
+- **Read state:** the position is a message, compared by `(created_at, id)`, and only moves forwards. `last_read_at` records when it was set. `markConversationRead` requires a JSON body (`{}` reads everything).
+- **Notifications:**
+  - `message.received` follows Q-36. Recipients are the other person, or the club's owner and managers holding `messaging`. Muted conversations get none (BR-MSG-7).
+  - `NotificationsService.toEach` lets each recipient get its own ids (broadcast copies live in different conversations).
+  - `notification.created` reaches sockets through a second outbox consumer of the push topic.
+- **Broadcasts** (BR-MSG-6) go to explorers who are `active` and hold an approved booking:
+  - of one session; or
+  - of every session of the activity that is not cancelled and ended less than 7 days ago (the announcement window, BR-ATT-3).
+
+  The missing conversations, participants and messages are written in one transaction with set-based inserts. Broadcasts accept `Idempotency-Key` and are limited per account per hour (`BROADCAST_RATE_LIMIT_PER_HOUR`). Sent messages are limited per account per minute (`MESSAGE_RATE_LIMIT_PER_MINUTE`, API_STANDARDS §12).
+- **Message reports** (BR-SAF-2): anyone who can read the conversation can report a message, including after a block (the history stays readable). Reporting your own side's message gets 422 `CANNOT_REPORT_SELF`, and anyone else gets 404. A message is private, not community content, so its report goes to the admins (`escalated`, no `club_id`), and a club never sees reports about its own messages (BR-SAF-4).
+- **A suspended club** keeps reading its inbox, but cannot send, start conversations or broadcast (403 `CANNOT_MESSAGE`). Explorers cannot write to it either: the club is hidden from everyone but its staff.
+- **Realtime calls after a commit** (revalidating sockets, syncing club rooms) log their failures rather than throw, so a sign-out or a staff change that succeeded never answers 500.
+- **Anonymization** keeps messages and participant rows (Q-09). The deleted person shows as `person: null` and the thread becomes read-only; their message notifications go with their other notifications.
+- **Block checks at emit time:** for read indicators, a test covers it and fails without the check. For `message.created`, the check needs a block to commit between a send's commit and its delivery, which a test cannot time reliably, so it is untested. Sends racing a block are tested; they never fail with a 5xx.
+- **Found while testing:** negating `visiblePerson(…)` in SQL applied `NOT` to its first clause only, so the read-indicator block check never fired. The fragment is now parenthesized at its source, which also protects M7's callers.
+- **Known limit:** a web socket is cut when its session is revoked, not when the session idles out or reaches its absolute expiry. It keeps receiving events until it disconnects. Native sockets end with their access token.
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

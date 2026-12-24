@@ -86,7 +86,7 @@ export type FollowingQuery = z.infer<typeof FollowingQuery>;
 
 // ------------------------------------------------------------------ reports
 
-/** BR-SAF-2. Posts, comments, stories, messages and reviews exist from M8–M10. */
+/** BR-SAF-2. Messages exist from M8; posts, comments and stories from M9; reviews from M10. */
 export const ReportTargetType = z
   .enum(['user', 'post', 'comment', 'story', 'message', 'club', 'activity', 'review', 'media'])
   .meta({ id: 'ReportTargetType' });

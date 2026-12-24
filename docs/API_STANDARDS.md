@@ -144,6 +144,7 @@ GET /v1/me/bookings?limit=20&cursor=eyJ…
   - `campaigns.send` (M11)
   - `media.initiateUpload` (kept for 5 minutes only, because a replay returns the same presigned upload URL, which lives about 10 minutes; since M5)
   - `messaging.sendMessage`, which uses `clientMessageId` in the body instead
+  - `messaging.broadcastToParticipants` (kept for 24 hours; since M8)
 - Behaviour of `Idempotency-Key`:
   - Replaying a request with the same key and body returns the original response, with `Idempotent-Replayed: true`.
   - Reusing a key with a different body returns `422 IDEMPOTENCY_KEY_REUSED`.
@@ -164,7 +165,9 @@ Limits are set with `@nestjs/throttler` and keyed by user ID, falling back to IP
 | Global | 120 requests per minute |
 | `auth.login`, `auth.register` | 10 requests per minute per IP and per email |
 | `auth.requestPasswordReset` | 5 per hour per IP and per email |
-| `messaging.sendMessage` | 60 per minute |
+| `messaging.sendMessage` | 60 per minute per account (since M8) |
+| `messaging.broadcastToParticipants` | 30 per hour per account (since M8) |
+| `attendance.sendAnnouncement` | 30 per hour per account |
 | `safety.createReport` | 20 per hour |
 | `media.initiateUpload` | 30 per hour |
 

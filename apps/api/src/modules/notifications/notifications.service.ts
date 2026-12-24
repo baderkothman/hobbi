@@ -7,6 +7,7 @@ import { Cursors } from '../../common/pagination/cursor.js';
 import { DRIZZLE, type Database, type Transaction } from '../../database/database.module.js';
 import { notifications } from '../../database/schema/index.js';
 import type { Principal } from '../auth/principal.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 
 export type NotificationType = (typeof notifications.$inferSelect)['type'];
 
@@ -38,6 +39,7 @@ export class NotificationsService {
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly outbox: Outbox,
     private readonly cursors: Cursors,
+    private readonly realtime: RealtimeService,
   ) {}
 
   // ------------------------------------------------------------ producers
@@ -82,11 +84,23 @@ export class NotificationsService {
     );
   }
 
-  private async insert(tx: Transaction, recipients: SQL, content: NotificationContent, actorUserId: string | null): Promise<number> {
+  /**
+   * Recipients that each get their own `data`: `rows` selects `(recipient uuid, data jsonb)`, with
+   * entity ids only (a broadcast copy lands in each recipient's own conversation).
+   */
+  toEach(tx: Transaction, rows: SQL, content: Omit<NotificationContent, 'data'>, actorUserId: string | null): Promise<number> {
+    return this.insertRows(tx, rows, content, actorUserId);
+  }
+
+  private insert(tx: Transaction, recipients: SQL, content: NotificationContent, actorUserId: string | null): Promise<number> {
+    return this.insertRows(tx, sql`SELECT s.recipient, ${JSON.stringify(content.data)}::jsonb FROM (${recipients}) AS s(recipient)`, content, actorUserId);
+  }
+
+  private async insertRows(tx: Transaction, rowsSql: SQL, content: Omit<NotificationContent, 'data'>, actorUserId: string | null): Promise<number> {
     const { rows } = await tx.execute<{ id: string }>(sql`
       INSERT INTO notifications (recipient_user_id, type, title, body, data)
-      SELECT r.recipient, ${content.type}::notification_type, ${clip(content.title, TITLE_MAX)}, ${clip(content.body, BODY_MAX)}, ${JSON.stringify(content.data)}::jsonb
-      FROM (${recipients}) AS r(recipient)
+      SELECT r.recipient, ${content.type}::notification_type, ${clip(content.title, TITLE_MAX)}, ${clip(content.body, BODY_MAX)}, r.data
+      FROM (${rowsSql}) AS r(recipient, data)
       WHERE r.recipient IS NOT NULL ${actorUserId ? sql`AND r.recipient <> ${actorUserId}::uuid` : sql``}
       RETURNING id`);
     const ids = rows.map((r) => r.id);
@@ -138,6 +152,7 @@ export class NotificationsService {
       .where(and(eq(notifications.id, notificationId), eq(notifications.recipientUserId, user.id)))
       .returning();
     if (!row) throw ProblemException.notFound('No such notification.');
+    void this.realtime.pushUserCounts(user.id);
     return toView(row);
   }
 
@@ -147,6 +162,7 @@ export class NotificationsService {
       .set({ readAt: sql`now()` })
       .where(and(eq(notifications.recipientUserId, user.id), isNull(notifications.readAt)))
       .returning({ id: notifications.id });
+    void this.realtime.pushUserCounts(user.id);
     return { markedRead: rows.length, unreadCount: 0 };
   }
 
@@ -156,6 +172,7 @@ export class NotificationsService {
       .where(and(eq(notifications.id, notificationId), eq(notifications.recipientUserId, user.id)))
       .returning({ id: notifications.id });
     if (!rows.length) throw ProblemException.notFound('No such notification.');
+    void this.realtime.pushUserCounts(user.id);
   }
 }
 

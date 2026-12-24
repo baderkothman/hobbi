@@ -17,6 +17,7 @@ import { DRIZZLE, type Database } from '../../database/database.module.js';
 import { isUniqueViolation } from '../../database/errors.js';
 import { clubManagerInvitations, clubStaff, userProfiles, users } from '../../database/schema/index.js';
 import type { Principal } from '../auth/principal.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import { ClubAccess } from './club-access.service.js';
 import { ClubsService } from './clubs.service.js';
 
@@ -35,6 +36,7 @@ export class StaffService {
     private readonly clubs: ClubsService,
     private readonly mailer: Mailer,
     private readonly config: AppConfig,
+    private readonly realtime: RealtimeService,
   ) {}
 
   async listManagers(user: Principal, clubId: string): Promise<ManagerList> {
@@ -72,6 +74,8 @@ export class StaffService {
       .update(clubStaff)
       .set({ permissions })
       .where(and(eq(clubStaff.clubId, clubId), eq(clubStaff.userId, targetUserId)));
+    // Losing `messaging` leaves the club inbox room at once, as removal does (BR-CLB-4).
+    await this.realtime.syncClubRooms(targetUserId);
     return this.listManagers(user, clubId);
   }
 
@@ -87,6 +91,8 @@ export class StaffService {
       throw ProblemException.forbidden('Only the owner can remove other managers.');
     }
     await this.db.delete(clubStaff).where(and(eq(clubStaff.clubId, clubId), eq(clubStaff.userId, targetUserId)));
+    // BR-CLB-4: the realtime inbox room goes with the role, immediately.
+    await this.realtime.syncClubRooms(targetUserId);
   }
 
   /** BR-CLB-3: emails a single-use link valid for 7 days. The token is stored only as a hash. */
@@ -201,6 +207,7 @@ export class StaffService {
         .where(eq(clubManagerInvitations.id, row.id));
       return row.clubId;
     });
+    await this.realtime.syncClubRooms(user.id);
     const { club, staff } = await this.access.require(user, clubId, 'any');
     return this.clubs.toView(club, user, staff);
   }

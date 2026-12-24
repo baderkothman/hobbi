@@ -318,7 +318,7 @@ export class ReportsController {
     operationId: 'safety.createReport',
     summary: 'Report a person or content',
     description:
-      'Reports a user, club, activity or media item with a reason (Q-33); posts, comments, stories, messages and reviews become reportable with their milestones. You can report someone you blocked. Reporters are never revealed to the club or the reported person (BR-SAF-4). Reports outside a club community go straight to the Hobbi team. One open report per target; limited per account per hour.',
+      'Reports a user, club, activity, media item or message with a reason (Q-33); posts, comments, stories and reviews become reportable with their milestones. You can report someone you blocked, and a message from them: its thread stays readable. A message is reportable by the other side of its conversation, never by its own side (`CANNOT_REPORT_SELF`). Reporters are never revealed to the club or the reported person (BR-SAF-4). Reports outside a club community go straight to the Hobbi team. One open report per target; limited per account per hour.',
     auth: 'required',
     access: 'Any signed-in account; the target must exist and be one you could see.',
     success: { status: 201, description: 'The report receipt', schema: ReportReceipt },

@@ -89,3 +89,5 @@ export const reportTarget = pgEnum('report_target', ['user', 'post', 'comment', 
 /** Q-33 (decided list). */
 export const reportReason = pgEnum('report_reason', ['spam', 'harassment', 'hate', 'violence', 'sexual_content', 'scam', 'impersonation', 'other']);
 export const reportStatus = pgEnum('report_status', ['open', 'escalated', 'dismissed', 'actioned']);
+export const conversationKind = pgEnum('conversation_kind', ['user_user', 'user_club']);
+export const messageKind = pgEnum('message_kind', ['text', 'broadcast', 'system']);
