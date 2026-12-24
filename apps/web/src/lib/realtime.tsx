@@ -1,6 +1,7 @@
 'use client';
 
 import { createRealtime, type IoFactory, type RealtimeClient, type RealtimeEvents } from '@hobbi/api-client';
+import { addMessage, conversationKey, messagesKey } from '@/features/messaging/message-cache';
 import { useQueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -8,6 +9,8 @@ import { meKey } from './api';
 import { apiBaseUrl } from './env';
 
 export const unreadKey = ['hobbi', 'realtime', 'unread'] as const;
+/** Unread conversations in a club's inbox (C18), from the club variant of `unread.counts`. */
+export const clubUnreadKey = (clubId: string) => ['hobbi', 'realtime', 'unread', 'club', clubId] as const;
 export type UnreadCounts = Extract<RealtimeEvents['unread.counts'], { notifications: number }>;
 
 interface RealtimeValue {
@@ -38,7 +41,16 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       client.on('session.revoked', () => void queryClient.invalidateQueries({ queryKey: meKey })),
       client.on('unread.counts', (data) => {
         if ('notifications' in data) queryClient.setQueryData(unreadKey, data);
+        else queryClient.setQueryData(clubUnreadKey(data.clubId), data.conversations);
       }),
+      // Messaging (E18, E19, C18): delivery is at most once; a reconnect refetches everything.
+      client.on('message.created', ({ message }) => {
+        addMessage(queryClient, message);
+        void queryClient.invalidateQueries({ queryKey: ['hobbi', '/v1/conversations'] });
+      }),
+      client.on('message.removed', ({ conversationId }) => void queryClient.invalidateQueries({ queryKey: messagesKey(conversationId) })),
+      client.on('conversation.read', ({ conversationId }) => void queryClient.invalidateQueries({ queryKey: conversationKey(conversationId) })),
+      client.on('conversation.updated', () => void queryClient.invalidateQueries({ queryKey: ['hobbi', '/v1/conversations'] })),
       client.on('notification.created', ({ notification }) => {
         void queryClient.invalidateQueries({ queryKey: ['hobbi', '/v1/notifications'] });
         // Booking and waitlist decisions change lists the person may have open (E07, E08, C10).

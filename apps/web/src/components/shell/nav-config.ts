@@ -49,9 +49,9 @@ export interface NavGroup {
 /** Explorer: Discover first, Profile last (UX law 12). */
 export const explorerNav: NavItem[] = [
   { label: 'discover', icon: CompassIcon, path: '/discover', screen: 'E01', ready: true },
-  { label: 'community', icon: UsersIcon, path: '/community', screen: 'E11', ready: false },
+  { label: 'community', icon: UsersIcon, path: '/community', screen: 'E11', ready: true },
   { label: 'bookings', icon: CalendarDaysIcon, path: '/bookings', screen: 'E07', ready: true },
-  { label: 'messages', icon: MessageCircleIcon, path: '/messages', screen: 'E18', ready: false },
+  { label: 'messages', icon: MessageCircleIcon, path: '/messages', screen: 'E18', ready: true },
   { label: 'profile', icon: UserIcon, path: '/me', screen: 'E22', ready: false },
 ];
 
@@ -67,8 +67,8 @@ export const clubNav: NavGroup[] = [
   {
     label: 'groupCommunity',
     items: [
-      { label: 'inbox', icon: InboxIcon, path: '/club/{clubId}/messages', screen: 'C18', ready: false, permission: 'messaging' },
-      { label: 'members', icon: UsersIcon, path: '/club/{clubId}/members', screen: 'C14', ready: false, permission: 'community.moderate' },
+      { label: 'inbox', icon: InboxIcon, path: '/club/{clubId}/messages', screen: 'C18', ready: true, permission: 'messaging' },
+      { label: 'members', icon: UsersIcon, path: '/club/{clubId}/members', screen: 'C14', ready: true, permission: 'community.moderate' },
       { label: 'posts', icon: ImageIcon, path: '/club/{clubId}/community', screen: 'C15', ready: false, permission: 'community.moderate' },
       { label: 'reports', icon: FlagIcon, path: '/club/{clubId}/reports', screen: 'C16', ready: false, permission: 'community.moderate' },
       { label: 'reviews', icon: StarIcon, path: '/club/{clubId}/reviews', screen: 'C21', ready: false },

@@ -125,7 +125,9 @@ export default function ActivityPage() {
               <bdi>{a.title}</bdi>
             </h1>
             <div className="flex items-center gap-2 text-sm">
-              <bdi>{a.club.name}</bdi>
+              <Link href={`/${locale}/clubs/${a.club.id}`} className="font-semibold underline-offset-4 hover:underline" data-testid="activity-club">
+                <bdi>{a.club.name}</bdi>
+              </Link>
               {a.club.verified ? <VerifiedMark /> : null}
             </div>
           </div>
