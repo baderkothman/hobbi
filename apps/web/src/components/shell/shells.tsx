@@ -16,6 +16,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
 import { api, type Me } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 import { adminNav, clubNav, explorerNav, visibleItems, type NavGroup, type NavItem } from './nav-config';
+import { NotificationsBell } from './notifications-bell';
 import { UserMenu } from './user-menu';
 import { ArchArt } from '@/components/states';
 
@@ -80,7 +81,8 @@ export function ExplorerShell({ me, children }: { me: Me; children: ReactNode })
             ))}
           </nav>
         ) : null}
-        <div className="ms-auto">
+        <div className="ms-auto flex items-center gap-1">
+          <NotificationsBell />
           <UserMenu me={me} />
         </div>
       </header>
@@ -151,6 +153,7 @@ function SidebarLayout({ title, me, nav, children }: { title: ReactNode; me: Me;
             </SheetContent>
           </Sheet>
           <div className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</div>
+          <NotificationsBell />
           <UserMenu me={me} />
         </header>
         <main id="main" className="flex-1">

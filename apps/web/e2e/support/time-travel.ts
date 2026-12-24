@@ -32,3 +32,16 @@ export async function endSession(sessionId: string): Promise<void> {
     await client.end();
   }
 }
+
+/** Ends a spot offer now (the API has no way to move time); the entry stays `offered` until the API or the sweeper sees it. */
+export async function expireOffer(entryId: string): Promise<void> {
+  type PgClient = { connect(): Promise<void>; query(sql: string, values: unknown[]): Promise<unknown>; end(): Promise<void> };
+  const { Client } = createRequire(resolve(api, 'package.json'))('pg') as { Client: new (opts: { connectionString: string }) => PgClient };
+  const client = new Client({ connectionString: e2eDatabaseUrl() });
+  await client.connect();
+  try {
+    await client.query(`UPDATE waitlist_entries SET offer_expires_at = now() - interval '1 minute' WHERE id = $1 AND status = 'offered'`, [entryId]);
+  } finally {
+    await client.end();
+  }
+}

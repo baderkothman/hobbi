@@ -240,7 +240,17 @@ export default function ActivityPage() {
               </SheetHeader>
               {book.error ? (
                 <Alert variant="destructive" role="alert">
-                  <AlertDescription>{errorMessage(book.error)}</AlertDescription>
+                  <AlertDescription>
+                    {errorMessage(book.error)}
+                    {book.error instanceof ApiError && book.error.code === 'WAITLIST_OFFER_PENDING' ? (
+                      <>
+                        {' '}
+                        <Link href={`/${locale}/bookings?tab=waitlist`} className="font-semibold underline">
+                          {m.offer.viewWaitlist}
+                        </Link>
+                      </>
+                    ) : null}
+                  </AlertDescription>
                 </Alert>
               ) : null}
               <Field>

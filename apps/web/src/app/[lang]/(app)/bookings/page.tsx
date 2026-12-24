@@ -109,7 +109,7 @@ function BookingRow({ booking: b }: { booking: Booking }) {
 }
 
 function WaitlistList() {
-  const { m, f, errorMessage } = useI18n();
+  const { m, f, locale, errorMessage } = useI18n();
   const fmt = useFormat();
   const queryClient = useQueryClient();
   const query = { active: 'true' } as const;
@@ -154,9 +154,9 @@ function WaitlistList() {
           <li key={e.id} className="flex flex-col gap-3 rounded-[var(--hb-radius-l)] border border-border bg-card p-4" data-testid="waitlist-entry">
             <div className="flex items-start gap-3">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="truncate font-semibold">
+                <Link href={`/${locale}/waitlist/${e.id}?session=${e.session.id}`} className="truncate font-semibold underline-offset-4 hover:underline" data-testid="waitlist-open">
                   <bdi>{e.activity.title}</bdi>
-                </span>
+                </Link>
                 <span className="text-sm">{fmt.sessionTime(e.session.startsAt, e.session.timezone)}</span>
                 {e.status === 'waiting' && e.position ? <span className="text-sm text-muted-foreground">{f(m.bookings.position, { n: fmt.number(e.position) })}</span> : null}
                 {e.status === 'offered' && e.offerExpiresAt ? <span className="text-sm font-semibold">{f(m.bookings.offerExpires, { time: fmt.date(e.offerExpiresAt) })}</span> : null}
