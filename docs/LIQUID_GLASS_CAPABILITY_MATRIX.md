@@ -45,11 +45,13 @@ The opacity floors were chosen so that `ink` text on the material stays ≥ 4.5:
 |---|---|---|---|---|---|---|
 | `chrome` | Navigation over content | `rgba(244,250,247,.72)` | `rgba(14,26,23,.70)` | 24 px saturate 180% / 60 | `rgba(255,255,255,.6)` / `rgba(255,255,255,.10)` inset 1 px top | Top bars, bottom and tab bars, sidebars, toolbars, floating buttons |
 | `regular` | Panels over media | `rgba(255,255,255,.66)` | `rgba(21,35,31,.66)` | 20 px / 50 | same | Hero panel on the activity detail, booking summary, popovers, menus, toasts |
-| `thick` | Content-heavy overlays | `rgba(255,255,255,.86)` | `rgba(21,35,31,.88)` | 32 px / 80 | same | Sheets, dialogs, command palette, filters panel |
+| `thick` | Content-heavy overlays | `rgba(255,255,255,.94)` | `rgba(21,35,31,.94)` | 32 px / 80 | same | Sheets, dialogs, command palette, filters panel |
 | `opaque` | Fallback and dense data | `#FFFFFF` (`surface`) | `#15231F` | none | `line` border | Tables, charts, forms in Club and Admin, every reduced-transparency surface |
 | `tint-teal` / `tint-coral` | Interactive emphasis | teal at 14% / coral at 16% over `regular` | the same at 22% | inherits | inherits | Selected segment, active tab pill, destructive confirmation surface |
 
 **Rules:**
+
+- **Secondary (muted) text is allowed only on `thick`, `opaque` or `calm` surfaces.** On `chrome` and `regular` glass, text uses `ink` and is set apart by size or weight. Translucent glass can't keep muted text at 4.5:1 over a worst-case backdrop at any opacity that still reads as glass. `packages/design-tokens/src/tokens.spec.ts` enforces this and every other pairing in this table.
 
 - A glass card in a list uses the "calm" variant: the `regular` fill and rim **without** a backdrop blur. It looks the same but costs nothing to composite.
 - Text on images never sits directly on the photo. It goes on a `regular` panel, or on a scrim of at least 55% for small overlays.

@@ -1,1 +1,33 @@
-{"name":"@hobbi/design-tokens","version":"0.0.0","private":true}
+{
+  "name": "@hobbi/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Hobbi design tokens: the supplied brand system plus the approved extensions (FD-05). Web imports tokens.css; native imports the typed themes and materials.",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tokens.css": "./dist/tokens.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/write-css.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@hobbi/config": "workspace:*",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
