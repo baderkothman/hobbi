@@ -35,7 +35,7 @@ The brief lists Club as an *account type*, yet a club also has owners and invite
   - Offers go first-in-first-out.
   - An offer holds the seat for **12 h**, or until 2 h before the session starts, whichever comes first. Both values are TBD.
   - Accepting an offer creates a **pending** booking that keeps the held seat. This preserves "every booking requires club approval".
-  - **TBD:** should a manual offer from a club count as pre-approval?
+  - **TBD:** should a manual offer from a club count as pre-approval? **Decided (M5): no, the default.** Accepting any offer creates a `pending` booking.
 
 ### Q-04 Cancellation rules
 
@@ -224,6 +224,32 @@ Search uses PostgreSQL's `simple` configuration (Q-06): lower-cased, but accents
 - **Decided (2026-12-24): the default, as built.** Accent-sensitive.
 - **Option:** the `unaccent` extension, which ships with `postgres:17` and is available on Neon, wrapped in an immutable function inside the generated `search_vector` columns and applied to the query. It is a migration with no API change, to revisit with the language decision in Q-06.
 
+### Q-28 Seats freed close to the start (raised in M5)
+
+Q-03 ends offers 2 hours before the session starts. BR-WL-3 does not say what happens to a seat freed after that point.
+
+- **Decided (2026-12-24): the default, as built.** The seat is not offered and goes back to the pool, so anyone, waiting people included, can book it directly until the session starts. The same applies when the session cannot be booked at the moment (for example, the club lost verification). Waiting entries stay `waiting` until the start.
+- **Alternative:** keep offering with a short deadline (for example 15 minutes), at the risk of seats staying empty because nobody answers in time.
+- The cutoff stays configurable (`WAITLIST_OFFER_CUTOFF_HOURS`).
+
+### Q-29 Seats held by pending requests (raised in M5)
+
+A `pending` booking holds a seat (Q-02), and a club may take until the session starts to answer. Nothing limits how many pending requests one explorer can hold, so a few accounts could block a session without the club noticing.
+
+- **Decided (2026-12-24): the default, as built.** No limit and no SLA: pending requests expire at the session start, and clubs see their queue oldest first.
+- **Options:** a cap on active bookings per explorer, or an SLA that expires a pending request after, say, 48 hours (Q-02's follow-up). Both are one setting plus the sweep.
+- Either option can be added later as a setting plus a sweep step.
+
+### Q-30 Seats held during the deletion grace period (raised in M5)
+
+During the 14-day grace period (BR-ACC-8) the restricted session allows only the profile, cancelling the deletion, sign-out and sessions. An explorer who requested deletion therefore cannot cancel bookings or leave waitlists, and keeps holding those seats until anonymization releases them. Clubs keep seeing them as participants.
+
+- **Decided (2026-12-24): the default, as built.** Seats are released at anonymization; BR-ACC-8 is unchanged.
+- **Options:**
+  - release future bookings and waitlist entries when deletion is requested (the anonymization step, run earlier; not undone if the deletion is cancelled);
+  - allow `bookings.cancel` and `waitlists.removeEntry` in the restricted session;
+  - leave it as is (chosen).
+
 ---
 
 ## Part B: Architectural decisions
@@ -313,6 +339,7 @@ Search uses PostgreSQL's `simple` configuration (Q-06): lower-cased, but accents
   - `media-sweep`, hourly: stale uploads, the rejected-media purge, staging orphans (M2).
   - `account-deletion-sweep`, hourly: anonymization after the grace period (M1).
   - `series-horizon`, daily at 03:00: extends recurring series to 90 days (M4).
+  - `bookings-sweep`, every 5 minutes: expires pending bookings and waitlist entries of started sessions, passes on lapsed offers, completes ended sessions, purges old idempotency records (M5).
 - `@nestjs/locks`, with a Drizzle store, is added only when there is more than one instance.
 - **Redis is not used in v1.** It becomes justified only for multi-instance Socket.IO or a distributed rate limiter.
 
@@ -443,5 +470,42 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
   - **M7:** followed clubs in recommendations.
   - **M13:** the admin unpublish sets `unpublished_by_admin`.
 - **Dev seed:** a published weekly activity (Tue and Thu, 18:30 Budapest) for `budapest-climbing`. Its sessions are generated from the series rule relative to the day of seeding, never from fixed dates.
+
+**M5 implementation notes (2026-12-24):**
+
+- **One seat ledger.**
+  - `SeatLedger` is the only code that changes `reserved_count`. It keeps `reserved = pending + approved + offered ≤ capacity` for every session.
+  - A booking claims its seat with §8's single conditional `UPDATE`, which also checks that the club is not deleted.
+  - Every release, offer, accept, join, capacity change, cancellation cascade, sweep and anonymization locks the session row first. Then come bookings, then waitlist entries.
+  - Deadlocks and serialization failures are retried up to 3 times (`transactionWithRetry`).
+  - Every e2e test in the booking suites ends with the reconciliation query.
+- **The clock decides, not the sweep.**
+  - Approving needs a session that has not started, and so does the explorer's cancel.
+  - Accepting needs a live offer, and joining needs a future session.
+  - Attendance checks its window.
+  - The 5-minute sweep only brings statuses and counts up to date.
+  - An offer found expired, or a session that can no longer be booked, is closed and its seat passed on in a committed transaction. The caller then gets the error.
+- **History is kept.**
+  - Bookings and entries reference their session with `ON DELETE RESTRICT`.
+  - Series edits replace only sessions with no booking or waitlist rows at all. Ending a series cancels unbooked sessions.
+  - Explorers can read their own bookings after an activity is unpublished or a session cancelled.
+- **Your own waitlist entry when booking directly:** a `waiting` entry is closed as `left`. An open offer must be accepted instead (409 `WAITLIST_OFFER_PENDING`), so nobody holds two seats.
+- **Phones (BR-BKG-9):**
+  - Only staff with `bookings.manage` see them, only on approved bookings, and only until `PHONE_DISCLOSURE_DAYS` (7) after the session ends.
+  - The explorer's own view never includes the explorer block.
+  - Calendar files carry no contact data.
+- **Tickets and calendar files:**
+  - A ticket is 128 random bits, base32 (26 characters).
+  - The calendar file follows RFC 5545: UTC times, escaped text (a title cannot inject properties), CRLF line endings, lines folded at 75 octets, and a stable UID.
+- **Idempotency (D-010):** `@nestjs/idempotency` 1.0.1 with a PostgreSQL store.
+  - The store passes the package's contract suite, including its 16-caller concurrency cases.
+  - Keys are hashed with SHA-256 for the primary key, because long keys exceed btree limits.
+  - Responses are stored as JSON text, which round-trips exactly.
+  - Scope is the signed-in user.
+  - `ProblemException` now carries the whole problem as its response body, tagged with `errorCode`. So a replayed error renders exactly like the original, `code` included.
+- **Explorer anonymization** cancels future bookings (`cancelled_by = system`) and closes open entries, passing seats on. Past bookings stay, showing "Deleted user".
+- **Moved to M6:** `attendance.sendAnnouncement` (notification-only), and the notifications of BR-BKG-11.
+- **Closing M4's hand-off on draft deletion:** no booking check is needed. A seat can only be claimed on a `published` activity, and an activity never returns to `draft` (unpublishing makes it `unpublished`). The `restrict` foreign key from bookings to sessions is the backstop.
+- **A race found in review:** an explorer `waiting` next to free seats could book directly while staff offered them a seat. The offer check ran before the seat claim, so they could end up holding a pending booking and an offer. The check now runs again under the session lock the claim holds. A deterministic test, in which another connection holds the session lock while the offer lands, fails against the previous code (201) and passes now (409 `WAITLIST_OFFER_PENDING`).
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

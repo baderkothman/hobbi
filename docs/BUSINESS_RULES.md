@@ -58,7 +58,7 @@ The service layer enforces every rule here, and tests cover it. Rules that prote
 | BR-DSC-2 | Text search matches the words of the title and description by prefix, case-insensitively, with every word required. It is accent-sensitive for now [Q-27]. Query syntax characters are treated as plain text. |
 | BR-DSC-3 | Searching near a point (radius 1 to 100 km, default 25) finds the activity's next session **at a venue within the radius**, and reports the great-circle distance to that venue. Sorting is by soonest session, or by distance. |
 | BR-DSC-4 | A parent category includes its sub-categories. `priceMax` compares within one currency and requires `currency`; there is no conversion [Q-26]. `free` means a price of 0. |
-| BR-DSC-5 | Recommendations are for explorers only and are rule-based (D-015): upcoming activities with free seats, ranked by matching the explorer's interests, then being within 25 km of their profile location, then starting soonest. Booking history and popularity join in M5, and followed clubs in M7. |
+| BR-DSC-5 | Recommendations are for explorers only and are rule-based (D-015): upcoming activities with free seats that the explorer has not already booked, ranked by matching their interests, then being within 25 km of their profile location, then categories they were approved for before, then popularity (seats requested in the last 30 days), then starting soonest. Followed clubs join in M7. |
 | BR-DSC-6 | The club directory lists active clubs, verified or not (the badge shows which); `verifiedOnly` narrows it. A category filter keeps clubs with published activities in that category; a point keeps clubs with an active location in range. |
 
 ## 4. Bookings
@@ -71,11 +71,11 @@ The service layer enforces every rule here, and tests cover it. Rules that prote
 | BR-BKG-4 | An explorer can have at most one active (`pending` or `approved`) booking per session. A booking is for a single seat. |
 | BR-BKG-5 | Blocks are between users (BR-SAF-1) and do not affect booking with a club. Explorers cannot block a club. They can unfollow it, mute it, mute the conversation, or report it [Q-13]. |
 | BR-BKG-6 | Approving or rejecting needs `bookings.manage` and the booking must be `pending`. Approval issues a random `ticket_code` of 128 bits, base32-encoded. |
-| BR-BKG-7 | The explorer can cancel while the booking is `pending` or `approved` and the session has not started [Q-04]. Club staff can cancel either status, with a reason. Any cancellation frees the seat and offers it to the waitlist. |
+| BR-BKG-7 | The explorer can cancel while the booking is `pending` or `approved` and the session has not started [Q-04]. Club staff can cancel either status until the session ends, with a reason. Any cancellation frees the seat and offers it to the waitlist. |
 | BR-BKG-8 | Pending bookings expire automatically when the session starts. An SLA may expire them earlier [Q-02]. |
 | BR-BKG-9 | **The explorer's phone number is shown to the club only on approved bookings**, only to staff with `bookings.manage`, and only until the disclosure window closes [Q-17]. |
 | BR-BKG-10 | Tickets and calendar exports exist only for `approved` bookings. The ICS file contains no phone numbers or emails. |
-| BR-BKG-11 | Every status change writes a row to `booking_events`, including the actor, and creates a notification for the other party. |
+| BR-BKG-11 | Every status change writes a row to `booking_events`, including the actor (`explorer`, `club`, or `system` for sweeps and cascades), and creates a notification for the other party. *As built in M5: the events are written; the notifications arrive with M6.* |
 
 ### Booking state machine
 
@@ -99,9 +99,9 @@ stateDiagram-v2
 |---|---|
 | BR-WL-1 | A user can join a session's waitlist only when the session is full (`reserved_count = capacity`) and they have no active booking for it. |
 | BR-WL-2 | Entries are ordered first-in-first-out by `created_at`. The user's position is computed when requested, not stored. |
-| BR-WL-3 | When a seat is released and the waitlist is not empty, the seat goes to the **next waiting entry as an offer**, and the offer holds the seat. If no one is waiting, the seat goes back into the pool. |
-| BR-WL-4 | Staff with `bookings.manage` can make an offer manually, but only when a seat is free. |
-| BR-WL-5 | An offer expires after the TTL [Q-03]. When an offer expires or is declined, the seat moves to the next entry. |
+| BR-WL-3 | When a seat is released and the waitlist is not empty, the seat goes to the **next waiting entry as an offer**, and the offer holds the seat. If no one is waiting, the seat goes back into the pool. The same applies to seats added by raising the capacity. Seats are not offered when the session can no longer be booked, or within 2 hours of its start: they go back to the pool for direct booking (Q-28, decided). |
+| BR-WL-4 | Staff with `bookings.manage` can make an offer manually, but only when a seat is free. A manual offer is not a pre-approval: accepting it still creates a `pending` booking (Q-03, decided). |
+| BR-WL-5 | An offer expires after the TTL [Q-03]: 12 hours, and never later than 2 hours before the session starts. When an offer expires or is declined, the seat moves to the next entry. An expired offer cannot be accepted, even before the sweep has run. |
 | BR-WL-6 | Accepting an offer creates a `pending` booking that keeps the seat already held [Q-03]. |
 | BR-WL-7 | When a session is cancelled or starts, all `waiting` and `offered` entries expire. |
 
@@ -127,7 +127,7 @@ stateDiagram-v2
 | ID | Rule |
 |---|---|
 | BR-ATT-1 | Staff with `bookings.manage` can see a session's participants. Participants are the approved bookings. |
-| BR-ATT-2 | Attendance can be recorded only for approved bookings, from 1 hour before the session starts until 7 days after it ends, as `present`, `absent` or `excused`. A ticket check-in records `present` with `method = ticket`. |
+| BR-ATT-2 | Attendance can be recorded only for approved bookings, from 1 hour before the session starts until 7 days after it ends, as `present`, `absent` or `excused`. A ticket check-in records `present` with `method = ticket`; the ticket must belong to an approved booking of that session, and checking in twice is harmless. |
 | BR-ATT-3 | Announcements go to approved participants as in-app and push notifications. They are not chat messages; for chat messages to participants, see BR-MSG-6. |
 
 ## 7. Social and safety

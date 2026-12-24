@@ -15,6 +15,9 @@ import { AuditModule } from './common/audit/audit-log.service.js';
 import { PaginationModule } from './common/pagination/pagination.module.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
 import { ActivitiesModule } from './modules/activities/activities.module.js';
+import { BookingsModule } from './modules/bookings/bookings.module.js';
+import { SeatLedgerModule } from './modules/bookings/seat-ledger.js';
+import { AppIdempotencyModule } from './infrastructure/idempotency/idempotency.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { ClubAccessModule } from './modules/clubs/club-access.service.js';
 import { ClubsModule } from './modules/clubs/clubs.module.js';
@@ -42,6 +45,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     AuthorizationModule.forRoot(),
     ThrottlingModule,
+    AppIdempotencyModule,
     ScheduleModule.forRootAsync({
       inject: [AppConfig],
       useFactory: ({ env }: AppConfig) => ({ cronJobs: env.JOBS_ENABLED, intervals: env.JOBS_ENABLED, timeouts: env.JOBS_ENABLED }),
@@ -55,7 +59,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     MediaModule,
     ModerationModule,
     ClubsModule,
+    SeatLedgerModule,
     ActivitiesModule,
+    BookingsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },

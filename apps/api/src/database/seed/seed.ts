@@ -14,7 +14,9 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { z } from 'zod';
+import { eq } from 'drizzle-orm';
 import { expandRecurrence, localDate } from '../../modules/activities/zoned-time.js';
+import { newTicketCode } from '../../modules/bookings/ticket-code.js';
 import { buildPoolConfig } from '../pool-config.js';
 import * as schema from '../schema/index.js';
 
@@ -51,6 +53,7 @@ export const SEED_ACCOUNTS: SeedAccount[] = [
 ];
 
 const CLUB_OWNER = '0b8f9a2e-5c1d-4e3f-8a7b-000000000021';
+const SEED_EXPLORER = '0b8f9a2e-5c1d-4e3f-8a7b-000000000011'; // alex@example.com
 
 /** Development clubs: one verified with an active subscription and a location, one just registered. */
 export const SEED_CLUBS = [
@@ -141,7 +144,7 @@ async function seedActivity(tx: Tx): Promise<boolean> {
     generatedUntil: localDate(until, a.rule.timeZone),
   });
   const occurrences = expandRecurrence({ ...a.rule, startsOn, endsOn: null }, now, until);
-  await tx.insert(schema.activitySessions).values(
+  const sessions = await tx.insert(schema.activitySessions).values(
     occurrences.map((o) => ({
       activityId: a.id,
       seriesId: a.seriesId,
@@ -151,7 +154,20 @@ async function seedActivity(tx: Tx): Promise<boolean> {
       timezone: a.rule.timeZone,
       capacity: 12,
     })),
-  );
+  ).returning({ id: schema.activitySessions.id });
+  // Alex holds an approved seat on the first session: counted in reserved_count, with its history.
+  const first = sessions[0];
+  if (first) {
+    const [booking] = await tx
+      .insert(schema.bookings)
+      .values({ sessionId: first.id, explorerId: SEED_EXPLORER, status: 'approved', ticketCode: newTicketCode(), decidedBy: CLUB_OWNER, decidedAt: now })
+      .returning({ id: schema.bookings.id });
+    await tx.update(schema.activitySessions).set({ reservedCount: 1 }).where(eq(schema.activitySessions.id, first.id));
+    await tx.insert(schema.bookingEvents).values([
+      { bookingId: booking!.id, fromStatus: null, toStatus: 'pending', actor: 'explorer', actorUserId: SEED_EXPLORER },
+      { bookingId: booking!.id, fromStatus: 'pending', toStatus: 'approved', actor: 'club', actorUserId: CLUB_OWNER },
+    ]);
+  }
   return true;
 }
 
@@ -217,7 +233,7 @@ async function main(): Promise<void> {
       console.log('Seed accounts already present; nothing changed (their passwords are unchanged).');
     }
     if (clubsCreated.length > 0) console.log(`Seeded clubs: ${clubsCreated.join(', ')} (owner club.owner@example.com)`);
-    if (activitySeeded) console.log(`Seeded activity: ${SEED_ACTIVITY.title} (weekly series, sessions for the next 90 days)`);
+    if (activitySeeded) console.log(`Seeded activity: ${SEED_ACTIVITY.title} (weekly series, sessions for the next 90 days; alex@example.com holds an approved booking on the first)`);
   } finally {
     await pool.end();
   }

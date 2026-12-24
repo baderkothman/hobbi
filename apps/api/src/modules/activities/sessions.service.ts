@@ -16,6 +16,8 @@ import { hasPermission } from '../clubs/club-access.service.js';
 import { toLocationView } from '../clubs/clubs.service.js';
 import { ActivitiesService, type ActivityRow } from './activities.service.js';
 import { isValidTimeZone } from './zoned-time.js';
+import { transactionWithRetry } from '../../database/transactions.js';
+import { SeatLedger } from '../bookings/seat-ledger.js';
 
 export type SessionRow = typeof activitySessions.$inferSelect;
 
@@ -52,6 +54,7 @@ export class SessionsService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly activities: ActivitiesService,
+    private readonly ledger: SeatLedger,
     private readonly cursors: Cursors,
   ) {}
 
@@ -98,7 +101,11 @@ export class SessionsService {
       sql`${endsAt} > ${startsAt}`,
     ];
     if (patch.capacity !== undefined) conditions.push(sql`${activitySessions.reservedCount} <= ${patch.capacity}`);
-    const [row] = await this.db
+    // Session row first (DATABASE_DESIGN §8): a raised capacity offers its new seats to the waitlist
+    // before anyone else can book them (BR-WL-3).
+    const row = await transactionWithRetry(this.db, async (tx) => {
+      await this.ledger.lockSession(tx, sessionId);
+      const [updated] = await tx
       .update(activitySessions)
       .set({
         ...(patch.startsAt !== undefined ? { startsAt: new Date(patch.startsAt) } : {}),
@@ -111,7 +118,13 @@ export class SessionsService {
       })
       .where(and(...conditions))
       .returning();
-    if (row) return (await this.views([row], activity))[0]!;
+      if (updated && patch.capacity !== undefined) {
+        const locked = (await this.ledger.lockSession(tx, sessionId))!;
+        await this.ledger.offerFreeSeats(tx, locked);
+      }
+      return updated;
+    });
+    if (row) return (await this.views([(await this.find(sessionId))!], activity))[0]!;
 
     const current = (await this.find(sessionId)) ?? session;
     if (current.status !== 'scheduled' || current.startsAt.getTime() <= Date.now()) {
@@ -132,16 +145,22 @@ export class SessionsService {
     });
   }
 
-  /** BR-ACT-7: cancelling keeps the row with its reason; bookings are cancelled with it from M5. */
+  /** BR-ACT-7/8: cancelling keeps the row with its reason, and cancels its bookings and waitlist. */
   async cancel(user: Principal, sessionId: string, reason: string): Promise<ActivitySessionView> {
     const { activity } = await this.loadForManage(user, sessionId);
-    const [row] = await this.db
-      .update(activitySessions)
-      .set({ status: 'cancelled', cancelledReason: reason, updatedAt: sql`now()` })
-      .where(and(eq(activitySessions.id, sessionId), eq(activitySessions.status, 'scheduled'), sql`${activitySessions.startsAt} > now()`))
-      .returning();
-    if (!row) throw invalidSession('Only future scheduled sessions can be cancelled.');
-    return (await this.views([row], activity))[0]!;
+    // BR-ACT-8: bookings are cancelled by the club, the waitlist expires, no seat stays held.
+    await transactionWithRetry(this.db, async (tx) => {
+      const locked = (await this.ledger.lockSession(tx, sessionId))!;
+      if (locked.status !== 'scheduled' || locked.startsAt.getTime() <= Date.now()) {
+        throw invalidSession('Only future scheduled sessions can be cancelled.');
+      }
+      await tx
+        .update(activitySessions)
+        .set({ status: 'cancelled', cancelledReason: reason, updatedAt: sql`now()` })
+        .where(eq(activitySessions.id, sessionId));
+      await this.ledger.cancelSessionCascade(tx, locked, reason, user.id);
+    });
+    return (await this.views([(await this.find(sessionId))!], activity))[0]!;
   }
 
   /**

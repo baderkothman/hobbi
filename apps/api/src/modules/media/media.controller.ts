@@ -3,6 +3,7 @@ import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { ApiParam } from '@nestjs/swagger';
 import { CreateAppealRequest, InitiateUploadRequest, InitiateUploadResponse, MediaView, Uuid } from '@hobbi/validation';
+import { Idempotent } from '@nestjs/idempotency';
 import { ApiEndpoint } from '../../common/swagger/api-endpoint.decorator.js';
 import { MediaUploadRequest } from '../../common/throttling/throttling.module.js';
 import type { Principal } from '../auth/principal.js';
@@ -17,9 +18,12 @@ export class MediaController {
   @Post('uploads')
   @Can.Anyone()
   @MediaUploadRequest()
+  // Replays hand back the same presigned URL, so they are kept well inside its ~10 minute life.
+  @Idempotent({ ttl: '5m' })
   @ApiEndpoint({
     tag: 'Media',
     operationId: 'media.initiateUpload',
+    idempotencyKey: true,
     summary: 'Start an upload',
     description: [
       'Declares what will be uploaded and returns a presigned `PUT` for one server-chosen key in the private bucket, valid for about 10 minutes. Send the bytes there with exactly the returned headers, then call `POST /v1/media/{mediaId}/complete`.',

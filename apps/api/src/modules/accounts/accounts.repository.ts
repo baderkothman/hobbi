@@ -18,6 +18,7 @@ import {
   users,
 } from '../../database/schema/index.js';
 import { ProblemException } from '../../common/http/problem.exception.js';
+import { SeatLedger } from '../bookings/seat-ledger.js';
 import { ANONYMIZED_EMAIL_DOMAIN } from './anonymized-email.js';
 
 export interface AccountRow {
@@ -53,7 +54,10 @@ const ANONYMIZE_BATCH = 100;
 
 @Injectable()
 export class AccountsRepository {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: Database,
+    private readonly ledger: SeatLedger,
+  ) {}
 
   async findAccount(userId: string): Promise<AccountRow | null> {
     const [row] = await this.db
@@ -191,6 +195,9 @@ export class AccountsRepository {
         RETURNING u.id AS id, due.old_email AS old_email`);
       const ids = claimed.rows.map((row) => row.id);
       if (ids.length === 0) return { ids, storageKeys: [] };
+
+      // Their future bookings and open waitlist entries end, releasing seats; past bookings stay as history.
+      for (const id of ids) await this.ledger.withdrawUser(tx, id);
 
       await tx
         .update(userProfiles)

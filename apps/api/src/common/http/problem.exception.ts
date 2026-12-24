@@ -15,7 +15,9 @@ export interface ProblemInit {
  */
 export class ProblemException extends HttpException {
   constructor(readonly problem: ProblemInit) {
-    super(problem.title, problem.status);
+    // The response body is the problem itself, tagged with its code, so a copy rebuilt from it
+    // (an `Idempotency-Key` replay rebuilds a plain HttpException) still renders identically.
+    super({ ...problem }, problem.status, { errorCode: problem.code });
   }
 
   static notFound(detail?: string): ProblemException {

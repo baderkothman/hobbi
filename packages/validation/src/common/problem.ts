@@ -72,6 +72,24 @@ export const ERROR_CODES = [
   'SESSION_INVALID_STATE',
   'CAPACITY_BELOW_RESERVED',
   'SERIES_INVALID_STATE',
+  // Bookings, waitlists and attendance
+  'SESSION_FULL',
+  'SESSION_NOT_BOOKABLE',
+  'SESSION_NOT_FULL',
+  'BOOKING_EXISTS',
+  'BOOKING_INVALID_STATE',
+  'WAITLIST_ENTRY_EXISTS',
+  'WAITLIST_INVALID_STATE',
+  'WAITLIST_OFFER_PENDING',
+  'OFFER_EXPIRED',
+  'NO_FREE_SEAT',
+  'ATTENDANCE_WINDOW_CLOSED',
+  'TICKET_NOT_VALID',
+  // Idempotency-Key (API_STANDARDS §11), raised by @nestjs/idempotency
+  'IDEMPOTENCY_KEY_REQUIRED',
+  'IDEMPOTENCY_KEY_INVALID',
+  'IDEMPOTENCY_KEY_REUSED',
+  'IDEMPOTENCY_KEY_IN_USE',
 ] as const;
 
 export const ErrorCode = z.enum(ERROR_CODES).meta({ id: 'ErrorCode', description: 'Stable error code' });

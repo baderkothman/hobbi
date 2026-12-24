@@ -6,10 +6,13 @@ import {
   type ArgumentsHost,
   type ExceptionFilter,
 } from '@nestjs/common';
-import type { ErrorCode, ProblemDetails } from '@hobbi/validation';
+import { ERROR_CODES, type ErrorCode, type ProblemDetails } from '@hobbi/validation';
 import type { Request, Response } from 'express';
 import { getRequestId } from './request-context.js';
 import { ProblemException } from './problem.exception.js';
+
+const KNOWN_CODES = new Set<string>(ERROR_CODES);
+const isErrorCode = (code: string): code is ErrorCode => KNOWN_CODES.has(code);
 
 const STATUS_CODES: Partial<Record<number, { code: ErrorCode; title: string }>> = {
   400: { code: 'BAD_REQUEST', title: 'Bad Request' },
@@ -73,6 +76,16 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       const message = this.messageOf(exception);
       if (status === 403 && /cross-origin/i.test(message ?? '')) {
         return this.build(403, 'CSRF_REJECTED', 'Cross-origin request rejected');
+      }
+      // Errors tagged with one of our stable codes: a problem rebuilt by `@nestjs/idempotency` on
+      // replay, or the package's own rejections (`{ code: 'IDEMPOTENCY_KEY_REUSED', … }`).
+      const body = exception.getResponse() as { code?: unknown; title?: unknown; detail?: unknown; errors?: unknown };
+      const tagged = exception.errorCode ?? (typeof body === 'object' && body !== null && typeof body.code === 'string' ? body.code : undefined);
+      if (tagged && status < 500 && isErrorCode(tagged)) {
+        const title = typeof body?.title === 'string' ? body.title : (known?.title ?? 'Request rejected');
+        const detail = typeof body?.detail === 'string' ? body.detail : message;
+        const errors = Array.isArray(body?.errors) ? (body.errors as ProblemDetails['errors']) : undefined;
+        return this.build(status, tagged, title, detail, errors);
       }
       if (known) {
         // Client-facing 4xx messages from Nest and its packages are safe to surface as `detail`.

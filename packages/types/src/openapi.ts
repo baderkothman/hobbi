@@ -1501,6 +1501,427 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sessions/{sessionId}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request a booking
+         * @description Requests one seat (BR-BKG-1..4). Every booking needs the club’s approval: it starts `pending` and already holds a seat, so overbooking is impossible even under concurrent requests (DATABASE_DESIGN §8). Only scheduled, future sessions of published activities of verified clubs can be booked. A waiting waitlist entry for the session is closed; an open offer must be accepted instead. Payment, if any, happens directly with the club.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Explorer accounts only.
+         */
+        post: operations["bookings.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{sessionId}/waitlist-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a session’s waitlist
+         * @description By default the live queue (waiting and offered entries), first in first; or the entries with one `status`.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `bookings.manage` (the owner always has it).
+         */
+        get: operations["waitlists.listForSession"];
+        put?: never;
+        /**
+         * Join the waitlist
+         * @description Only for a full session without a booking of yours (BR-WL-1). Entries are served first in, first out: when a seat is freed, the next person is offered it and has until `offerExpiresAt` to accept (12 hours, and never later than 2 hours before the start).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Explorer accounts only.
+         */
+        post: operations["waitlists.join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{sessionId}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List participants
+         * @description Approved bookings of the session, in booking order, with attendance. Phone numbers are included until 7 days after the session ends (BR-BKG-9); deleted accounts show as "Deleted user".
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `bookings.manage` (the owner always has it).
+         */
+        get: operations["attendance.listParticipants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{sessionId}/check-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check in a ticket
+         * @description Records `present` (method `ticket`) for the approved booking of this session with this ticket code, from 1 hour before the start until 7 days after the end (BR-ATT-2). Checking in twice is harmless: `alreadyCheckedIn` says so.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `bookings.manage` (the owner always has it).
+         */
+        post: operations["attendance.checkInByTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{bookingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a booking
+         * @description The explorer sees their own booking, even when the activity was unpublished or the session cancelled. Club staff with `bookings.manage` also get the explorer block, with the phone number per BR-BKG-9.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The explorer who booked, or the club’s staff with `bookings.manage`.
+         */
+        get: operations["bookings.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{bookingId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a booking
+         * @description Pending bookings of sessions that have not started (BR-BKG-6). Issues the ticket and reveals the phone number to staff (BR-BKG-9).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `bookings.manage` (the owner always has it).
+         */
+        post: operations["bookings.approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{bookingId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a booking
+         * @description Pending bookings only. The seat is offered to the next person on the waitlist, or becomes free again.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `bookings.manage` (the owner always has it).
+         */
+        post: operations["bookings.reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{bookingId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a booking
+         * @description A pending or approved booking (BR-BKG-7). The explorer can cancel until the session starts (Q-04); club staff until it ends, and must give a `reason`. The seat goes to the waitlist, or becomes free again.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The explorer who booked, or the club’s staff with `bookings.manage`.
+         */
+        post: operations["bookings.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{bookingId}/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the ticket
+         * @description The ticket code to show (as a QR code) at check-in. Approved bookings only (BR-BKG-10).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The explorer who booked.
+         */
+        get: operations["bookings.getTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{bookingId}/calendar.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a calendar event
+         * @description An iCalendar (RFC 5545) event in UTC for an approved booking. It never contains phone numbers or email addresses (BR-BKG-10).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The explorer who booked.
+         */
+        get: operations["bookings.exportCalendarEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{bookingId}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record attendance
+         * @description Sets `present`, `absent` or `excused` (method `manual`) on an approved booking, from 1 hour before the start until 7 days after the end (BR-ATT-2). Recording again replaces it.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `bookings.manage` (the owner always has it).
+         */
+        put: operations["attendance.recordAttendance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/waitlist-entries/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Leave the waitlist, or remove an entry
+         * @description The person leaves (`left`), or club staff remove the entry (`removed`). A seat on offer passes to the next person.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The waiting person, or the club’s staff with `bookings.manage`.
+         */
+        delete: operations["waitlists.removeEntry"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/waitlist-entries/{entryId}/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offer a free seat
+         * @description Staff offer a free seat to a waiting entry, in any order (BR-WL-4). The offer holds the seat until `offerExpiresAt`. Accepting still creates a pending booking that needs approval.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `bookings.manage` (the owner always has it).
+         */
+        post: operations["waitlists.offerSpot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/waitlist-entries/{entryId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an offer
+         * @description Turns the held seat into a `pending` booking for the club to approve (BR-WL-6). An offer past its deadline is closed and its seat passed on (`OFFER_EXPIRED`).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The person the seat was offered to.
+         */
+        post: operations["waitlists.acceptOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/waitlist-entries/{entryId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline an offer
+         * @description The seat passes to the next person on the waitlist, or becomes free again (BR-WL-5).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** The person the seat was offered to.
+         */
+        post: operations["waitlists.declineOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My bookings
+         * @description Newest first by default; `when=upcoming` lists by session start, soonest first, and `when=past` latest first.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Explorer accounts; their own bookings.
+         */
+        get: operations["bookings.listMine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/waitlist-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My waitlist entries
+         * @description Newest first, with the current `position` while waiting and the deadline of open offers.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Explorer accounts; their own entries.
+         */
+        get: operations["waitlists.listMine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a club’s bookings
+         * @description The booking queue, oldest first, filterable by status, session and activity. Phones on approved bookings follow BR-BKG-9.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `bookings.manage` (the owner always has it).
+         */
+        get: operations["bookings.listForClub"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1636,7 +2057,7 @@ export interface components {
          * @description Stable error code
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR" | "CLUB_SLUG_TAKEN" | "INVALID_CLUB_MEDIA" | "ALREADY_STAFF" | "INVITATION_EXISTS" | "INVITATION_INVALID" | "INVITATION_EMAIL_MISMATCH" | "OWNER_CANNOT_LEAVE" | "CANNOT_CHANGE_OWNER" | "VERIFICATION_ALREADY_OPEN" | "VERIFICATION_NOT_ALLOWED" | "REQUEST_NOT_OPEN" | "INVALID_DOCUMENT" | "OWNS_CLUBS" | "CLUB_NOT_VERIFIED" | "SUBSCRIPTION_REQUIRED" | "ACTIVITY_INCOMPLETE" | "ACTIVITY_NOT_DRAFT" | "ACTIVITY_INVALID_STATE" | "ACTIVITY_LOCKED_BY_ADMIN" | "NO_UPCOMING_SESSION" | "INVALID_LOCATION" | "INVALID_TIMEZONE" | "INVALID_ACTIVITY_MEDIA" | "SESSION_IN_PAST" | "SESSION_INVALID_STATE" | "CAPACITY_BELOW_RESERVED" | "SERIES_INVALID_STATE";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR" | "CLUB_SLUG_TAKEN" | "INVALID_CLUB_MEDIA" | "ALREADY_STAFF" | "INVITATION_EXISTS" | "INVITATION_INVALID" | "INVITATION_EMAIL_MISMATCH" | "OWNER_CANNOT_LEAVE" | "CANNOT_CHANGE_OWNER" | "VERIFICATION_ALREADY_OPEN" | "VERIFICATION_NOT_ALLOWED" | "REQUEST_NOT_OPEN" | "INVALID_DOCUMENT" | "OWNS_CLUBS" | "CLUB_NOT_VERIFIED" | "SUBSCRIPTION_REQUIRED" | "ACTIVITY_INCOMPLETE" | "ACTIVITY_NOT_DRAFT" | "ACTIVITY_INVALID_STATE" | "ACTIVITY_LOCKED_BY_ADMIN" | "NO_UPCOMING_SESSION" | "INVALID_LOCATION" | "INVALID_TIMEZONE" | "INVALID_ACTIVITY_MEDIA" | "SESSION_IN_PAST" | "SESSION_INVALID_STATE" | "CAPACITY_BELOW_RESERVED" | "SERIES_INVALID_STATE" | "SESSION_FULL" | "SESSION_NOT_BOOKABLE" | "SESSION_NOT_FULL" | "BOOKING_EXISTS" | "BOOKING_INVALID_STATE" | "WAITLIST_ENTRY_EXISTS" | "WAITLIST_INVALID_STATE" | "WAITLIST_OFFER_PENDING" | "OFFER_EXPIRED" | "NO_FREE_SEAT" | "ATTENDANCE_WINDOW_CLOSED" | "TICKET_NOT_VALID" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_KEY_IN_USE";
         ProblemFieldError: {
             /** @description Location of the invalid value, e.g. `body.email` or `query.limit` */
             path: string;
@@ -4002,6 +4423,585 @@ export interface components {
              */
             locationId?: string | null;
         };
+        /**
+         * @example {
+         *       "note": "First time climbing!"
+         *     }
+         */
+        CreateBookingRequest: {
+            /** @description A message for the club */
+            note?: string;
+        };
+        /**
+         * @example {
+         *       "id": "4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f",
+         *       "status": "approved",
+         *       "session": {
+         *         "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *         "startsAt": "2027-01-20T17:30:00Z",
+         *         "endsAt": "2027-01-20T19:00:00Z",
+         *         "timezone": "Europe/Budapest",
+         *         "status": "scheduled",
+         *         "location": {
+         *           "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *           "name": "Main wall",
+         *           "addressLine1": "Váci út 1",
+         *           "addressLine2": null,
+         *           "city": "Budapest",
+         *           "region": null,
+         *           "postalCode": "1132",
+         *           "countryCode": "HU",
+         *           "location": {
+         *             "lat": 47.5136,
+         *             "lng": 19.0574
+         *           },
+         *           "createdAt": "2027-01-05T09:00:00Z"
+         *         }
+         *       },
+         *       "activity": {
+         *         "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *         "title": "Beginner bouldering"
+         *       },
+         *       "club": {
+         *         "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *         "slug": "budapest-climbing",
+         *         "name": "Budapest Climbing Collective",
+         *         "verified": true
+         *       },
+         *       "note": "First time climbing!",
+         *       "cancelledBy": null,
+         *       "reason": null,
+         *       "decidedAt": "2027-01-15T09:00:00Z",
+         *       "cancelledAt": null,
+         *       "createdAt": "2027-01-14T18:00:00Z",
+         *       "ticketAvailable": true,
+         *       "explorer": null,
+         *       "attendance": null
+         *     }
+         */
+        BookingView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            status: components["schemas"]["BookingStatus"];
+            session: components["schemas"]["SessionRef"];
+            activity: components["schemas"]["ActivityRef"];
+            club: components["schemas"]["ClubSummary"];
+            note: string | null;
+            cancelledBy: components["schemas"]["CancelActor"] | null;
+            /** @description Rejection or cancellation reason */
+            reason: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            decidedAt: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            cancelledAt: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+            /** @description True when approved: the ticket and calendar file can be fetched */
+            ticketAvailable: boolean;
+            /** @description For club staff only; null for the explorer */
+            explorer: components["schemas"]["ParticipantRef"] | null;
+            attendance: components["schemas"]["AttendanceStatus"] | null;
+        };
+        /** @enum {string} */
+        BookingStatus: "pending" | "approved" | "rejected" | "cancelled" | "expired";
+        /**
+         * @example {
+         *       "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *       "startsAt": "2027-01-20T17:30:00Z",
+         *       "endsAt": "2027-01-20T19:00:00Z",
+         *       "timezone": "Europe/Budapest",
+         *       "status": "scheduled",
+         *       "location": {
+         *         "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *         "name": "Main wall",
+         *         "addressLine1": "Váci út 1",
+         *         "addressLine2": null,
+         *         "city": "Budapest",
+         *         "region": null,
+         *         "postalCode": "1132",
+         *         "countryCode": "HU",
+         *         "location": {
+         *           "lat": 47.5136,
+         *           "lng": 19.0574
+         *         },
+         *         "createdAt": "2027-01-05T09:00:00Z"
+         *       }
+         *     }
+         */
+        SessionRef: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            endsAt: string;
+            timezone: string;
+            /** @enum {string} */
+            status: "scheduled" | "cancelled" | "completed";
+            location: components["schemas"]["LocationView"] | null;
+        };
+        /**
+         * @example {
+         *       "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *       "title": "Beginner bouldering"
+         *     }
+         */
+        ActivityRef: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            title: string;
+        };
+        /** @enum {string} */
+        CancelActor: "explorer" | "club" | "system";
+        /**
+         * @example {
+         *       "userId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *       "displayName": "Alex",
+         *       "phone": "+36301234567"
+         *     }
+         */
+        ParticipantRef: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            userId: string;
+            /** @description "Deleted user" for anonymized accounts */
+            displayName: string;
+            /** @description Only on approved bookings, only for staff with `bookings.manage`, and only until the disclosure window after the session closes (BR-BKG-9) */
+            phone: string | null;
+        };
+        /** @enum {string} */
+        AttendanceStatus: "present" | "absent" | "excused";
+        /**
+         * @example {
+         *       "id": "6b8d0f2a-4c6e-4a8b-9c1d-3e5f7a9b1c3d",
+         *       "status": "offered",
+         *       "session": {
+         *         "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *         "startsAt": "2027-01-20T17:30:00Z",
+         *         "endsAt": "2027-01-20T19:00:00Z",
+         *         "timezone": "Europe/Budapest",
+         *         "status": "scheduled",
+         *         "location": {
+         *           "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *           "name": "Main wall",
+         *           "addressLine1": "Váci út 1",
+         *           "addressLine2": null,
+         *           "city": "Budapest",
+         *           "region": null,
+         *           "postalCode": "1132",
+         *           "countryCode": "HU",
+         *           "location": {
+         *             "lat": 47.5136,
+         *             "lng": 19.0574
+         *           },
+         *           "createdAt": "2027-01-05T09:00:00Z"
+         *         }
+         *       },
+         *       "activity": {
+         *         "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *         "title": "Beginner bouldering"
+         *       },
+         *       "club": {
+         *         "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *         "slug": "budapest-climbing",
+         *         "name": "Budapest Climbing Collective",
+         *         "verified": true
+         *       },
+         *       "position": null,
+         *       "offeredAt": "2027-01-19T08:00:00Z",
+         *       "offerExpiresAt": "2027-01-19T20:00:00Z",
+         *       "bookingId": null,
+         *       "createdAt": "2027-01-16T12:00:00Z",
+         *       "user": null
+         *     }
+         */
+        WaitlistEntryView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            status: components["schemas"]["WaitlistStatus"];
+            session: components["schemas"]["SessionRef"];
+            activity: components["schemas"]["ActivityRef"];
+            club: components["schemas"]["ClubSummary"];
+            /** @description 1 = next in line; only while `waiting`, computed on request */
+            position: number | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            offeredAt: string | null;
+            /**
+             * Format: date-time
+             * @description Accept before this, or the seat passes to the next person
+             * @example 2027-03-01T17:00:00Z
+             */
+            offerExpiresAt: string | null;
+            /**
+             * Format: uuid
+             * @description The pending booking created by accepting
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            bookingId: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+            /** @description For club staff only */
+            user: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                userId: string;
+                displayName: string;
+            } | null;
+        };
+        /** @enum {string} */
+        WaitlistStatus: "waiting" | "offered" | "accepted" | "declined" | "expired" | "left" | "removed";
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "6b8d0f2a-4c6e-4a8b-9c1d-3e5f7a9b1c3d",
+         *           "status": "offered",
+         *           "session": {
+         *             "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *             "startsAt": "2027-01-20T17:30:00Z",
+         *             "endsAt": "2027-01-20T19:00:00Z",
+         *             "timezone": "Europe/Budapest",
+         *             "status": "scheduled",
+         *             "location": {
+         *               "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *               "name": "Main wall",
+         *               "addressLine1": "Váci út 1",
+         *               "addressLine2": null,
+         *               "city": "Budapest",
+         *               "region": null,
+         *               "postalCode": "1132",
+         *               "countryCode": "HU",
+         *               "location": {
+         *                 "lat": 47.5136,
+         *                 "lng": 19.0574
+         *               },
+         *               "createdAt": "2027-01-05T09:00:00Z"
+         *             }
+         *           },
+         *           "activity": {
+         *             "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *             "title": "Beginner bouldering"
+         *           },
+         *           "club": {
+         *             "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *             "slug": "budapest-climbing",
+         *             "name": "Budapest Climbing Collective",
+         *             "verified": true
+         *           },
+         *           "position": null,
+         *           "offeredAt": "2027-01-19T08:00:00Z",
+         *           "offerExpiresAt": "2027-01-19T20:00:00Z",
+         *           "bookingId": null,
+         *           "createdAt": "2027-01-16T12:00:00Z",
+         *           "user": null
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        WaitlistEntryPage: {
+            data: components["schemas"]["WaitlistEntryView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "bookingId": "4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f",
+         *           "explorer": {
+         *             "userId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *             "displayName": "Alex",
+         *             "phone": "+36301234567"
+         *           },
+         *           "note": "First time climbing!",
+         *           "attendance": {
+         *             "status": "present",
+         *             "method": "ticket",
+         *             "recordedAt": "2027-01-20T17:25:00Z"
+         *           }
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        ParticipantPage: {
+            data: components["schemas"]["ParticipantView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "bookingId": "4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f",
+         *       "explorer": {
+         *         "userId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *         "displayName": "Alex",
+         *         "phone": "+36301234567"
+         *       },
+         *       "note": "First time climbing!",
+         *       "attendance": {
+         *         "status": "present",
+         *         "method": "ticket",
+         *         "recordedAt": "2027-01-20T17:25:00Z"
+         *       }
+         *     }
+         */
+        ParticipantView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            bookingId: string;
+            explorer: components["schemas"]["ParticipantRef"];
+            note: string | null;
+            attendance: components["schemas"]["AttendanceView"] | null;
+        };
+        /**
+         * @example {
+         *       "status": "present",
+         *       "method": "ticket",
+         *       "recordedAt": "2027-01-20T17:25:00Z"
+         *     }
+         */
+        AttendanceView: {
+            status: components["schemas"]["AttendanceStatus"];
+            method: components["schemas"]["CheckinMethod"];
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            recordedAt: string;
+        };
+        /** @enum {string} */
+        CheckinMethod: "manual" | "ticket";
+        /**
+         * @example {
+         *       "ticketCode": "K7Q2M4XZ3P3R5T6VW6YB2C4DFG"
+         *     }
+         */
+        CheckInRequest: {
+            ticketCode: string;
+        };
+        /**
+         * @example {
+         *       "bookingId": "4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f",
+         *       "explorer": {
+         *         "userId": "0b8f9a2e-5c1d-4e3f-8a7b-000000000011",
+         *         "displayName": "Alex",
+         *         "phone": "+36301234567"
+         *       },
+         *       "attendance": {
+         *         "status": "present",
+         *         "method": "ticket",
+         *         "recordedAt": "2027-01-20T17:25:00Z"
+         *       },
+         *       "alreadyCheckedIn": false
+         *     }
+         */
+        CheckInResult: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            bookingId: string;
+            explorer: components["schemas"]["ParticipantRef"];
+            attendance: components["schemas"]["AttendanceView"];
+            alreadyCheckedIn: boolean;
+        };
+        /**
+         * @example {
+         *       "reason": "This session is for members only."
+         *     }
+         */
+        RejectBookingRequest: {
+            reason?: string;
+        };
+        /**
+         * @example {
+         *       "reason": "The instructor is ill."
+         *     }
+         */
+        CancelBookingRequest: {
+            /** @description Required when club staff cancel */
+            reason?: string;
+        };
+        /**
+         * @example {
+         *       "bookingId": "4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f",
+         *       "ticketCode": "K7Q2M4XZ3P3R5T6VW6YB2C4DFG",
+         *       "session": {
+         *         "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *         "startsAt": "2027-01-20T17:30:00Z",
+         *         "endsAt": "2027-01-20T19:00:00Z",
+         *         "timezone": "Europe/Budapest",
+         *         "status": "scheduled",
+         *         "location": {
+         *           "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *           "name": "Main wall",
+         *           "addressLine1": "Váci út 1",
+         *           "addressLine2": null,
+         *           "city": "Budapest",
+         *           "region": null,
+         *           "postalCode": "1132",
+         *           "countryCode": "HU",
+         *           "location": {
+         *             "lat": 47.5136,
+         *             "lng": 19.0574
+         *           },
+         *           "createdAt": "2027-01-05T09:00:00Z"
+         *         }
+         *       },
+         *       "activity": {
+         *         "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *         "title": "Beginner bouldering"
+         *       },
+         *       "club": {
+         *         "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *         "slug": "budapest-climbing",
+         *         "name": "Budapest Climbing Collective",
+         *         "verified": true
+         *       },
+         *       "holderName": "Alex"
+         *     }
+         */
+        TicketView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            bookingId: string;
+            /** @description 128-bit random code (base32): show it as a QR code; staff check it in */
+            ticketCode: string;
+            session: components["schemas"]["SessionRef"];
+            activity: components["schemas"]["ActivityRef"];
+            club: components["schemas"]["ClubSummary"];
+            holderName: string;
+        };
+        /**
+         * @example {
+         *       "status": "present"
+         *     }
+         */
+        RecordAttendanceRequest: {
+            status: components["schemas"]["AttendanceStatus"];
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f",
+         *           "status": "approved",
+         *           "session": {
+         *             "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *             "startsAt": "2027-01-20T17:30:00Z",
+         *             "endsAt": "2027-01-20T19:00:00Z",
+         *             "timezone": "Europe/Budapest",
+         *             "status": "scheduled",
+         *             "location": {
+         *               "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *               "name": "Main wall",
+         *               "addressLine1": "Váci út 1",
+         *               "addressLine2": null,
+         *               "city": "Budapest",
+         *               "region": null,
+         *               "postalCode": "1132",
+         *               "countryCode": "HU",
+         *               "location": {
+         *                 "lat": 47.5136,
+         *                 "lng": 19.0574
+         *               },
+         *               "createdAt": "2027-01-05T09:00:00Z"
+         *             }
+         *           },
+         *           "activity": {
+         *             "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *             "title": "Beginner bouldering"
+         *           },
+         *           "club": {
+         *             "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *             "slug": "budapest-climbing",
+         *             "name": "Budapest Climbing Collective",
+         *             "verified": true
+         *           },
+         *           "note": "First time climbing!",
+         *           "cancelledBy": null,
+         *           "reason": null,
+         *           "decidedAt": "2027-01-15T09:00:00Z",
+         *           "cancelledAt": null,
+         *           "createdAt": "2027-01-14T18:00:00Z",
+         *           "ticketAvailable": true,
+         *           "explorer": null,
+         *           "attendance": null
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        BookingPage: {
+            data: components["schemas"]["BookingView"][];
+            page: components["schemas"]["PageInfo"];
+        };
     };
     responses: never;
     parameters: never;
@@ -5199,7 +6199,10 @@ export interface operations {
     "media.initiateUpload": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional. A unique key (a UUID is recommended) that makes retries safe: for 24 hours, repeating the same request with the same key returns the original response with `Idempotent-Replayed: true` instead of acting again. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -5254,7 +6257,16 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `MEDIA_TYPE_NOT_ALLOWED` or `MEDIA_TOO_LARGE` */
+            /** @description `IDEMPOTENCY_KEY_IN_USE`: a request with this key is still running (see `Retry-After`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `MEDIA_TYPE_NOT_ALLOWED` or `MEDIA_TOO_LARGE`; `IDEMPOTENCY_KEY_REUSED`: the key was used for a different request */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -9884,6 +10896,1667 @@ export interface operations {
             };
             /** @description `SERIES_INVALID_STATE`: already ended */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "bookings.create": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional. A unique key (a UUID is recommended) that makes retries safe: for 24 hours, repeating the same request with the same key returns the original response with `Idempotent-Replayed: true` instead of acting again. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Session id */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description The pending booking */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such session, or its activity is not public */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SESSION_FULL` (join the waitlist), `BOOKING_EXISTS`, `WAITLIST_OFFER_PENDING`; `IDEMPOTENCY_KEY_IN_USE`: a request with this key is still running (see `Retry-After`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SESSION_NOT_BOOKABLE`: started, cancelled, or the club cannot take bookings; `IDEMPOTENCY_KEY_REUSED`: the key was used for a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "waitlists.listForSession": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                /** @description Default: waiting and offered, in queue order */
+                status?: components["schemas"]["WaitlistStatus"];
+            };
+            header?: never;
+            path: {
+                /** @description Session id */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistEntryPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing `bookings.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such session */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "waitlists.join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Session id */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The waiting entry, with its position */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistEntryView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such session, or its activity is not public */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SESSION_NOT_FULL` (book directly), `BOOKING_EXISTS`, `WAITLIST_ENTRY_EXISTS` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SESSION_NOT_BOOKABLE` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "attendance.listParticipants": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Session id */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of participants */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParticipantPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing `bookings.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such session */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "attendance.checkInByTicket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Session id */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckInRequest"];
+            };
+        };
+        responses: {
+            /** @description The participant, checked in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInResult"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing `bookings.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such session */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `TICKET_NOT_VALID`, `ATTENDANCE_WINDOW_CLOSED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "bookings.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking id */
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: club staff without `bookings.manage`, or the wrong side of the booking */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such booking, or not the caller’s (explorer) or their club’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "bookings.approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking id */
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The approved booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: club staff without `bookings.manage`, or the wrong side of the booking */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such booking, or not the caller’s (explorer) or their club’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `BOOKING_INVALID_STATE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "bookings.reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking id */
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description The rejected booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: club staff without `bookings.manage`, or the wrong side of the booking */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such booking, or not the caller’s (explorer) or their club’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `BOOKING_INVALID_STATE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "bookings.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking id */
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description The cancelled booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: club staff without `bookings.manage`, or the wrong side of the booking */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such booking, or not the caller’s (explorer) or their club’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `BOOKING_INVALID_STATE`: already closed, or too late */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "bookings.getTicket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking id */
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ticket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: club staff without `bookings.manage`, or the wrong side of the booking */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such booking, or not the caller’s (explorer) or their club’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `BOOKING_INVALID_STATE`: not approved */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "bookings.exportCalendarEvent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking id */
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: club staff without `bookings.manage`, or the wrong side of the booking */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such booking, or not the caller’s (explorer) or their club’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `BOOKING_INVALID_STATE`: not approved */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "attendance.recordAttendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Booking id */
+                bookingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordAttendanceRequest"];
+            };
+        };
+        responses: {
+            /** @description The attendance record */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: club staff without `bookings.manage`, or the wrong side of the booking */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such booking, or not the caller’s (explorer) or their club’s */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `BOOKING_INVALID_STATE`: not approved */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `ATTENDANCE_WINDOW_CLOSED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "waitlists.removeEntry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Waitlist entry id */
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: club staff without `bookings.manage`, or not the waiting person */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such entry, or not the caller’s (or their club’s) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `WAITLIST_INVALID_STATE`: no longer waiting or offered */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "waitlists.offerSpot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Waitlist entry id */
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The offered entry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistEntryView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: club staff without `bookings.manage`, or not the waiting person */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such entry, or not the caller’s (or their club’s) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `WAITLIST_INVALID_STATE`, `NO_FREE_SEAT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SESSION_NOT_BOOKABLE`: too close to the start, or not bookable */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "waitlists.acceptOffer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Waitlist entry id */
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new pending booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: club staff without `bookings.manage`, or not the waiting person */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such entry, or not the caller’s (or their club’s) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `WAITLIST_INVALID_STATE`, `OFFER_EXPIRED`, `BOOKING_EXISTS` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SESSION_NOT_BOOKABLE`: the session can no longer be booked */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "waitlists.declineOffer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Waitlist entry id */
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The declined entry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistEntryView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: club staff without `bookings.manage`, or not the waiting person */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such entry, or not the caller’s (or their club’s) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `WAITLIST_INVALID_STATE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "bookings.listMine": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                status?: components["schemas"]["BookingStatus"];
+                /** @description Upcoming: soonest first. Past: most recent first. Default: newest bookings first. */
+                when?: "upcoming" | "past";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of bookings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "waitlists.listMine": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                /** @description UUID */
+                sessionId?: string;
+                /** @description Only `waiting` and `offered` entries */
+                active?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistEntryPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "bookings.listForClub": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                status?: components["schemas"]["BookingStatus"];
+                /** @description UUID */
+                sessionId?: string;
+                /** @description UUID */
+                activityId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of bookings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing `bookings.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

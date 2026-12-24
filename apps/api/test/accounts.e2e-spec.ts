@@ -268,10 +268,13 @@ describe('Scheduled sweep registration', () => {
   it.each([
     ['true', true],
     ['false', false],
-  ])('JOBS_ENABLED=%s registers the hourly sweep: %s', async (flag, expected) => {
+  ])('JOBS_ENABLED=%s registers the sweeps: %s', async (flag, expected) => {
     const app = await createTestApp({ JOBS_ENABLED: flag });
     try {
-      expect(app.get(SchedulerRegistry).doesExist('cron', 'account-deletion-sweep')).toBe(expected);
+      const registry = app.get(SchedulerRegistry);
+      for (const job of ['account-deletion-sweep', 'media-sweep', 'series-horizon', 'bookings-sweep']) {
+        expect(registry.doesExist('cron', job), job).toBe(expected);
+      }
     } finally {
       await app.close();
     }

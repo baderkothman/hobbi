@@ -58,3 +58,9 @@ export const activityStatus = pgEnum('activity_status', ['draft', 'published', '
 export const sessionStatus = pgEnum('session_status', ['scheduled', 'cancelled', 'completed']);
 export const seriesStatus = pgEnum('series_status', ['active', 'ended']);
 export const seriesFrequency = pgEnum('series_frequency', ['daily', 'weekly']);
+export const bookingStatus = pgEnum('booking_status', ['pending', 'approved', 'rejected', 'cancelled', 'expired']);
+/** Who caused a booking change: the explorer, the club's staff, or the system (sweeps, cascades). */
+export const bookingActor = pgEnum('booking_actor', ['explorer', 'club', 'system']);
+export const waitlistStatus = pgEnum('waitlist_status', ['waiting', 'offered', 'accepted', 'declined', 'expired', 'left', 'removed']);
+export const attendanceStatus = pgEnum('attendance_status', ['present', 'absent', 'excused']);
+export const checkinMethod = pgEnum('checkin_method', ['manual', 'ticket']);

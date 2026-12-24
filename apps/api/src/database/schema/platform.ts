@@ -26,3 +26,23 @@ export const auditLogs = pgTable(
     index('audit_logs_target_idx').on(t.targetType, t.targetId),
   ],
 );
+
+/**
+ * `@nestjs/idempotency` records (D-010): an in-flight lock (`owner` set) or a completed response.
+ * Expired rows count as absent and are purged by a sweep. Keys are already scoped per user.
+ */
+export const idempotencyKeys = pgTable(
+  'idempotency_keys',
+  {
+    /** SHA-256 (hex) of `key`: keys may be longer than a btree entry allows. */
+    keyHash: text().primaryKey(),
+    key: text().notNull(),
+    owner: text(),
+    fingerprint: text().notNull(),
+    /** The stored outcome as JSON text (exact round trip; `jsonb` would reorder keys and refuse NUL). */
+    response: text(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('idempotency_keys_expiry_idx').on(t.expiresAt)],
+);

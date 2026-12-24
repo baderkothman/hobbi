@@ -28,21 +28,21 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Publish and unpublish | C | `activities.publish`, `activities.unpublish` | M4 ✅ |
 | | Schedules, locations, pricing and capacity | C | `activities.createSession`, `activities.updateSession`, `activities.cancelSession`, `activities.update`, `clubs.createLocation` | M4 ✅ |
 | | Recurring series | C S | `activities.createSeries`, `activities.listSeries`, `activities.updateSeries`, `activities.endSeries`, plus the S horizon job | M4 ✅ |
-| Bookings | Submit booking requests | E | `bookings.create` | M5 |
-| | Booking history and details | E C | `bookings.listMine`, `bookings.get`, `bookings.listForClub` | M5 |
-| | Approve, reject and cancel | C E | `bookings.approve`, `bookings.reject`, `bookings.cancel` | M5 |
-| | Digital tickets | E | `bookings.getTicket` | M5 |
-| | Export to personal calendars | E | `bookings.exportCalendarEvent` | M5 |
-| | Enforce capacity limits | S | Atomic seat claim plus CHECK constraint (DATABASE_DESIGN §8) | M5 |
-| | Status transitions | S | Guarded transitions, `booking_events`, and the S pending-expiry sweep | M5 |
-| Waitlists | Join and leave | E | `waitlists.join`, `waitlists.removeEntry` | M5 |
-| | Waitlist status | E | `waitlists.listMine` | M5 |
-| | Manage entries | C | `waitlists.listForSession`, `waitlists.removeEntry` | M5 |
-| | Offer available spots | C S | `waitlists.offerSpot`, plus automatic offers when a seat is released | M5 |
-| | Accept or decline offers | E | `waitlists.acceptOffer`, `waitlists.declineOffer` | M5 |
-| | Offer expiration | S | Offer-expiry sweep (D-009) | M5 |
-| Attendance | Participant lists | C | `attendance.listParticipants` | M5 |
-| | Record attendance | C | `attendance.recordAttendance`, `attendance.checkInByTicket` | M5 |
+| Bookings | Submit booking requests | E | `bookings.create` | M5 ✅ |
+| | Booking history and details | E C | `bookings.listMine`, `bookings.get`, `bookings.listForClub` | M5 ✅ |
+| | Approve, reject and cancel | C E | `bookings.approve`, `bookings.reject`, `bookings.cancel` | M5 ✅ |
+| | Digital tickets | E | `bookings.getTicket` | M5 ✅ |
+| | Export to personal calendars | E | `bookings.exportCalendarEvent` | M5 ✅ |
+| | Enforce capacity limits | S | Atomic seat claim plus CHECK constraint (DATABASE_DESIGN §8) | M5 ✅ |
+| | Status transitions | S | Guarded transitions, `booking_events`, and the S pending-expiry sweep | M5 ✅ |
+| Waitlists | Join and leave | E | `waitlists.join`, `waitlists.removeEntry` | M5 ✅ |
+| | Waitlist status | E | `waitlists.listMine` | M5 ✅ |
+| | Manage entries | C | `waitlists.listForSession`, `waitlists.removeEntry` | M5 ✅ |
+| | Offer available spots | C S | `waitlists.offerSpot`, plus automatic offers when a seat is released | M5 ✅ |
+| | Accept or decline offers | E | `waitlists.acceptOffer`, `waitlists.declineOffer` | M5 ✅ |
+| | Offer expiration | S | Offer-expiry sweep (D-009) | M5 ✅ |
+| Attendance | Participant lists | C | `attendance.listParticipants` | M5 ✅ |
+| | Record attendance | C | `attendance.recordAttendance`, `attendance.checkInByTicket` | M5 ✅ |
 | | Participant announcements | C | `attendance.sendAnnouncement` | M6 |
 | Social | Search and view people | E | `social.searchPeople`, `social.getPerson` | M7 |
 | | Follow and unfollow people | E | `social.followPerson`, `social.unfollowPerson` | M7 |

@@ -173,11 +173,12 @@ erDiagram
     uuid session_id FK
     uuid explorer_id FK
     booking_status status "pending|approved|rejected|cancelled|expired"
-    cancel_actor cancelled_by "explorer|club|system"
+    booking_actor cancelled_by "explorer|club|system"
     text note
     text ticket_code UK "set on approval"
     uuid decided_by FK
     timestamptz decided_at
+    text reason "rejection or cancellation"
     timestamptz cancelled_at
   }
   waitlist_entries {
@@ -187,6 +188,7 @@ erDiagram
     waitlist_status status "waiting|offered|accepted|declined|expired|left|removed"
     timestamptz offered_at
     timestamptz offer_expires_at
+    uuid offered_by FK "staff, for manual offers"
     uuid booking_id FK "on accept"
   }
   attendance_records {
@@ -464,6 +466,7 @@ Each is listed with the query it serves.
 | `bookings (session_id, status)` | club queue and participants |
 | `waitlist_entries (session_id, status, created_at)` | FIFO offers |
 | `waitlist_entries (offer_expires_at) where status = 'offered'` | expiry sweep |
+| `idempotency_keys (key_hash)` primary key, and `(expires_at)` | `Idempotency-Key` lookups and the purge (D-010) |
 | `messages (conversation_id, created_at desc, id desc)` | message history |
 | `conversation_participants (user_id)` and `(club_id)` | inboxes |
 | `notifications (recipient_user_id, created_at desc)`, and a partial index `where read_at is null` | unread items |
@@ -584,7 +587,7 @@ INSERT INTO bookings (session_id, explorer_id, status, ...) VALUES (..., 'pendin
 
 **Capacity changes:** `UPDATE activity_sessions SET capacity = $new WHERE id = $1 AND reserved_count <= $new`. When no row is updated, the API returns 409 `CAPACITY_BELOW_RESERVED`. The CHECK constraint is the backstop.
 
-**Lock order** (to avoid deadlocks): every transaction that touches seats locks `activity_sessions` first, then `bookings`, then `waitlist_entries`. That covers create, release, offer, accept, capacity change and session cancel. As a backstop, transactions that hit a deadlock (`40P01`) or a serialization failure (`40001`) are retried, at most 3 times with jittered backoff.
+**Lock order** (to avoid deadlocks): every transaction that touches seats locks `activity_sessions` first, then `bookings`, then `waitlist_entries`. That covers create, release, offer, accept, join, capacity change, session cancel, the sweeps (which claim sessions, never bookings or entries, with `FOR UPDATE SKIP LOCKED`) and anonymization. *As built in M5:* all of it goes through `SeatLedger` (`apps/api/src/modules/bookings/seat-ledger.ts`). Bookings and waitlist entries reference their session with `ON DELETE RESTRICT`, so no history is ever deleted with a session; series edits leave such sessions alone. As a backstop, transactions that hit a deadlock (`40P01`) or a serialization failure (`40001`) are retried, at most 3 times with jittered backoff.
 
 **Proof plan** (integration tests against real PostgreSQL, not mocks; listed in [TEST_RESULTS.md](TEST_RESULTS.md) once run):
 

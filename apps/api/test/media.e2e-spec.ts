@@ -214,6 +214,21 @@ describe('Media and moderation (M2)', () => {
       await request(http).post('/v1/media/uploads').set(owner.auth).send({ purpose: 'post', contentType: 'image/png', sizeBytes: 10 }).expect(400);
       await request(http).post('/v1/media/uploads').send({ purpose: 'avatar', contentType: 'image/png', sizeBytes: 10 }).expect(401);
     });
+
+    it('Idempotency-Key: a retry gets the same upload (same media, same URL), another body is refused', async () => {
+      const owner = await signUp();
+      const key = `upload-${Date.now()}`;
+      const start = (sizeBytes: number) =>
+        request(http).post('/v1/media/uploads').set(owner.auth).set('Idempotency-Key', key).send({ purpose: 'avatar', contentType: 'image/png', sizeBytes });
+      const first = await start(1000).expect(201);
+      const again = await start(1000).expect(201);
+      expect(again.headers['idempotent-replayed']).toBe('true');
+      expect(again.body.media.id).toBe(first.body.media.id);
+      expect(again.body.upload.url).toBe(first.body.upload.url);
+      expect(problem(await start(2000).expect(422)).code).toBe('IDEMPOTENCY_KEY_REUSED');
+      const { rows } = await pool.query('SELECT count(*)::int AS n FROM media WHERE owner_user_id = $1', [owner.id]);
+      expect(rows[0].n).toBe(1);
+    });
   });
 
   describe('moderation (BR-MED-3/6, BR-ADM-1/2)', () => {

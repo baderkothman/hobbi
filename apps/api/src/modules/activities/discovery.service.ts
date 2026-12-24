@@ -153,8 +153,9 @@ export class DiscoveryService {
 
   /**
    * Explorer recommendations (BR-DSC-5), deterministic and explainable: upcoming activities with
-   * free seats, ranked by matching the explorer's interests, then being near their profile
-   * location, then starting soonest. Booking history and follows join the ranking in M5/M7.
+   * free seats that the explorer has not booked, ranked by matching their interests, then being
+   * near their profile location, then categories they booked before, then popularity (seats
+   * requested in 30 days), then starting soonest. Followed clubs join in M7.
    */
   async recommend(user: Principal, limit: number): Promise<RecommendationList> {
     const profile = await this.db.execute<{ lat: string | null; lng: string | null }>(
@@ -164,15 +165,30 @@ export class DiscoveryService {
       sql`SELECT category_id FROM user_interests WHERE user_id = ${user.id}::uuid`,
     );
     const ids = interests.rows.map((r) => r.category_id);
+    // Booking history: categories of activities the explorer was approved for before.
+    const history = await this.db.execute<{ category_id: string }>(sql`
+      SELECT DISTINCT a.category_id FROM bookings b
+      JOIN activity_sessions s ON s.id = b.session_id JOIN activities a ON a.id = s.activity_id
+      WHERE b.explorer_id = ${user.id}::uuid AND b.status = 'approved'`);
+    const booked = history.rows.map((r) => r.category_id);
     const home = profile.rows[0]?.lat != null && profile.rows[0]?.lng != null ? { lat: Number(profile.rows[0].lat), lng: Number(profile.rows[0].lng) } : null;
 
     // Rank terms only when they apply: a bare `ORDER BY 0` would mean "output column 0".
     const ranks: SQL[] = [];
     if (ids.length) ranks.push(sql`(CASE WHEN ${categoryFilter(ids)} THEN 0 ELSE 1 END)`);
     if (home) ranks.push(sql`(CASE WHEN ${withinSql(home, NEARBY_KM, sql`n.lat`, sql`n.lng`)} THEN 0 ELSE 1 END)`);
+    if (booked.length) ranks.push(sql`(CASE WHEN ${categoryFilter(booked)} THEN 0 ELSE 1 END)`);
+    // Popularity: seats requested in the last 30 days, most first.
+    ranks.push(sql`(SELECT count(*) FROM bookings pb JOIN activity_sessions ps ON ps.id = pb.session_id
+                     WHERE ps.activity_id = a.id AND pb.status IN ('pending', 'approved') AND pb.created_at > now() - interval '30 days') DESC`);
     const rows = await this.summaryRows({
       sessionFilters: [sql`s.starts_at > now()`, sql`s.reserved_count < s.capacity`],
-      filters: [],
+      // Nothing the explorer already holds a seat for.
+      filters: [
+        sql`NOT EXISTS (SELECT 1 FROM bookings hb JOIN activity_sessions hs ON hs.id = hb.session_id
+                         WHERE hs.activity_id = a.id AND hb.explorer_id = ${user.id}::uuid
+                           AND hb.status IN ('pending', 'approved') AND hs.starts_at > now())`,
+      ],
       point: home,
       orderBy: sql.join([...ranks, sql`n.starts_at, a.id`], sql`, `),
       limit,

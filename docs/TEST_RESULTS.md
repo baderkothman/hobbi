@@ -2,6 +2,88 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-24: M5 (bookings, waitlists, attendance)
+
+Uncommitted on `feat/backend-foundation`; M4 is committed (`815422e`). Nothing is pushed: the repository has no remote.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks on the final tree. Lint has 4 warnings, all in code from before M5. |
+| `pnpm test` (unit) | ✅ 165: validation 116 (examples of the new contracts included), api-client 4, API 45 (calendar escaping and folding, ticket codes) |
+| `pnpm test:int` | ✅ 37: `@nestjs/idempotency`'s store contract (20 cases, concurrency included, 16 racing callers per case on a real pool) against the PostgreSQL store, plus the earlier 17 |
+| `pnpm test:e2e` | ✅ 163 (32 new in M5), listed below. Every booking test ends with the reconciliation query. |
+| Contract | ✅ 94 operations, each matching FEATURE_ENDPOINT_MATRIX exactly: 19 of the 20 planned M5 operations. `attendance.sendAnnouncement` moved to M6. `Idempotency-Key` is documented on `bookings.create` and `media.initiateUpload`. Generation is deterministic; `openapi:check` runs after the commit. |
+| Seed, fresh database | ✅ Migrated and seeded twice: one approved booking with a ticket, two `booking_events`, every session's count matching its held seats; the second run changed nothing. The temporary database was dropped. |
+| Rebuilt image, fresh database | ✅ Migrated through `0006` (27 tables). Ready; booking and my-bookings routes 401 anonymously; search 200; the CORS preflight allows `Idempotency-Key`; exit code 0. The temporary database was dropped. |
+| Development database | ✅ `0006` applied. Its activity was seeded in M4, so the seeded booking is not added there (the seed is additive). |
+
+**Concurrency proof (DATABASE_DESIGN §8), through HTTP against PostgreSQL:**
+
+1. 50 explorers race for 10 seats: exactly 10 × 201 and 40 × 409 `SESSION_FULL`; `reserved_count = 10`.
+2. 20 duplicate requests from one explorer: 1 × 201 and 19 × 409 `BOOKING_EXISTS`.
+3. 20 rounds of cancellations racing new bookings: the invariant holds after every round, and `reserved_count` equals the active holders.
+4. Three cancellations racing with five people waiting: exactly the three oldest entries hold offers, `reserved_count = 3`.
+5. 10 rounds of a capacity cut racing 10 bookings: no 5xx, the cut either succeeds or gets `CAPACITY_BELOW_RESERVED`, and the accepted bookings equal `reserved_count ≤ capacity`.
+6. **An offer landing while the same explorer's booking waits on its seat claim** (interleaving forced: another connection holds the session lock): 409 `WAITLIST_OFFER_PENDING`, one seat held. **Confirmed to fail against the previous code** (201, two seats).
+
+**M5 end-to-end cases:**
+
+- **Authorization sweep:** 7 booking routes × 7 roles: anonymous, the explorer, another explorer, another club's owner, a manager without `bookings.manage`, a manager with it, and the owner. A fresh booking is made for every call. Strangers get 404, staff without the permission get 403, and the wrong side of the booking gets 403. The 4 session- and club-scoped staff routes match too, and only explorers book, join waitlists and list their own.
+- **Lifecycle:**
+  - A pending booking holds a seat, and a duplicate gets `BOOKING_EXISTS`.
+  - Staff see no phone while pending. Approval issues a 26-character base32 ticket and reveals the phone; double approval and rejecting an approved booking get 409.
+  - The phone disappears after 7 days.
+  - The explorer cannot cancel after the start.
+  - The history records who did what.
+  - Staff must give a reason to cancel; rebooking after a cancellation works.
+- **Not bookable:** a session that has started, been cancelled, or whose club is unverified gets 422 `SESSION_NOT_BOOKABLE`. An unpublished activity's session gets 404.
+- **Lists:** the explorer's (newest, upcoming, past) and the club queue with filters and pages without repeats. The sweep expires a past pending booking.
+- **Calendar files:** `text/calendar`, UTC, one VEVENT even when the title contains a newline and `BEGIN:VEVENT`, escaped `,` and `;`, lines of at most 75 octets, and no phone or email.
+- **Waitlists:**
+  - Join rules: `BOOKING_EXISTS`, `WAITLIST_ENTRY_EXISTS`, `SESSION_NOT_FULL`.
+  - Positions are first in, first out, and a cancellation offers the seat to the first in line (deadline within 12 h).
+  - Booking directly while holding an offer gets `WAITLIST_OFFER_PENDING`.
+  - Accepting gives a pending booking, and a rejection offers the seat to the next in line. Declining with nobody waiting returns the seat to the pool.
+  - Leave gives `left`, removal gives `removed`.
+- **Expiry and capacity:**
+  - An expired offer is refused on accept (`OFFER_EXPIRED`) and passes on at once; the sweep passes on another.
+  - Raising capacity offers the new seat to the queue first, and the remaining seat stays open.
+- **Unbookable sessions and late seats:**
+  - A seat freed while the club is unverified returns to the pool; staff can then offer it by hand.
+  - Accepting after the activity was unpublished gets 422 and releases the seat.
+  - A seat freed within 2 hours of the start is not offered (Q-28).
+- **Cascades:**
+  - Cancelling a session cancels its bookings with the club's reason, expires the waitlist, and sets the count to 0; the explorer still sees the booking.
+  - The explorer still sees bookings on an unpublished activity.
+  - Approving after the start fails before any sweep runs.
+  - The sweep expires pending bookings and waitlists and completes ended sessions.
+  - A series edit keeps a session with booking history; under the restrict constraint, deleting it would have been a 500.
+- **Anonymization:** future bookings are cancelled by the system and their seat offered to the next in line, waiting entries are closed as `left`, and past bookings stay as "Deleted user".
+- **Attendance:**
+  - Participants are approved bookings only. Manual records work; `late` gets 400.
+  - Ticket check-in works with a lower-case code. A second check-in reports `alreadyCheckedIn`.
+  - A wrong ticket, or another session's ticket, gets `TICKET_NOT_VALID`.
+  - The window is closed 8 days after the end and 3 hours before the start.
+- **Idempotency:**
+  - A replay returns the same booking with `Idempotent-Replayed: true`, and another body gets 422 `IDEMPOTENCY_KEY_REUSED`.
+  - Another explorer with the same key gets their own booking.
+  - A replayed error keeps `BOOKING_EXISTS` and its title, and an invalid key gets 400.
+  - 8 concurrent requests with one key create one booking.
+- **Recommendations** leave out what the explorer already booked.
+- **`media.initiateUpload` with `Idempotency-Key`:** a retry returns the same media and the same upload URL with `Idempotent-Replayed: true`, and another body gets 422; one media row.
+- **Jobs:** with `JOBS_ENABLED=true`, `account-deletion-sweep`, `media-sweep`, `series-horizon` and `bookings-sweep` are registered; with `false`, none of them.
+
+**Found and fixed during M5:**
+
+- The store contract failed on keys longer than a btree entry (`54000`). Rows are now keyed by the key's SHA-256.
+- Replayed errors lost their code (a `ProblemException` exposed only its title). The response body is now the problem itself.
+- The package's own rejections were mapped to generic codes.
+- The calendar route's OpenAPI marked its error responses as `text/calendar`.
+- An explorer acting on their own booking as staff got 404 instead of 403.
+- Review found that an explorer waiting next to free seats could hold a booking and a staff offer at once, because the offer check ran before the seat claim. It now also runs under the claim's session lock (proof case 6).
+
+**Not run:** GitHub Actions (no remote), `openapi:check` (needs the commit). No live push, email or SMTP: notifications arrive in M6.
+
 ## 2026-12-24: M4 (activities, sessions, series, discovery)
 
 Uncommitted on `feat/backend-foundation`; M3 is committed (`42adba8`). Nothing is pushed: the repository has no remote.

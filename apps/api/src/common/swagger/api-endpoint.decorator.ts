@@ -1,6 +1,6 @@
 import { applyDecorators, HttpCode, SetMetadata } from '@nestjs/common';
 import { Authenticate, Public } from '@nestjs/authentication';
-import { ApiBearerAuth, ApiCookieAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCookieAuth, ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ProblemDetails } from '@hobbi/validation';
 import type { z } from 'zod';
 
@@ -64,7 +64,14 @@ export interface ApiEndpointOptions {
     description: string;
     /** Zod output schema: documents the response and strips unlisted fields at runtime. */
     schema?: z.ZodType;
+    /** A non-JSON body (the handler returns a string), documented with its media type and an example. */
+    text?: { contentType: string; example: string };
   };
+  /**
+   * Accepts an `Idempotency-Key` header (API_STANDARDS §11). Documents the header and its errors;
+   * the handler also needs `@Idempotent()`.
+   */
+  idempotencyKey?: boolean;
   /**
    * Operation-specific error statuses with their codes, e.g. `{ 409: 'EMAIL_TAKEN …' }`. Errors are
    * problem details; give `{ description, schema }` only for a status whose body is something else
@@ -92,7 +99,16 @@ export function ApiEndpoint(options: ApiEndpointOptions): MethodDecorator & Clas
   }
   addError(429);
   addError(500);
-  for (const [status, spec] of Object.entries(options.errors ?? {})) {
+  const errors = { ...options.errors };
+  if (options.idempotencyKey) {
+    const join = (status: number, text: string) => {
+      const existing = errors[status];
+      errors[status] = typeof existing === 'string' ? `${existing}; ${text}` : text;
+    };
+    join(409, '`IDEMPOTENCY_KEY_IN_USE`: a request with this key is still running (see `Retry-After`)');
+    join(422, '`IDEMPOTENCY_KEY_REUSED`: the key was used for a different request');
+  }
+  for (const [status, spec] of Object.entries(errors)) {
     if (typeof spec === 'string') addError(Number(status), spec);
     else if (spec) addError(Number(status), spec.description, spec.schema);
   }
@@ -115,11 +131,28 @@ export function ApiEndpoint(options: ApiEndpointOptions): MethodDecorator & Clas
     ApiOperation({ operationId: options.operationId, summary: options.summary, description }),
     HttpCode(success.status),
     SetMetadata(RESPONSE_SCHEMA, success.schema ?? null),
-    ApiResponse({
-      status: success.status,
-      description: success.description,
-      ...(success.schema ? { standardSchema: success.schema } : {}),
-    }),
+    success.text
+      ? ApiResponse({
+          status: success.status,
+          description: success.description,
+          content: { [success.text.contentType]: { schema: { type: 'string', example: success.text.example } } },
+        })
+      : ApiResponse({
+          status: success.status,
+          description: success.description,
+          ...(success.schema ? { standardSchema: success.schema } : {}),
+        }),
+    ...(options.idempotencyKey
+      ? [
+          ApiHeader({
+            name: 'Idempotency-Key',
+            required: false,
+            description:
+              'Optional. A unique key (a UUID is recommended) that makes retries safe: for 24 hours, repeating the same request with the same key returns the original response with `Idempotent-Replayed: true` instead of acting again.',
+            schema: { type: 'string', minLength: 1, maxLength: 255 },
+          }),
+        ]
+      : []),
     ...[...errorStatuses.entries()].map(([status, { description: text, schema }]) =>
       ApiResponse({ status, description: text, standardSchema: schema }),
     ),

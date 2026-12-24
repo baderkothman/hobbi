@@ -104,6 +104,13 @@ export const EnvSchema = z
     /** Grace period between a deletion request and anonymization (Q-08). */
     ACCOUNT_DELETION_GRACE_DAYS: z.coerce.number().int().min(1).max(90).default(14),
 
+    /** How long a waitlist offer holds its seat (Q-03). */
+    WAITLIST_OFFER_TTL_HOURS: z.coerce.number().int().min(1).max(72).default(12),
+    /** Offers end this long before the session starts; closer to the start, freed seats return to open booking (Q-03, Q-28). */
+    WAITLIST_OFFER_CUTOFF_HOURS: z.coerce.number().int().min(0).max(48).default(2),
+    /** Club staff see an approved participant's phone until this many days after the session ends (Q-17). */
+    PHONE_DISCLOSURE_DAYS: z.coerce.number().int().min(0).max(90).default(7),
+
     /** Requests per minute per signed-in user (or per IP when anonymous). */
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
     /** Sign-in/sign-up/password-change attempts per minute, per IP and per email. */

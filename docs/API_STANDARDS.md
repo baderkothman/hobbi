@@ -139,15 +139,19 @@ GET /v1/me/bookings?limit=20&cursor=eyJ…
 ## 11. Idempotency and concurrency
 
 - `PUT` and `DELETE` are idempotent by definition.
-- These creating `POST` endpoints accept an `Idempotency-Key` header (a UUID, kept for 24 hours):
-  - `bookings.create`
-  - `campaigns.send`
-  - `media.initiateUpload` (arrives in M5 with the idempotency store; until then a duplicate creates only an unused pending upload, which the hourly sweep fails)
+- These creating `POST` endpoints accept an optional `Idempotency-Key` header (1 to 255 printable ASCII characters; a UUID is recommended):
+  - `bookings.create` (kept for 24 hours; since M5)
+  - `campaigns.send` (M11)
+  - `media.initiateUpload` (kept for 5 minutes only, because a replay returns the same presigned upload URL, which lives about 10 minutes; since M5)
   - `messaging.sendMessage`, which uses `clientMessageId` in the body instead
 - Behaviour of `Idempotency-Key`:
   - Replaying a request with the same key and body returns the original response, with `Idempotent-Replayed: true`.
   - Reusing a key with a different body returns `422 IDEMPOTENCY_KEY_REUSED`.
-  - A key that is still being processed returns `409 IDEMPOTENCY_KEY_IN_USE`.
+  - A key that is still being processed returns `409 IDEMPOTENCY_KEY_IN_USE`, with `Retry-After`.
+  - A malformed key returns `400 IDEMPOTENCY_KEY_INVALID`.
+  - Keys are scoped to the signed-in user: two users with the same key never see each other's results.
+  - Client errors (4xx) are final and replayed as they were; server errors (5xx) are not stored, so a retry runs again.
+  - Records live in PostgreSQL (`idempotency_keys`, D-010), so replays work across instances and restarts.
 - Natural uniqueness is the first line of defence (D-010).
 - Transactions are owned by services. Concurrency-sensitive writes use atomic conditional updates (DATABASE_DESIGN §8).
 

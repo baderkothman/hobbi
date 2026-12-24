@@ -1,10 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { CreateSeriesRequest, SeriesList, SeriesView, UpdateSeriesRequest } from '@hobbi/validation';
 import { ProblemException } from '../../common/http/problem.exception.js';
 import { DRIZZLE, type Database } from '../../database/database.module.js';
-import { activities, activitySeries, activitySessions } from '../../database/schema/index.js';
+import { activities, activitySeries, activitySessions, waitlistEntries } from '../../database/schema/index.js';
 import type { Principal } from '../auth/principal.js';
 import { ActivitiesService, type ActivityRow } from './activities.service.js';
 import { assertTimeZone, resolveCapacity } from './sessions.service.js';
@@ -106,8 +106,7 @@ export class SeriesService {
         })
         .where(eq(activitySeries.id, seriesId))
         .returning();
-      // M5 adds "and no booking rows" here; until bookings exist, reserved_count = 0 is exact.
-      await tx.delete(activitySessions).where(this.replaceable(seriesId, true));
+      await tx.delete(activitySessions).where(this.replaceable(seriesId, 'replace'));
       return this.generate(tx, row!, activity, new Date());
     });
     return toView(updated);
@@ -126,10 +125,18 @@ export class SeriesService {
         .where(and(eq(activitySeries.id, seriesId), eq(activitySeries.status, 'active')))
         .returning();
       if (!row) throw ProblemException.conflict('SERIES_INVALID_STATE', 'Series has already ended');
-      await tx
+      const cancelled = await tx
         .update(activitySessions)
         .set({ status: 'cancelled', cancelledReason: 'The recurring series has ended.', updatedAt: sql`now()` })
-        .where(this.replaceable(seriesId, false));
+        .where(this.replaceable(seriesId, 'end'))
+        .returning({ id: activitySessions.id });
+      // No seat is held on these sessions, but stale waiting entries close with them (BR-WL-7).
+      if (cancelled.length) {
+        await tx
+          .update(waitlistEntries)
+          .set({ status: 'expired', updatedAt: sql`now()` })
+          .where(and(inArray(waitlistEntries.sessionId, cancelled.map((c) => c.id)), inArray(waitlistEntries.status, ['waiting', 'offered'])));
+      }
       return row;
     });
     return toView(ended);
@@ -226,14 +233,20 @@ export class SeriesService {
     return row!;
   }
 
-  /** Future scheduled sessions of the series with no reserved seats (and, optionally, not edited by hand). */
-  private replaceable(seriesId: string, skipOverridden: boolean) {
+  /**
+   * Future scheduled sessions of the series that hold no seat. For replacement (edits) they must
+   * also be untouched by hand and have no booking or waitlist history at all, since those rows
+   * keep their session (`restrict`). For ending, history does not matter: they are cancelled.
+   */
+  private replaceable(seriesId: string, mode: 'replace' | 'end') {
     return and(
       eq(activitySessions.seriesId, seriesId),
       eq(activitySessions.status, 'scheduled'),
       eq(activitySessions.reservedCount, 0),
       sql`${activitySessions.startsAt} > now()`,
-      skipOverridden ? eq(activitySessions.seriesOverridden, false) : undefined,
+      mode === 'replace' ? eq(activitySessions.seriesOverridden, false) : undefined,
+      mode === 'replace' ? sql`NOT EXISTS (SELECT 1 FROM bookings b WHERE b.session_id = ${activitySessions.id})` : undefined,
+      mode === 'replace' ? sql`NOT EXISTS (SELECT 1 FROM waitlist_entries w WHERE w.session_id = ${activitySessions.id})` : undefined,
     );
   }
 
