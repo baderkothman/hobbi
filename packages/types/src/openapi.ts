@@ -9865,9 +9865,7 @@ export interface operations {
     "auth.register": {
         parameters: {
             query?: never;
-            header: {
-                "user-agent": string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -9945,9 +9943,7 @@ export interface operations {
     "auth.login": {
         parameters: {
             query?: never;
-            header: {
-                "user-agent": string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -11273,6 +11269,15 @@ export interface operations {
             };
             /** @description Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13147,6 +13152,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description `NOT_FOUND` */
             404: {
                 headers: {
@@ -13375,6 +13389,15 @@ export interface operations {
             };
             /** @description Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15011,6 +15034,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description `NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only) */
             404: {
                 headers: {
@@ -15454,6 +15486,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description `NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only) */
             404: {
                 headers: {
@@ -15797,6 +15838,15 @@ export interface operations {
             };
             /** @description Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20212,6 +20262,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description `NOT_FOUND`: no such post, or you cannot see it */
             404: {
                 headers: {
@@ -20584,6 +20643,15 @@ export interface operations {
             };
             /** @description Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21212,6 +21280,15 @@ export interface operations {
             };
             /** @description Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22503,6 +22580,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description `NOT_FOUND`: no such club, or suspended */
             404: {
                 headers: {
@@ -23360,6 +23446,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description `SUBSCRIPTION_REQUIRED` */
             422: {
                 headers: {
@@ -23435,6 +23530,15 @@ export interface operations {
             };
             /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23528,6 +23632,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description `SUBSCRIPTION_REQUIRED` */
             422: {
                 headers: {
@@ -23603,6 +23716,15 @@ export interface operations {
             };
             /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23692,6 +23814,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description `SUBSCRIPTION_REQUIRED` */
             422: {
                 headers: {
@@ -23767,6 +23898,15 @@ export interface operations {
             };
             /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23856,6 +23996,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description `SUBSCRIPTION_REQUIRED` */
             422: {
                 headers: {
@@ -23926,6 +24075,15 @@ export interface operations {
             };
             /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

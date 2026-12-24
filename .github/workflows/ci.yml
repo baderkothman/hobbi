@@ -82,8 +82,14 @@ jobs:
       - name: Integration tests (PostgreSQL)
         run: pnpm test:int
 
-      - name: End-to-end tests (PostgreSQL + MinIO)
+      - name: End-to-end tests (PostgreSQL + MinIO; every response checked against openapi.json)
         run: pnpm test:e2e
+
+      - name: Contract coverage (every operation answered with a documented 2xx)
+        run: pnpm --filter api test:contract-coverage
+
+      - name: Client consumption (typed client under the web and mobile tsconfigs)
+        run: pnpm check:clients
 
       - name: API contract drift (openapi.json and @hobbi/types)
         run: pnpm openapi:check

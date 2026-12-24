@@ -2,6 +2,123 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-24: Phase 4 (integration and quality assurance)
+
+Committed on `feat/backend-foundation` after M12 (`faa7f7e`). Q-60 decided with its default. Nothing is pushed: the repository has no remote.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build --force` | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks; `build` includes `next build` for web. Lint has 4 warnings, all in code from before Phase 4. `expo lint` passes. |
+| `pnpm test` (unit) | ✅ 262: validation 196, api-client 4, API 62 (2 new in `env.spec.ts`) |
+| `pnpm test:int` | ✅ 64 |
+| `pnpm test:e2e` | ✅ 273 in 22 files, with no contract violations. New files: `contract`, `journeys`, `authorization-sweep`. |
+| `pnpm --filter api test:contract-coverage` | ✅ 193 of 193 operations answered with a documented 2xx |
+| `pnpm check:clients` | ✅ web and mobile compile the typed client under their own tsconfig; api-client, types and validation have no server-only imports |
+| OpenAPI generation | ✅ Deterministic: two runs give identical hashes. `openapi:check` compares with git, so it can pass only after the commit; the diff contains only the changes below. |
+| `drizzle-kit check` | ✅ |
+| `apps/web`, `apps/mobile` | ✅ No changes |
+
+**Defects the Phase 4 checks found, all fixed in the source:**
+
+- `analytics.*` could answer 404 for an unknown club, but that status wasn't documented. It is now.
+- Optional-auth routes answer 403 to a pending-deletion account; that is now documented.
+- `auth.register` and `auth.login` documented `User-Agent` as a *required* header parameter, so generated clients would demand it. It is now read through a `@UserAgent()` decorator and is no longer in the spec.
+
+**Contract check (`test/support/contract.ts`):**
+
+- Every e2e response is validated against the committed `openapi.json`: the documented status, the content type, and the JSON body against the schema. OpenAPI 3.0 `nullable` is converted to JSON Schema, then to Zod with `z.fromJSONSchema`. This works independently of the API's own Zod schemas.
+- **Self-tests:** the converter handles nullable, enum and `allOf` refs. It rejects an undocumented 418, a body that breaks the schema, `text/html` where JSON is documented, and a malformed problem body. A literal route wins over a parameterized one.
+- **Mutation:** corrupting the spec each of these ways is caught:
+  - a required field added to `PersonView`;
+  - 404 removed from `getPerson`;
+  - a number retyped as a string.
+
+**Authorization sweep (`test/authorization-sweep.e2e-spec.ts`):**
+
+- **Coverage:** a table lists all 193 operations, and the test fails if one is missing.
+- **Anonymous:** every operation that requires authentication answers exactly 401.
+- **Other roles:** each must be refused with 403 or 404 wherever the table says so. The roles are an unrelated explorer, another club's owner, and a club manager with no permissions.
+- **Pending deletion:** an account awaiting deletion gets exactly 403 outside the 8 account routes it keeps.
+- **Fixtures:** real objects of every kind, reached through real path parameters.
+- **Mutation:** each of these, removed alone, makes the sweep fail:
+  - the follower-list staff check;
+  - the pending-deletion interceptor;
+  - the campaigns-list permission.
+
+**Cross-module journeys (`test/journeys.e2e-spec.ts`):**
+
+1. **Club lifecycle:** create a club; publishing is refused while the club is unverified. A PDF is uploaded to MinIO; rejection notifies the owner; the owner resubmits and it is approved. Publishing is refused without a subscription; the admin grants one and the activity is published. A booking is approved, then ticketed and checked in. A review is posted and the club replies. Analytics and the admin view agree.
+2. **Waitlist:** an offer races a direct booking for the last seat, and exactly one wins; `reconcile` finds nothing to repair.
+3. **Socket.IO:** a notification is delivered after the outbox relay runs; a message is delivered in both directions; read receipts arrive.
+4. **Moderation:** rejection, appeal and approval; the avatar becomes visible.
+5. **Community and campaigns:** a post is pinned and unpinned; a campaign is scheduled and then cancelled.
+
+**Production-mode image (`hobbi-api:p4`):**
+
+- **Setup:** NODE_ENV=production against a throwaway TLS Postgres with `DATABASE_SSL=require`. Secrets were generated with `openssl`, never printed, and deleted afterwards.
+- **Port and health:** PORT=8080; live, ready and `/docs` 200; uid 1000; Docker health "healthy".
+- **API:** register 201, login, `/v1/me` 200.
+- **Readiness:** with the database stopped, ready returns 503 naming `database: down` while live stays 200; it recovers when the database is back.
+- **Shutdown:** SIGTERM with a socket connected closes the client's transport and the process exits 0 within a second.
+- **Logs and errors:** no password, token, email or stack trace in the logs; 404 and malformed JSON return clean problem+json.
+- **Image contents:** no `.env`, `.git`, `src`, tests, docs or dev tools; no private keys outside dependency READMEs.
+- **Cleanup:** the containers were removed.
+
+**Migrations and seed on a clean database:**
+
+- **Migrate:** 16 migrations and 53 tables; a second run is a no-op.
+- **Seed:** a second run changes no counts.
+- **Safety:** the seed refuses production and remote hosts with exit code 1.
+- **Cleanup:** the database was dropped.
+
+**Environment loading (`env.spec.ts`):**
+
+- Each insecure production setting, on its own, is refused at startup.
+- Every variable in the schema appears in `.env.example`. Hiding one from `.env.example` makes the test fail.
+
+### Traceability
+
+| Requirement | Evidence | Result |
+|---|---|---|
+| **Phase 4** | | |
+| Cross-module workflows | `journeys.e2e-spec.ts` (5 journeys) and the per-module suites | ✅ pass |
+| Authorization and ownership boundaries | `authorization-sweep.e2e-spec.ts` (all 193 operations), plus the access tests in each module suite | ✅ pass |
+| Concurrent booking requests | `bookings-concurrency.e2e-spec.ts`: 50 explorers race for 10 seats; duplicate requests; cancellation, waitlist and capacity races; journey 2 | ✅ pass |
+| Database transactions | `notifications.e2e-spec.ts`: a rolled-back change leaves no notification or outbox message. `admin.e2e-spec.ts`: a refused action leaves no audit record. M12: a refused export writes no row. `outbox-store.int-spec.ts` | ✅ pass |
+| Real-time messaging and notifications | `realtime.e2e-spec.ts`, `messaging.e2e-spec.ts`, `notifications.e2e-spec.ts`, journey 3 | ✅ pass |
+| Swagger matches actual behaviour | Contract check on every e2e response, 193 of 193 covered, `openapi-completeness.e2e-spec.ts` | ✅ pass |
+| Migrations and seed data | Clean database, twice each; `drizzle-kit check` | ✅ pass |
+| Workspace lint, build, typecheck, tests; clients still build | The table above; web `next build`, mobile lint and typecheck; no changes under `apps/web` or `apps/mobile` | ✅ pass |
+| Docker image, liveness and readiness, clean-database migrations | Production-mode image run above; migrations and seed on a clean database (the `hobbi_p4_migrate` run) | ✅ pass |
+| Generated contracts consumed by web and mobile, no server-only imports | `pnpm check:clients` | ✅ pass. Only type-level: no app bundles the client yet (no feature UI). |
+| Port, graceful shutdown, health checks, environment loading, no secret leakage | Production-mode image run; `env.spec.ts` | ✅ pass |
+| R2 against a configured development equivalent | MinIO (S3 API) in the media, community and journeys suites | ✅ MinIO passes. **R2 itself: not run** (not configured). |
+| CI pipeline | `.github/workflows/ci.yml` parses; every step was run locally | **Not run on GitHub Actions** (no remote) |
+| Sentry | n/a | **Not integrated**: it needs SDK approval (DEPLOYMENT.md) |
+| **§10 Deliverables** | | |
+| NestJS API, scaffolds preserved | `apps/api`; web and mobile unchanged | ✅ |
+| Drizzle schema, migrations, safe seed | 16 migrations, checked as above | ✅ |
+| Dockerfile and isolated Compose | The `hobbi-api:p4` run; `docker-compose.yml` (Postgres on 5433, MinIO) | ✅ |
+| `@hobbi/types`, `@hobbi/validation`, `@hobbi/api-client` | Generated types, 196 validation tests, 4 client tests, `check:clients` | ✅ |
+| Swagger, exportable OpenAPI, generation and drift check | `openapi:generate` (deterministic), `openapi:check`, contract check | ✅ (`openapi:check` passes after the commit) |
+| Unit, integration, e2e and concurrency tests | 262 / 64 / 273 | ✅ |
+| Environment templates and per-environment instructions | `.env.example` (completeness tested), LOCAL_DEVELOPMENT.md, DEPLOYMENT.md | ✅ |
+| Root workspace commands | `package.json`, LOCAL_DEVELOPMENT.md | ✅ |
+| GitHub Actions and deployment guide | `ci.yml`; DEPLOYMENT.md covers Railway, Neon, R2, Upstash (not used in v1), Vercel, EAS, DNS and Sentry | ✅ written; **not run on GitHub**; nothing deployed |
+| The 13 documents in `docs/` | All present and updated for Phase 4 | ✅ |
+| **§11 Definition of Done** | | |
+| Business logic, database operations | Module e2e suites M1–M13 | ✅ |
+| Authentication and authorization enforced | The sweep and module suites | ✅ |
+| Input and output validation | Zod pipes for input; the contract check validates every response | ✅ |
+| Swagger complete | `openapi-completeness`, 193 of 193 contract coverage | ✅ |
+| Automated tests pass | The table above | ✅ |
+| Integration with dependent modules | Journeys and the outbox and Socket.IO suites | ✅ |
+| Types and client in sync, consumable by both clients | Deterministic generation; `check:clients` | ✅ |
+| Migration, seed, authorization, concurrency, validation and error tests | The sections above | ✅ |
+| No unnecessary packages, UI changes, unapproved live services or insecure defaults | Dependencies limited to D-016 and approved additions; no app changes; no live services; the production environment refuses insecure settings | ✅ |
+
+**Not run:** GitHub Actions (no remote); Cloudflare R2 (MinIO stands in); bundling the client inside the web and mobile apps (no feature UI yet); Sentry (not integrated); live deployment (not authorized).
+
 ## 2026-12-24: M12 (analytics and exports)
 
 Committed on `feat/backend-foundation` after M11 (`b8c7ebc`). Nothing is pushed: the repository has no remote.

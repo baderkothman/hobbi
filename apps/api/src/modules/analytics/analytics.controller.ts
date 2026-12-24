@@ -13,7 +13,7 @@ import { ExportsService } from './exports.service.js';
 const CLUB = ApiParam({ name: 'clubId', description: 'Club id', schema: { type: 'string', format: 'uuid' } });
 const ANALYTICS_ACCESS = 'Staff with `analytics.view`; the club needs an active subscription (Q-07).';
 const EXPORT_ACCESS = 'Staff with `exports.download`; the club needs an active subscription (Q-07). Phone numbers only for staff who also hold `bookings.manage` (BR-BKG-9).';
-const ERRORS = { 422: '`SUBSCRIPTION_REQUIRED`' };
+const ERRORS = { 404: '`NOT_FOUND`: no such club', 422: '`SUBSCRIPTION_REQUIRED`' };
 const RANGE = 'Days are UTC; `from` and `to` are whole days, `to` included, at most 366 days (Q-58).';
 const CSV_NOTE =
   'UTF-8 with a byte-order mark, RFC 4180 quoting, CRLF lines. Cells that start with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading `\'` so spreadsheets never run them as formulas (phone numbers included). Audit-logged with the row count.';

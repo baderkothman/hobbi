@@ -6,7 +6,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['test/**/*.e2e-spec.ts'],
-    setupFiles: ['./test/support/setup-env.ts'],
+    setupFiles: ['./test/support/setup-env.ts', './test/support/contract-setup.ts'],
     globalSetup: ['./test/support/global-setup.ts'],
     // Suites share one PostgreSQL database.
     fileParallelism: false,

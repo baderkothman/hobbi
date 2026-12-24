@@ -480,6 +480,13 @@ BR-CMP-2 always excludes suspended and deleted accounts, and says nothing about 
   - **Every export is audit-logged** (filters, row count, whether phones were included) in the same transaction as the read: no file leaves without its record.
   - **Suspended clubs** keep access to their own analytics and exports (BR-CLB-9 pattern); an inactive subscription closes both (Q-07).
 
+### Q-60 Swagger UI in production (raised in Phase 4)
+
+`SWAGGER_ENABLED` defaults to `true`, so a production deployment serves `/docs` and `/docs/openapi.json` publicly (verified in the Phase 4 production-mode boot). The document holds no secrets (it is generated secret-free and checked in), but it maps the whole API for anyone.
+
+- **Decided (2026-12-24): the default, as built.** Served in every environment; any deployment can set `SWAGGER_ENABLED=false` to turn it off.
+- **Option not chosen:** off by default in production.
+
 ### Q-30 Seats held during the deletion grace period (raised in M5)
 
 During the 14-day grace period (BR-ACC-8) the restricted session allows only the profile, cancelling the deletion, sign-out and sessions. An explorer who requested deletion therefore cannot cancel bookings or leave waitlists, and keeps holding those seats until anonymization releases them. Clubs keep seeing them as participants.
@@ -986,5 +993,55 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
   - **CSV writer:** `apps/api/src/common/csv/csv.ts`, with its own unit tests for every formula character and quoting case. A round trip through a CSV parser checks names that start with `=HYPERLINK(…)`, `+`, `-`, `@`, or contain tabs, commas, quotes and line breaks.
   - **Phone rule:** reuses `BookingViews.phoneVisible`, the same function the booking screens use.
   - **Mutation checks:** removing the `bookings.manage` gate, the disclosure window, approved-only, the audit write, or the follower visibility rule fails a test.
+
+**Phase 4 notes (2026-12-24):**
+
+- **Contract check:**
+  - Every response of the e2e run is checked against the committed `openapi.json`: the status must be documented, a JSON body must match the documented schema, and the content type must match. The check converts the OpenAPI 3.0 schemas with Zod's `fromJSONSchema`, so no new dependency was added, and it is independent of the Zod schemas the API uses.
+  - `scripts/contract-coverage.mjs` then requires every operation to have answered with a documented 2xx at least once.
+  - **It found and fixed:**
+    - an undocumented 404 on the analytics routes;
+    - an undocumented 403 on public routes for accounts awaiting deletion;
+    - a `User-Agent` header documented as a *required* parameter on register and login (the typed client demanded it, and browsers cannot set it). It is now read by a custom decorator.
+- **Authorization sweep:** generated from `openapi.json`, with every operation listed in an explicit table. It runs with real fixtures and the documented example bodies:
+  - anonymous callers get exactly 401;
+  - an unrelated explorer, another club's owner and a manager without permissions get 403 or 404 where the table says;
+  - an account awaiting deletion gets exactly 403 outside its allowlist.
+
+  Removing a staff check or the restricted session fails it.
+- **Not installed:** Sentry (D-011 planned it as optional). There is no SDK and no `SENTRY_DSN` setting yet; adding `@nestjs/sentry` or `@sentry/nestjs` needs your approval.
+
+## Open items after Phase 4
+
+**For legal review (not settled by this build):**
+
+- **Q-05:** whether self-declared age (18+) is acceptable in your markets.
+- **Q-08 / Q-09 (retention and erasure):**
+  - **Retention periods:** placeholders only.
+  - **Suspension:** a suspended person cannot request deletion, and a requested deletion pauses while they are suspended (M13).
+  - **Reported content:** authors may delete content with open reports (Q-47), and removed messages are kept for review (Q-38).
+- **Q-16:** whether promotions need explicit opt-in consent beyond following (ePrivacy, GDPR).
+- **Q-17:** the phone disclosure window (default 7 days after the session).
+
+**Product decisions still open:**
+
+- **Q-02:** an SLA for pending requests.
+- **Q-03:** offer TTLs.
+- **Q-04:** an explorer cancellation cutoff.
+- **Q-06:** markets, locale and currency.
+- **Q-07:** billing provider, pricing, trial and grace, and what lapsing does to published activities.
+- **Q-10:** email provider, and whether email must be verified before booking.
+- **Q-12:** media limits and the appeal window.
+- **Q-13:**
+  - private profiles;
+  - mutual follow for messaging;
+  - blocking clubs;
+  - what membership unlocks.
+- **Q-14:** editing and deleting reviews (needs new operations).
+- **Q-15:** admin sub-roles.
+- **Q-16:** campaign frequency caps.
+- **Q-18:** delegating `staff.manage`.
+- **Q-21:** the category list.
+- **Q-22:** changing email.
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

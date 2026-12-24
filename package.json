@@ -11,7 +11,8 @@
     "test:int": "turbo run test:int",
     "test:e2e": "turbo run test:e2e",
     "openapi:generate": "turbo run build --filter=api && pnpm --filter api openapi:export && pnpm --filter @hobbi/types generate",
-    "openapi:check": "sh scripts/check-contract-drift.sh"
+    "openapi:check": "sh scripts/check-contract-drift.sh",
+    "check:clients": "node scripts/check-client-consumption.mjs"
   },
   "devDependencies": {
     "turbo": "^2.11.17",

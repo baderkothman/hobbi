@@ -27,6 +27,7 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:int": "vitest run --config ./vitest.config.int.ts --passWithNoTests",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "test:contract-coverage": "node scripts/contract-coverage.mjs",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
     "db:migrate": "node --env-file-if-exists=.env dist/database/migrate.js",

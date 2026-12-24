@@ -1,4 +1,5 @@
-import { parseEnv } from './env.js';
+import { readFileSync } from 'node:fs';
+import { EnvSchema, parseEnv } from './env.js';
 
 const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5433/hobbi',
@@ -70,4 +71,47 @@ describe('parseEnv', () => {
       expect(String(error)).toContain('DATABASE_URL');
     }
   });
+
+  it('refuses each insecure production setting on its own (Phase 4)', () => {
+    const good = {
+      ...base,
+      NODE_ENV: 'production',
+      STORAGE_DRIVER: 's3',
+      STORAGE_ENDPOINT: 'https://example.r2.cloudflarestorage.com',
+      STORAGE_BUCKET: 'hobbi-prod',
+      STORAGE_ACCESS_KEY_ID: 'id',
+      STORAGE_SECRET_ACCESS_KEY: 'secret',
+      MAIL_TRANSPORT: 'smtp',
+      MAIL_SMTP_URL: 'smtps://user:pass@smtp.example.com',
+      PASSWORD_RESET_URL: 'https://app.example.com/reset-password',
+      CLUB_INVITATION_URL: 'https://app.example.com/club-invitations/accept',
+      PUSH_TRANSPORT: 'expo',
+      DATABASE_SSL: 'verify-full',
+      CORS_ORIGINS: 'https://app.example.com',
+    };
+    expect(parseEnv(good).NODE_ENV).toBe('production');
+    const refusals: [Record<string, string>, RegExp][] = [
+      [{ AUTH_COOKIE_SECURE: 'false' }, /AUTH_COOKIE_SECURE/],
+      [{ AUTH_PASSWORD_LOG_N: '12' }, /AUTH_PASSWORD_LOG_N/],
+      [{ MAIL_TRANSPORT: 'log' }, /MAIL_TRANSPORT/],
+      [{ PUSH_TRANSPORT: 'memory' }, /PUSH_TRANSPORT/],
+      [{ EXPO_PUSH_URL: 'http://exp.host/--/api/v2/push/send' }, /EXPO_PUSH_URL/],
+      [{ OUTBOX_DRIVER: 'memory' }, /OUTBOX_DRIVER/],
+      [{ CLUB_INVITATION_URL: 'http://app.example.com/invite' }, /CLUB_INVITATION_URL/],
+      [{ PASSWORD_RESET_URL: 'http://app.example.com/reset' }, /PASSWORD_RESET_URL/],
+      [{ DATABASE_SSL: 'disable' }, /DATABASE_SSL/],
+      [{ STORAGE_DRIVER: 'memory' }, /STORAGE_DRIVER/],
+      [{ CORS_ORIGINS: 'http://app.example.com' }, /CORS_ORIGINS/],
+      [{ AUTH_JWT_SECRET: 'short' }, /AUTH_JWT_SECRET/],
+    ];
+    for (const [change, error] of refusals) expect(() => parseEnv({ ...good, ...change }), JSON.stringify(change)).toThrow(error);
+  });
+
+  it('documents every setting in .env.example (names only)', () => {
+    const example = readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8');
+    const named = new Set([...example.matchAll(/^#?\s*([A-Z][A-Z0-9_]+)=/gm)].map((m) => m[1]));
+    const missing = Object.keys(EnvSchema.shape).filter((key) => !named.has(key));
+    expect(missing).toEqual([]);
+  });
 });
+

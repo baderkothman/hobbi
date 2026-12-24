@@ -1,6 +1,14 @@
 # Deployment Guide
 
-Status: **Prerequisites and plan only** (2026-12-23). The API image builds and was verified locally: it boots on an assigned `PORT`, migrates a clean database, passes its HEALTHCHECK, and drains on SIGTERM. Nothing has been provisioned, linked or deployed. Each live step needs your explicit approval and access to the account. The domains below are placeholders until you confirm the real one.
+Status: **Prerequisites and plan only** (updated 2026-12-24, Phase 4). The API image was verified locally **in production mode** (`NODE_ENV=production`, placeholder secrets, a TLS-only PostgreSQL):
+
+- **Boot:** it boots on `PORT=8080` as a non-root user, migrates a clean database, and reports `healthy` through its HEALTHCHECK.
+- **Health:** `/health/ready` answers 503 while the database is down and 200 again once it returns.
+- **Shutdown:** SIGTERM disconnects live Socket.IO clients and exits 0 in under a second.
+- **Leaks:** logs hold no passwords, tokens or emails, and error bodies hold no stack traces.
+- **Image contents:** no `.env`, tests, sources, `.git` or development tooling (`typescript` and `@types/node` ship only as dependencies of `@nestjs/swagger` and `socket.io`).
+
+Nothing has been provisioned, linked or deployed. Each live step needs your explicit approval and access to the account. The domains below are placeholders until you confirm the real one.
 
 ## 1. Target topology
 
@@ -13,7 +21,7 @@ Status: **Prerequisites and plan only** (2026-12-23). The API image builds and w
 | Database | Neon PostgreSQL 17: branch `main` for production, branch `staging` | n/a |
 | Media | Cloudflare R2, one **private** bucket per environment | n/a. No public bucket access, signed URLs only. |
 | DNS | Cloudflare | All of the above |
-| Errors | Sentry, optional and enabled only when `SENTRY_DSN` is set (D-011) | n/a |
+| Errors | Sentry, optional (D-011). **Not integrated yet:** no SDK is installed; adding it needs your approval. Until then errors are in the JSON logs. | n/a |
 | Redis | Upstash, **not used in v1** (D-009). Only needed for multi-instance Socket.IO or rate limiting. | n/a |
 
 ## 2. Prerequisites checklist
@@ -50,12 +58,13 @@ Status: **Prerequisites and plan only** (2026-12-23). The API image builds and w
   - Create the project with root directory `apps/web`.
   - Set `NEXT_PUBLIC_API_URL`.
   - Add the web origin to the API's `CORS_ORIGINS`.
-- [ ] **Sentry** (optional): create the project and set `SENTRY_DSN` in the API environment. Keep Observe unlinked.
+- [ ] **Sentry** (optional, not integrated): approve adding the SDK first; then create the project and set `SENTRY_DSN`. Keep Observe unlinked.
+- [ ] **Swagger in production (Q-60, decided: served by default):** `/docs` and `/docs/openapi.json` are public unless `SWAGGER_ENABLED=false`; set it to `false` here if this deployment should not expose them.
 - [ ] **Secrets:** store them in each platform's secret store only. They are never committed, and `.env.example` lists names only.
 
 ## 3. Release flow (planned)
 
-1. Open a PR. CI runs lint, typecheck, build, unit, integration and e2e tests, `openapi:check`, and `docker build`.
+1. Open a PR. CI runs lint, typecheck, build, unit, integration and e2e tests (every response checked against `openapi.json`), contract coverage, the client consumption check, `openapi:check`, and `docker build`. **The workflow has not run on GitHub yet** (no remote).
 2. Merge to `main` and deploy to staging. Railway runs the pre-deploy migration against the Neon `staging` branch, then rolls out the new image.
 3. Promote to production the same way, against the Neon `main` branch.
 

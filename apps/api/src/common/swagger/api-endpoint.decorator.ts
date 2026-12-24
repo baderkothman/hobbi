@@ -96,6 +96,8 @@ export function ApiEndpoint(options: ApiEndpointOptions): MethodDecorator & Clas
     addError(403);
   } else if (options.auth === 'optional') {
     addError(401, 'Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously');
+    // Signed-in accounts awaiting deletion are limited to a few routes (BR-ACC-8), public ones included.
+    addError(403, 'The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead');
   }
   addError(429);
   addError(500);

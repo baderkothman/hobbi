@@ -5,16 +5,7 @@
       "post": {
         "description": "Creates the account and its profile, then signs in: `client: \"web\"` sets the `__Host-sid` session cookie; `client: \"native\"` returns a token pair.\n\n**Rules:** explorers and club accounts must be 18 or older (BR-ACC-2), checked against today in UTC; an under-18 date of birth is refused and not stored. Admin accounts cannot be created here. Emails are case-insensitive and unique. Rate-limited per IP and per email.\n\n**Authentication:** none\n**Access:** Anyone.",
         "operationId": "auth.register",
-        "parameters": [
-          {
-            "name": "user-agent",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -107,16 +98,7 @@
       "post": {
         "description": "`client: \"web\"` sets the `__Host-sid` cookie (HttpOnly, Secure, SameSite=Lax) and replaces any previous session of this browser. `client: \"native\"` returns `{ accessToken, refreshToken }`; keep both in secure storage.\n\n**Rules:** unknown emails and wrong passwords get the same answer, in the same time. Suspended accounts are refused (BR-ACC-7). Rate-limited per IP and per email.\n\n**Authentication:** none\n**Access:** Anyone.",
         "operationId": "auth.login",
-        "parameters": [
-          {
-            "name": "user-agent",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -1753,6 +1735,16 @@
           },
           "401": {
             "description": "Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4433,6 +4425,16 @@
               }
             }
           },
+          "403": {
+            "description": "The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "`NOT_FOUND`",
             "content": {
@@ -4748,6 +4750,16 @@
           },
           "401": {
             "description": "Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7160,6 +7172,16 @@
               }
             }
           },
+          "403": {
+            "description": "The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "`NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only)",
             "content": {
@@ -7799,6 +7821,16 @@
               }
             }
           },
+          "403": {
+            "description": "The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "`NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only)",
             "content": {
@@ -8419,6 +8451,16 @@
           },
           "401": {
             "description": "Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -14596,6 +14638,16 @@
               }
             }
           },
+          "403": {
+            "description": "The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "`NOT_FOUND`: no such post, or you cannot see it",
             "content": {
@@ -15111,6 +15163,16 @@
           },
           "401": {
             "description": "Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -16002,6 +16064,16 @@
           },
           "401": {
             "description": "Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17863,6 +17935,16 @@
               }
             }
           },
+          "403": {
+            "description": "The signed-in account is awaiting deletion and restricted to its account routes (BR-ACC-8); call anonymously instead",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "`NOT_FOUND`: no such club, or suspended",
             "content": {
@@ -19111,6 +19193,16 @@
               }
             }
           },
+          "404": {
+            "description": "`NOT_FOUND`: no such club",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "422": {
             "description": "`SUBSCRIPTION_REQUIRED`",
             "content": {
@@ -19234,6 +19326,16 @@
           },
           "403": {
             "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such club",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -19398,6 +19500,16 @@
               }
             }
           },
+          "404": {
+            "description": "`NOT_FOUND`: no such club",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "422": {
             "description": "`SUBSCRIPTION_REQUIRED`",
             "content": {
@@ -19529,6 +19641,16 @@
               }
             }
           },
+          "404": {
+            "description": "`NOT_FOUND`: no such club",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "422": {
             "description": "`SUBSCRIPTION_REQUIRED`",
             "content": {
@@ -19652,6 +19774,16 @@
           },
           "403": {
             "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such club",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -19792,6 +19924,16 @@
               }
             }
           },
+          "404": {
+            "description": "`NOT_FOUND`: no such club",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "422": {
             "description": "`SUBSCRIPTION_REQUIRED`",
             "content": {
@@ -19924,6 +20066,16 @@
               }
             }
           },
+          "404": {
+            "description": "`NOT_FOUND`: no such club",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "422": {
             "description": "`SUBSCRIPTION_REQUIRED`",
             "content": {
@@ -20022,6 +20174,16 @@
           },
           "403": {
             "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such club",
             "content": {
               "application/problem+json": {
                 "schema": {

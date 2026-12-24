@@ -1,6 +1,6 @@
 # Implementation Roadmap
 
-Status: **Phase 1 approved; Phase 2 complete; **Phase 3 complete** (M1 to M13); Phase 4 (QA) in progress.** Each milestone is a verifiable vertical slice, and only one is active at a time. A milestone is done when it meets the brief's Definition of Done (§11): business logic, database, authentication and authorization, validation, Swagger, tests, integration, synchronized contracts and migrations. Its results go into [TEST_RESULTS.md](TEST_RESULTS.md).
+Status: **Phase 1 approved; Phase 2 complete; **Phase 3 complete** (M1 to M13); **Phase 4 complete** (2026-12-24). Open items for you are listed in [DECISIONS.md § Open items after Phase 4](DECISIONS.md#open-items-after-phase-4).** Each milestone is a verifiable vertical slice, and only one is active at a time. A milestone is done when it meets the brief's Definition of Done (§11): business logic, database, authentication and authorization, validation, Swagger, tests, integration, synchronized contracts and migrations. Its results go into [TEST_RESULTS.md](TEST_RESULTS.md).
 
 **Approval gates:**
 
@@ -69,6 +69,11 @@ Status: **Phase 1 approved; Phase 2 complete; **Phase 3 complete** (M1 to M13); 
 Each milestone adds its tables through a **reviewed migration**, extends the seed data, regenerates contracts (`openapi:check` is clean), and updates FEATURE_MATRIX and TEST_RESULTS.
 
 ## Phase 4: Integration and QA
+
+**Status (2026-12-24): ✅ done.** Results, item by item, in [TEST_RESULTS.md](TEST_RESULTS.md). Not run: GitHub Actions (no remote), Cloudflare R2 (not configured), bundling the client into the web and mobile apps (needs the workspace dependency, which needs your approval).
+
+The plan:
+
 
 - Cross-module journeys:
   - Register as a club, get verified and subscribed, publish, have explorers book, approve, check in, and review.

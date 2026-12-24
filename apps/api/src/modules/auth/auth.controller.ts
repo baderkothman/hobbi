@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, Headers, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
+import { UserAgent } from '../../common/http/user-agent.decorator.js';
 import { CurrentSession, CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { ApiBody, ApiParam } from '@nestjs/swagger';
@@ -47,7 +48,7 @@ export class AuthController {
       403: '`CSRF_REJECTED`: a browser sign-up from an untrusted origin',
     },
   })
-  register(@Body({ schema: RegisterRequest }) body: RegisterRequest, @Headers('user-agent') userAgent?: string) {
+  register(@Body({ schema: RegisterRequest }) body: RegisterRequest, @UserAgent() userAgent?: string) {
     return this.auth.register(body, userAgent);
   }
 
@@ -70,7 +71,7 @@ export class AuthController {
       403: '`ACCOUNT_SUSPENDED`, or `CSRF_REJECTED` for a browser sign-in from an untrusted origin',
     },
   })
-  login(@Body({ schema: LoginRequest }) body: LoginRequest, @Headers('user-agent') userAgent?: string) {
+  login(@Body({ schema: LoginRequest }) body: LoginRequest, @UserAgent() userAgent?: string) {
     return this.auth.login(body, userAgent);
   }
 

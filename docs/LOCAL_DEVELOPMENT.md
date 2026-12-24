@@ -49,7 +49,9 @@ Run these from the repository root.
 | `pnpm dev` / `build` / `lint` / `typecheck` | Turbo across all workspaces. Shared packages are built first. |
 | `pnpm test` | Unit tests: API, `@hobbi/validation`, `@hobbi/api-client`. No database needed. |
 | `pnpm test:int` | API integration tests against PostgreSQL (`hobbi_test`). |
-| `pnpm test:e2e` | API end-to-end tests against PostgreSQL (`hobbi_test`) and MinIO (`hobbi-test`). |
+| `pnpm test:e2e` | API end-to-end tests against PostgreSQL (`hobbi_test`) and MinIO (`hobbi-test`). Every response is checked against the committed `openapi.json` (Phase 4). |
+| `pnpm --filter api test:contract-coverage` | After a full `test:e2e`: fails unless every documented operation answered with a documented 2xx at least once. |
+| `pnpm check:clients` | After `pnpm build`: type-checks the typed client under the web and mobile apps' own tsconfigs, and checks the client packages import nothing server-only. |
 | `pnpm openapi:generate` | Builds the API, writes `apps/api/openapi.json`, and regenerates `packages/types/src/openapi.ts`. |
 | `pnpm openapi:check` | The same, then fails if either file differs from what is committed (CI's drift check). |
 | `pnpm --filter api db:generate --name <change>` | Generates a SQL migration from schema changes. **Review the SQL** before committing it. |
