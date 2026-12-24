@@ -1,10 +1,10 @@
 import { apiKey, flattenPages, nextCursor, unwrap, type components } from '@hobbi/api-client';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, router } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 import { Empty, LoadMore } from '@/components/kit';
-import { Button, Card, Notice, Screen, Segmented, StatusBadge, Text } from '@/components/ui';
+import { Button, Card, Notice, Screen, Segmented, StatusBadge, Text, TextField } from '@/components/ui';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { api } from '@/lib/session';
@@ -22,10 +22,14 @@ export default function Requests() {
   const { m, f, errorMessage } = useI18n();
   const fmt = useFormat();
   const queryClient = useQueryClient();
-  const [filter, setFilter] = useState<Filter>('pending');
+  const params = useLocalSearchParams<{ session?: string }>();
+  const sessionId = params.session && /^[0-9a-f-]{36}$/i.test(params.session) ? params.session : undefined;
+  const [filter, setFilter] = useState<Filter>(sessionId ? 'all' : 'pending');
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
   const clubs = useQuery({ queryKey: apiKey('/v1/me/clubs'), queryFn: () => unwrap(api.GET('/v1/me/clubs')) });
   const clubId = clubs.data?.data[0]?.id;
-  const query = filter === 'all' ? {} : { status: filter };
+  const query = { ...(filter === 'all' ? {} : { status: filter }), ...(sessionId ? { sessionId } : {}) };
   const bookings = useInfiniteQuery({
     queryKey: apiKey('/v1/clubs/{clubId}/bookings', { path: { clubId: clubId ?? '' }, query }),
     initialPageParam: undefined as string | undefined,
@@ -49,6 +53,17 @@ export default function Requests() {
     onError: (e) => Alert.alert(errorMessage(e)),
   });
 
+  const cancel = useMutation({
+    mutationFn: (b: Booking) => unwrap(api.POST('/v1/bookings/{bookingId}/cancel', { params: { path: { bookingId: b.id } }, body: { reason: reason.trim() } })),
+    onSuccess: async (_, b) => {
+      setCancelling(null);
+      setReason('');
+      Alert.alert(f(m.requests.cancelled, { name: b.explorer?.displayName ?? '' }));
+      await refresh();
+    },
+    onError: (e) => Alert.alert(errorMessage(e)),
+  });
+
   if (clubs.isPending) return <ActivityIndicator style={{ marginTop: 120 }} accessibilityLabel={m.common.loading} />;
   if (clubs.isError)
     return (
@@ -69,6 +84,14 @@ export default function Requests() {
       <Text tone="muted" size="s">
         {m.requests.lead}
       </Text>
+      {sessionId ? (
+        <Card testID="session-filter" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 }}>
+          <Text weight="semibold" style={{ flex: 1 }}>
+            {m.requests.forSession}
+          </Text>
+          <Button variant="ghost" title={m.requests.allSessions} onPress={() => router.setParams({ session: undefined })} />
+        </Card>
+      ) : null}
       <Segmented label={m.requests.title} value={filter} onChange={setFilter} options={(['pending', 'approved', 'all'] as const).map((x) => ({ value: x, label: m.requests.filter[x] }))} />
       {bookings.isPending ? (
         <ActivityIndicator />
@@ -110,9 +133,28 @@ export default function Requests() {
                 />
               </View>
             ) : null}
-            <Link href={{ pathname: '/session/[sessionId]', params: { sessionId: b.session.id } }} asChild>
-              <Button variant="ghost" title={m.native.openRoster} testID="open-roster" />
-            </Link>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Link href={{ pathname: '/session/[sessionId]', params: { sessionId: b.session.id } }} asChild>
+                <Button variant="ghost" title={m.native.openRoster} testID="open-roster" style={{ flex: 1 }} />
+              </Link>
+              {b.status === 'approved' ? (
+                <Button variant="ghost" title={m.requests.cancel} onPress={() => setCancelling(cancelling === b.id ? null : b.id)} testID="booking-cancel" style={{ flex: 1 }} />
+              ) : null}
+            </View>
+            {cancelling === b.id ? (
+              <View style={{ gap: 8 }}>
+                <Text size="s">{m.requests.cancelBody}</Text>
+                <TextField label={m.requests.cancelReason} value={reason} onChangeText={setReason} maxLength={500} testID="booking-cancel-reason" />
+                <Button
+                  variant="destructive"
+                  title={m.requests.cancel}
+                  disabled={reason.trim().length < 3}
+                  loading={cancel.isPending}
+                  onPress={() => cancel.mutate(b)}
+                  testID="booking-cancel-confirm"
+                />
+              </View>
+            ) : null}
           </Card>
         ))
       )}

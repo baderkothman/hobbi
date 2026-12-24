@@ -1,0 +1,71 @@
+# J4 (native) step 3: the club removes someone from the session waitlist (C12), then cancels an
+# approved booking with a reason (C10).
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: dashboard-verification
+    timeout: 60000
+- tapOn: Requests
+- tapOn: Approved
+- extendedWaitUntil:
+    visible:
+      id: open-roster
+    timeout: 20000
+- tapOn:
+    id: open-roster
+- extendedWaitUntil:
+    visible:
+      id: roster-waitlist
+    timeout: 20000
+- tapOn:
+    id: roster-waitlist
+- extendedWaitUntil:
+    visible: ${LATE}
+    timeout: 20000
+- assertNotVisible:
+    id: waitlist-offer
+- tapOn:
+    id: waitlist-remove
+- extendedWaitUntil:
+    visible: 'Remove .* from the waitlist\?'
+    timeout: 10000
+- tapOn:
+    text: '(?i)remove'
+    rightOf:
+      text: '(?i)cancel'
+- extendedWaitUntil:
+    notVisible: ${LATE}
+    timeout: 20000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The chevron's accessible name is the previous screen's title, or "Back" above the tabs.
+      - tapOn: '(Session roster|Back)'
+      - tapOn: '(Session roster|Back)'
+- extendedWaitUntil:
+    visible:
+      id: booking-cancel
+    timeout: 20000
+- tapOn:
+    id: booking-cancel
+- tapOn:
+    id: booking-cancel-reason
+- inputText: The instructor is ill.
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: booking-cancel-confirm
+- extendedWaitUntil:
+    visible: 'Booking cancelled.*'
+    timeout: 20000
+- tapOn: OK

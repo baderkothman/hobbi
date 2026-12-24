@@ -1,6 +1,6 @@
 import { apiKey, flattenPages, nextCursor, unwrap, type components } from '@hobbi/api-client';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 import { Empty, LoadMore } from '@/components/kit';
@@ -10,13 +10,22 @@ import { api } from '@/lib/session';
 
 type Attendance = components['schemas']['AttendanceStatus'];
 
-/** C11 on native: check-in by ticket code, then attendance (present, absent, excused) per participant. */
+/** C11 on native: check-in by ticket code, attendance per participant, announcements (BR-ATT-3), and the way to the session's requests and waitlist. */
 export default function Roster() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const { m, f, errorMessage } = useI18n();
   const queryClient = useQueryClient();
   const [code, setCode] = useState('');
   const [done, setDone] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
+  const announce = useMutation({
+    mutationFn: () => unwrap(api.POST('/v1/sessions/{sessionId}/announcements', { params: { path: { sessionId } }, body: { message: message.trim() } })),
+    onSuccess: () => {
+      setMessage('');
+      Alert.alert(m.roster.announced);
+    },
+    onError: (e) => Alert.alert(errorMessage(e)),
+  });
   const key = apiKey('/v1/sessions/{sessionId}/participants', { path: { sessionId } });
   const participants = useInfiniteQuery({
     queryKey: key,
@@ -42,6 +51,16 @@ export default function Roster() {
 
   return (
     <Screen>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button
+          variant="secondary"
+          title={m.roster.requests}
+          style={{ flex: 1 }}
+          onPress={() => router.navigate({ pathname: '/requests', params: { session: sessionId } })}
+          testID="roster-requests"
+        />
+        <Button variant="secondary" title={m.roster.waitlist} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/session/[sessionId]/waitlist', params: { sessionId } })} testID="roster-waitlist" />
+      </View>
       <Card>
         <TextField
           label={m.roster.checkin}
@@ -87,6 +106,14 @@ export default function Roster() {
         })
       )}
       <LoadMore query={participants} />
+      <Card>
+        <Text weight="semibold" size="l" accessibilityRole="header">
+          {m.roster.announce}
+        </Text>
+        <Text size="s">{m.roster.announceLead}</Text>
+        <TextField label={m.roster.announceMessage} value={message} onChangeText={setMessage} maxLength={500} multiline style={{ minHeight: 90, textAlignVertical: 'top', paddingTop: 12 }} testID="announce-message" />
+        <Button title={m.roster.announceSend} disabled={!message.trim()} loading={announce.isPending} onPress={() => announce.mutate()} testID="announce-send" />
+      </Card>
     </Screen>
   );
 }

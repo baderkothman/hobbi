@@ -1,0 +1,54 @@
+# J4 (native) step 1: from the roster, the club opens the session's requests and rejects one.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: dashboard-verification
+    timeout: 60000
+- tapOn: Requests
+- extendedWaitUntil:
+    visible:
+      id: open-roster
+    timeout: 20000
+- tapOn:
+    id: open-roster
+- extendedWaitUntil:
+    visible:
+      id: roster-requests
+    timeout: 20000
+- tapOn:
+    id: roster-requests
+- extendedWaitUntil:
+    visible:
+      id: session-filter
+    timeout: 20000
+- assertVisible: 'Note: Can I bring a friend next time\?'
+- tapOn: Reject
+- extendedWaitUntil:
+    visible: Reject this request?
+    timeout: 10000
+# The alert's Reject. iOS also lists the row's Reject behind the alert, so narrow it to the one
+# above the row's details; Android's dialog is its own window.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: '(?i)reject'
+          rightOf:
+            text: '(?i)cancel'
+          above:
+            text: 'Phone: .*'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: '(?i)reject'
+          rightOf:
+            text: '(?i)cancel'
+- extendedWaitUntil:
+    visible: '.*Rejected'
+    timeout: 20000

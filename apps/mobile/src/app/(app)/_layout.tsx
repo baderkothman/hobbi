@@ -20,7 +20,8 @@ export default function AppLayout() {
         <Stack.Screen name="activity/[activityId]" options={{ title: '', headerLargeTitle: false }} />
         <Stack.Screen name="booking/[bookingId]/index" options={{ title: m.booking.title, headerLargeTitle: false }} />
         <Stack.Screen name="booking/[bookingId]/ticket" options={{ title: m.ticket.title, headerLargeTitle: false }} />
-        <Stack.Screen name="session/[sessionId]" options={{ title: m.roster.title, headerLargeTitle: false }} />
+        <Stack.Screen name="session/[sessionId]/index" options={{ title: m.roster.title, headerLargeTitle: false }} />
+        <Stack.Screen name="session/[sessionId]/waitlist" options={{ title: m.sessionWaitlist.title, headerLargeTitle: false }} />
         <Stack.Screen name="club/new" options={{ title: m.clubNew.title, headerLargeTitle: false }} />
         <Stack.Screen name="club/verification" options={{ title: m.verification.title, headerLargeTitle: false }} />
         <Stack.Screen name="club/locations" options={{ title: m.locations.title, headerLargeTitle: false }} />

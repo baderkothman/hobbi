@@ -1,0 +1,44 @@
+# J4 (native) step 2: the club approves the waiter who accepted the freed seat, then announces.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: dashboard-verification
+    timeout: 60000
+- tapOn: Requests
+- extendedWaitUntil:
+    visible: ${NAME}
+    timeout: 20000
+- tapOn:
+    id: booking-approve
+- extendedWaitUntil:
+    notVisible:
+      id: booking-approve
+    timeout: 20000
+- tapOn: Approved
+- tapOn:
+    id: open-roster
+- extendedWaitUntil:
+    visible:
+      id: participant
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: announce-message
+    centerElement: true
+- tapOn:
+    id: announce-message
+- inputText: Bring warm clothes today.
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: announce-send
+- tapOn:
+    id: announce-send
+- extendedWaitUntil:
+    visible: Announcement sent
+    timeout: 20000
+- tapOn: OK
