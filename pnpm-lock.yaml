@@ -291,6 +291,9 @@ importers:
       '@hobbi/config':
         specifier: workspace:*
         version: link:../config
+      '@hobbi/validation':
+        specifier: workspace:*
+        version: link:../validation
       typescript:
         specifier: 5.9.3
         version: 5.9.3
