@@ -27,8 +27,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const [value, setValue] = useState<RealtimeValue>({ client: null, connected: false });
 
   useEffect(() => {
-    // A refused handshake gets at most one token refresh per minute; a refusal right after a fresh
-    // token is not an expiry (G-15), so the socket stays down instead of looping on refresh.
+    // A refused handshake gets at most one token refresh per minute, so a refusal that isn't an
+    // expiry can never turn into a refresh loop.
     let lastRefresh = 0;
     const refreshThenConnect = () => {
       if (Date.now() - lastRefresh < 60_000) return;
@@ -41,8 +41,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       io: io as unknown as IoFactory,
       baseUrl: apiBaseUrl(),
       getAccessToken,
-      // Long-polling until G-15 is resolved: React Native's WebSocket sends an Origin the API refuses.
-      transports: ['polling'],
+      // WebSocket first since G-15 (bearer handshakes are no longer origin-checked); polling fallback.
+      transports: ['websocket', 'polling'],
       onReconnect: () => void queryClient.invalidateQueries({ queryKey: ['hobbi'] }),
       onUnauthorized: refreshThenConnect,
     });

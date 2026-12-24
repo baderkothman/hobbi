@@ -59,8 +59,8 @@ async function applyDirection(locale: Locale): Promise<boolean> {
 }
 
 /**
- * Intl.DateTimeFormat when the runtime has it; otherwise an unambiguous `YYYY-MM-DD HH:mm`
- * (Hermes in Expo Go ships without Intl date formatting; see FRONTEND_TEST_RESULTS).
+ * Intl.DateTimeFormat (native or the formatjs polyfill, see intl-polyfills.ts). The manual
+ * `YYYY-MM-DD HH:mm` fallback only remains as a guard if the polyfill failed to load.
  */
 function formatDate(tag: string, iso: string, options?: Intl.DateTimeFormatOptions): string {
   const date = new Date(iso);
@@ -100,7 +100,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       f: interpolate,
       formatDateTime: (iso, options) => formatDate(tag, iso, options),
       formatRelative: (iso) => {
-        // Hermes in Expo Go has no Intl.RelativeTimeFormat; fall back to an absolute time.
         if (typeof Intl === 'undefined' || typeof Intl.RelativeTimeFormat !== 'function') return formatDate(tag, iso);
         const seconds = Math.round((new Date(iso).getTime() - Date.now()) / 1000);
         const abs = Math.abs(seconds);
