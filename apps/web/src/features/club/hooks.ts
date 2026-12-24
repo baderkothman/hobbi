@@ -61,6 +61,7 @@ export function useSessions(activityId: string, opts: { from?: string } = {}) {
     queryFn: ({ pageParam }) =>
       unwrap(api().GET('/v1/activities/{activityId}/sessions', { params: { path: { activityId }, query: { ...opts, cursor: pageParam, limit: 20 } } })),
     getNextPageParam: nextCursor,
+    enabled: !!activityId,
   });
 }
 

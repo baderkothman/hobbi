@@ -3,6 +3,7 @@
 import { apiKey, flattenPages, unwrap, type components } from '@hobbi/api-client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckIcon, PhoneIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { ConfirmButton, EmptyBlock, ListSkeleton, LoadMore, Page, PageHeader, useFormat } from '@/components/kit';
@@ -11,7 +12,7 @@ import { StatusBadge } from '@/components/status-badge';
 import { AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useClubBookings } from '@/features/club/hooks';
+import { useClubBookings, useSessions } from '@/features/club/hooks';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
@@ -28,9 +29,12 @@ export default function BookingRequestsPage() {
   const { m, f, locale, errorMessage } = useI18n();
   const fmt = useFormat();
   const router = useRouter();
-  const requested = useSearchParams().get('status');
+  const search = useSearchParams();
+  const requested = search.get('status');
+  const sessionParam = search.get('session');
+  const sessionId = sessionParam && /^[0-9a-f-]{36}$/i.test(sessionParam) ? sessionParam : undefined;
   const filter = FILTERS.find((x) => x === requested) ?? 'pending';
-  const bookings = useClubBookings(clubId, filter === 'all' ? {} : { status: filter });
+  const bookings = useClubBookings(clubId, { ...(filter === 'all' ? {} : { status: filter }), ...(sessionId ? { sessionId } : {}) });
   const queryClient = useQueryClient();
   const refresh = () =>
     Promise.all([
@@ -56,13 +60,43 @@ export default function BookingRequestsPage() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
+  const cancel = useMutation({
+    mutationFn: ({ b, reason }: { b: Booking; reason: string }) => unwrap(api().POST('/v1/bookings/{bookingId}/cancel', { params: { path: { bookingId: b.id } }, body: { reason } })),
+    onSuccess: async (_, { b }) => {
+      toast.success(f(m.requests.cancelled, { name: b.explorer?.displayName ?? '' }));
+      await refresh();
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
   const list = flattenPages(bookings.data?.pages);
   const base = `/${locale}/club/${clubId}/bookings`;
+  const withSession = (q: string) => `${base}?${q}${sessionId ? `&session=${sessionId}` : ''}`;
+  // Seats for the filtered session (BR-BKG-2: pending requests already hold theirs).
+  const activityId = list[0]?.activity.id;
+  const sessions = useSessions(activityId ?? '', {});
+  const session = sessionId ? flattenPages(sessions.data?.pages).find((s) => s.id === sessionId) : undefined;
 
   return (
     <Page wide>
       <PageHeader title={m.requests.title} lead={m.requests.lead} />
-      <Tabs value={filter} onValueChange={(v) => router.replace(`${base}?status=${v}`)}>
+      {sessionId ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-[var(--hb-radius-m)] bg-muted p-3 text-sm" data-testid="session-filter">
+          <span className="font-semibold">{m.requests.forSession}</span>
+          {session ? (
+            <span>
+              {fmt.sessionTime(session.startsAt, session.timezone)}
+              {session.capacity != null
+                ? ` · ${f(m.requests.seats, { held: fmt.number(session.capacity - (session.availableSeats ?? 0)), capacity: fmt.number(session.capacity), free: fmt.number(session.availableSeats ?? 0) })}`
+                : ''}
+            </span>
+          ) : null}
+          <Link href={`${base}?status=${filter}`} className="ms-auto font-semibold text-accent-text underline-offset-4 hover:underline">
+            {m.requests.allSessions}
+          </Link>
+        </div>
+      ) : null}
+      <Tabs value={filter} onValueChange={(v) => router.replace(withSession(`status=${v}`))}>
         <TabsList>
           {FILTERS.map((x) => (
             <TabsTrigger key={x} value={x} className="min-h-10 px-4">
@@ -127,6 +161,28 @@ export default function BookingRequestsPage() {
                   />
                 </div>
               ) : null}
+              <div className="flex flex-wrap items-center gap-3">
+                <Link href={`/${locale}/club/${clubId}/sessions/${b.session.id}`} className="inline-flex min-h-11 items-center font-semibold text-accent-text underline-offset-4 hover:underline">
+                  {m.schedule.roster}
+                </Link>
+                {b.status === 'approved' ? (
+                  <ConfirmButton
+                    trigger={
+                      <AlertDialogTrigger asChild>
+                        <Button variant="ghost" className="text-destructive" data-testid="booking-cancel">
+                          {m.requests.cancel}
+                        </Button>
+                      </AlertDialogTrigger>
+                    }
+                    title={m.requests.cancelTitle}
+                    body={m.requests.cancelBody}
+                    confirmLabel={m.requests.cancel}
+                    reasonLabel={m.requests.cancelReason}
+                    reasonRequired
+                    onConfirm={(reason) => cancel.mutate({ b, reason })}
+                  />
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
