@@ -1,26 +1,194 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+/* Hobbi tokens: light/dark/system and the opaque fallback (packages/design-tokens). */
+@import "@hobbi/design-tokens/tokens.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* The theme bootstrap script sets data-theme to the resolved theme, so `dark:` follows it. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant opaque (&:where([data-material="opaque"], [data-material="opaque"] *));
 
 @theme inline {
+  --font-sans: var(--font-inter), var(--font-noto-arabic), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* shadcn semantic colours → Hobbi tokens (no second palette). */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Hobbi roles that shadcn has no name for. */
+  --color-surface: var(--hb-surface);
+  --color-surface-2: var(--hb-surface-2);
+  --color-line-strong: var(--hb-line-strong);
+  --color-accent-text: var(--hb-accent-text);
+  --color-accent-strong: var(--hb-accent-text-strong);
+  --color-teal-soft: var(--hb-teal-soft);
+  --color-teal-100: var(--hb-teal-100);
+  --color-coral: var(--hb-coral);
+  --color-coral-ink: var(--hb-coral-ink);
+  --color-coral-soft: var(--hb-coral-soft);
+  --color-yellow: var(--hb-yellow);
+  --color-on-yellow: var(--hb-on-yellow);
+  --color-yellow-ink: var(--hb-yellow-ink);
+  --color-yellow-soft: var(--hb-yellow-soft);
+  --color-grey-soft: var(--hb-grey-soft);
+  --color-grey-ink: var(--hb-grey-ink);
+
+  /* Supplied radii and type scale. */
+  --radius-sm: var(--hb-radius-s);
+  --radius-md: var(--hb-radius-m);
+  --radius-lg: var(--hb-radius-l);
+  --radius-xl: var(--hb-radius-xl);
+  --radius-2xl: var(--hb-radius-xl);
+  --radius-3xl: var(--hb-radius-xl);
+  --radius-4xl: var(--hb-radius-xl);
+  --text-xs: var(--hb-text-xs);
+  --text-sm: var(--hb-text-s);
+  --text-base: var(--hb-text-m);
+  --text-lg: var(--hb-text-l);
+  --text-xl: var(--hb-text-xl);
+  --text-2xl: var(--hb-text-2xl);
+  --text-3xl: var(--hb-text-3xl);
+  --text-4xl: var(--hb-text-4xl);
+  --ease-hobbi: var(--hb-ease);
+  --shadow-hb-1: var(--hb-shadow-1);
+  --shadow-hb-2: var(--hb-shadow-2);
+  --shadow-hb-3: var(--hb-shadow-3);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Re-declared on every themed subtree: custom properties resolve where they are declared, so an
+   alias defined only on :root would keep the root theme's colour inside a [data-theme] subtree. */
+:root,
+[data-theme],
+[data-material] {
+  --radius: var(--hb-radius-m);
+  --background: var(--hb-bg);
+  --foreground: var(--hb-ink);
+  --card: var(--hb-surface);
+  --card-foreground: var(--hb-ink);
+  --popover: var(--hb-surface);
+  --popover-foreground: var(--hb-ink);
+  --primary: var(--hb-primary);
+  --primary-foreground: var(--hb-on-primary);
+  --secondary: var(--hb-surface-2);
+  --secondary-foreground: var(--hb-ink);
+  --muted: var(--hb-grey-soft);
+  --muted-foreground: var(--hb-muted);
+  --accent: var(--hb-teal-soft);
+  --accent-foreground: var(--hb-accent-text-strong);
+  --destructive: var(--hb-coral-ink);
+  --border: var(--hb-line);
+  --input: var(--hb-line-strong);
+  --ring: var(--hb-focus);
+  --chart-1: var(--hb-primary);
+  --chart-2: var(--hb-coral);
+  --chart-3: var(--hb-yellow);
+  --chart-4: var(--hb-cat-music-ink);
+  --chart-5: var(--hb-cat-games-ink);
+  --sidebar: var(--hb-glass-chrome);
+  --sidebar-foreground: var(--hb-ink);
+  --sidebar-primary: var(--hb-primary);
+  --sidebar-primary-foreground: var(--hb-on-primary);
+  --sidebar-accent: var(--hb-teal-soft);
+  --sidebar-accent-foreground: var(--hb-accent-text-strong);
+  --sidebar-border: var(--hb-glass-rim);
+  --sidebar-ring: var(--hb-focus);
+}
+
+/* ------------------------------------------------------------------ Hobbi glass materials
+   LIQUID_GLASS_CAPABILITY_MATRIX §3. Blur only on chrome, overlays and panels over media; `calm`
+   has the same look without a backdrop blur for lists. Text on chrome/regular uses the ink colour. */
+@utility glass {
+  position: relative;
+  border: 1px solid var(--hb-glass-rim);
+  box-shadow: inset 0 1px 0 var(--hb-glass-highlight), var(--hb-shadow-1);
+  -webkit-backdrop-filter: blur(var(--glass-blur, var(--hb-blur-regular))) saturate(var(--hb-glass-saturate));
+  backdrop-filter: blur(var(--glass-blur, var(--hb-blur-regular))) saturate(var(--hb-glass-saturate));
+  background-color: var(--glass-fill, var(--hb-glass-regular));
+  background-image: linear-gradient(180deg, var(--hb-glass-specular), transparent 46%);
+}
+@utility glass-chrome {
+  --glass-fill: var(--hb-glass-chrome);
+  --glass-blur: var(--hb-blur-chrome);
+}
+@utility glass-regular {
+  --glass-fill: var(--hb-glass-regular);
+  --glass-blur: var(--hb-blur-regular);
+}
+@utility glass-thick {
+  --glass-fill: var(--hb-glass-thick);
+  --glass-blur: var(--hb-blur-thick);
+  box-shadow: inset 0 1px 0 var(--hb-glass-highlight), var(--hb-shadow-3);
+}
+@utility glass-calm {
+  --glass-fill: var(--hb-glass-regular);
+  --glass-blur: 0px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  html {
+    @apply font-sans antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+  html:lang(ar) {
+    font-family: var(--font-noto-arabic), var(--font-inter), system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  body {
+    @apply bg-background text-foreground;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid var(--hb-focus);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    line-height: 1.2;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

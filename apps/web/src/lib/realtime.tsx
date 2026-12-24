@@ -1,0 +1,61 @@
+'use client';
+
+import { createRealtime, type IoFactory, type RealtimeClient, type RealtimeEvents } from '@hobbi/api-client';
+import { useQueryClient } from '@tanstack/react-query';
+import { io } from 'socket.io-client';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { meKey } from './api';
+import { apiBaseUrl } from './env';
+
+export const unreadKey = ['hobbi', 'realtime', 'unread'] as const;
+export type UnreadCounts = Extract<RealtimeEvents['unread.counts'], { notifications: number }>;
+
+interface RealtimeValue {
+  client: RealtimeClient | null;
+  connected: boolean;
+}
+const RealtimeContext = createContext<RealtimeValue>({ client: null, connected: false });
+
+/**
+ * One Socket.IO connection per signed-in browser tab (FRONTEND_ARCHITECTURE §4.5). Realtime only
+ * delivers; every write still goes through REST. After a reconnect everything that may have been
+ * missed is refetched, because delivery is at most once.
+ */
+export function RealtimeProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const [value, setValue] = useState<RealtimeValue>({ client: null, connected: false });
+
+  useEffect(() => {
+    const client = createRealtime({
+      io: io as unknown as IoFactory,
+      baseUrl: apiBaseUrl(),
+      withCredentials: true,
+      onReconnect: () => void queryClient.invalidateQueries({ queryKey: ['hobbi'] }),
+      onUnauthorized: () => void queryClient.invalidateQueries({ queryKey: meKey }),
+    });
+    const offs = [
+      // A revoked or rotated session: re-check the account; a 401 then opens the expired dialog.
+      client.on('session.revoked', () => void queryClient.invalidateQueries({ queryKey: meKey })),
+      client.on('unread.counts', (data) => {
+        if ('notifications' in data) queryClient.setQueryData(unreadKey, data);
+      }),
+      client.on('notification.created', () => void queryClient.invalidateQueries({ queryKey: ['hobbi', '/v1/notifications'] })),
+    ];
+    const socketState = (connected: boolean) => setValue({ client, connected });
+    const offConnect = client.on('unread.counts', () => socketState(true));
+    client.connect();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- publishing the client created by this effect
+    setValue({ client, connected: false });
+    return () => {
+      offs.forEach((off) => off());
+      offConnect();
+      client.disconnect();
+    };
+  }, [queryClient]);
+
+  return <RealtimeContext value={value}>{children}</RealtimeContext>;
+}
+
+export function useRealtime(): RealtimeValue {
+  return useContext(RealtimeContext);
+}

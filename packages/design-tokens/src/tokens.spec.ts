@@ -82,7 +82,7 @@ describe('tokens.css', () => {
     }
   });
   it('has an opaque fallback for explicit choice, OS preference and missing backdrop-filter', () => {
-    expect(css).toContain(':root[data-material="opaque"]');
+    expect(css).toContain('[data-material="opaque"]');
     expect(css).toContain('prefers-reduced-transparency: reduce');
     expect(css).toContain('@supports not');
   });

@@ -1,0 +1,248 @@
+'use client';
+
+import { unwrap, apiKey, type components } from '@hobbi/api-client';
+import { useQuery } from '@tanstack/react-query';
+import { MenuIcon } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState, type ReactNode } from 'react';
+import { cn } from 'cn';
+import { LogoMark, Wordmark } from '@/components/brand/logo';
+import { OfflineBanner, PageSkeleton } from '@/components/states';
+import { Button } from '@/components/ui/button';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { api, type Me } from '@/lib/api';
+import { useI18n } from '@/lib/i18n-context';
+import { adminNav, clubNav, explorerNav, visibleItems, type NavGroup, type NavItem } from './nav-config';
+import { UserMenu } from './user-menu';
+import { ArchArt } from '@/components/states';
+
+type Club = components['schemas']['ClubView'];
+
+function SkipLink() {
+  const { m } = useI18n();
+  return (
+    <a
+      href="#main"
+      className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[var(--hb-z-toast)] focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:shadow-hb-2"
+    >
+      {m.common.skipToContent}
+    </a>
+  );
+}
+
+function useHref() {
+  const { locale } = useI18n();
+  return (path: string, clubId?: string) => `/${locale}${clubId ? path.replace('{clubId}', clubId) : path}`;
+}
+
+function NavLink({ item, clubId, compact }: { item: NavItem; clubId?: string; compact?: boolean }) {
+  const { m } = useI18n();
+  const pathname = usePathname();
+  const href = useHref()(item.path, clubId);
+  const active = pathname === href || pathname.startsWith(`${href}/`);
+  const Icon = item.icon;
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex min-h-11 items-center gap-3 rounded-full px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted',
+        active && 'bg-teal-soft font-semibold text-accent-strong',
+        compact && 'flex-col justify-center gap-0.5 px-2 text-xs',
+      )}
+    >
+      <Icon className="size-5 shrink-0" aria-hidden />
+      <span>{m.nav[item.label]}</span>
+    </Link>
+  );
+}
+
+/** Explorer: floating glass top bar on md+, floating glass bottom bar below md (UX law 3). */
+export function ExplorerShell({ me, children }: { me: Me; children: ReactNode }) {
+  const { m } = useI18n();
+  const items = visibleItems(explorerNav);
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <SkipLink />
+      <OfflineBanner />
+      <header className="glass glass-chrome sticky top-2 z-[var(--hb-z-nav)] mx-2 mt-2 flex h-14 items-center gap-4 rounded-full px-4 md:mx-4">
+        <Link href={useHref()('/settings')} aria-label={m.common.appName} className="text-foreground">
+          <Wordmark />
+        </Link>
+        {items.length > 0 ? (
+          <nav aria-label={m.nav.main} className="hidden items-center gap-1 md:flex">
+            {items.map((item) => (
+              <NavLink key={item.screen} item={item} />
+            ))}
+          </nav>
+        ) : null}
+        <div className="ms-auto">
+          <UserMenu me={me} />
+        </div>
+      </header>
+      <main id="main" className="flex-1 pb-24 md:pb-8">
+        {children}
+      </main>
+      {items.length > 0 ? (
+        <nav
+          aria-label={m.nav.main}
+          className="glass glass-chrome fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[var(--hb-z-nav)] flex h-16 items-center justify-around rounded-full px-2 md:hidden"
+        >
+          {items.map((item) => (
+            <NavLink key={item.screen} item={item} compact />
+          ))}
+        </nav>
+      ) : null}
+    </div>
+  );
+}
+
+function SideNav({ groups, clubId, viewer, header }: { groups: NavGroup[]; clubId?: string; viewer?: Club['viewer']; header: ReactNode }) {
+  const { m } = useI18n();
+  return (
+    <div className="flex h-full flex-col gap-4 overflow-y-auto p-3">
+      {header}
+      <nav aria-label={m.nav.main} className="flex flex-col gap-4">
+        {groups.map((group) => {
+          const items = visibleItems(group.items, viewer);
+          if (items.length === 0) return null;
+          return (
+            <div key={group.label} className="flex flex-col gap-0.5">
+              <h2 className="px-3 pb-1 text-xs font-semibold text-foreground/80">{m.nav[group.label]}</h2>
+              {items.map((item) => (
+                <NavLink key={item.screen} item={item} clubId={clubId} />
+              ))}
+            </div>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
+
+/** Club and Admin: glass sidebar from lg; a top bar with a menu sheet below lg. */
+function SidebarLayout({ title, me, nav, children }: { title: ReactNode; me: Me; nav: ReactNode; children: ReactNode }) {
+  const { m, dir } = useI18n();
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  // Close the mobile menu after navigating.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- route change is an external event
+  useEffect(() => setOpen(false), [pathname]);
+  return (
+    <div className="flex min-h-dvh">
+      <SkipLink />
+      <aside className="glass glass-chrome sticky top-0 hidden h-dvh w-64 shrink-0 rounded-none border-y-0 border-s-0 lg:block">{nav}</aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <OfflineBanner />
+        <header className="glass glass-chrome sticky top-0 z-[var(--hb-z-nav)] flex h-16 items-center gap-3 rounded-none border-x-0 border-t-0 px-4 lg:px-6">
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="lg:hidden" aria-label={m.common.menu}>
+                <MenuIcon aria-hidden />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side={dir === 'rtl' ? 'right' : 'left'} className="glass glass-thick w-72 p-0">
+              <SheetTitle className="sr-only">{m.common.menu}</SheetTitle>
+              {nav}
+            </SheetContent>
+          </Sheet>
+          <div className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</div>
+          <UserMenu me={me} />
+        </header>
+        <main id="main" className="flex-1">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+const CLUB_STORAGE = 'hobbi_club';
+
+export function ClubShell({ me, children }: { me: Me; children: ReactNode }) {
+  const { m } = useI18n();
+  const clubs = useQuery({ queryKey: apiKey('/v1/me/clubs'), queryFn: () => unwrap(api().GET('/v1/me/clubs')) });
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- remembered per device
+      setSelectedId(localStorage.getItem(CLUB_STORAGE));
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+  const list = clubs.data?.data ?? [];
+  const club = list.find((c) => c.id === selectedId) ?? list[0];
+
+  const header = (
+    <div className="flex items-center gap-3 rounded-[var(--hb-radius-m)] border border-border bg-surface-2 p-2">
+      <LogoMark className="size-9" />
+      <div className="min-w-0">
+        <bdi className="block truncate text-sm font-semibold">{club?.name ?? m.common.appName}</bdi>
+        {list.length > 1 ? (
+          <label className="text-xs text-muted-foreground">
+            <span className="sr-only">{m.nav.switchClub}</span>
+            <select
+              className="max-w-full bg-transparent text-xs"
+              value={club?.id}
+              onChange={(e) => {
+                setSelectedId(e.target.value);
+                try {
+                  localStorage.setItem(CLUB_STORAGE, e.target.value);
+                } catch {
+                  /* storage unavailable */
+                }
+              }}
+            >
+              {list.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  return (
+    <SidebarLayout me={me} title={club ? <bdi>{club.name}</bdi> : m.common.appName} nav={<SideNav groups={clubNav} clubId={club?.id} viewer={club?.viewer} header={header} />}>
+      {clubs.isPending ? (
+        <PageSkeleton />
+      ) : list.length === 0 && !clubs.isError ? (
+        <div className="flex flex-col gap-6">
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia>
+                <ArchArt />
+              </EmptyMedia>
+              <EmptyTitle>{m.states.noClubTitle}</EmptyTitle>
+              <EmptyDescription>{m.states.noClubBody}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+          {children}
+        </div>
+      ) : (
+        children
+      )}
+    </SidebarLayout>
+  );
+}
+
+export function AdminShell({ me, children }: { me: Me; children: ReactNode }) {
+  const { m } = useI18n();
+  const header = (
+    <div className="flex items-center gap-3 p-2">
+      <LogoMark className="size-9" />
+      <span className="text-sm font-semibold">{m.nav.adminConsole}</span>
+    </div>
+  );
+  return (
+    <SidebarLayout me={me} title={m.nav.adminConsole} nav={<SideNav groups={adminNav} header={header} />}>
+      {children}
+    </SidebarLayout>
+  );
+}
