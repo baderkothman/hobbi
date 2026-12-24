@@ -73,7 +73,7 @@ The service layer enforces every rule here, and tests cover it. Rules that prote
 | BR-BKG-6 | Approving or rejecting needs `bookings.manage` and the booking must be `pending`. Approval issues a random `ticket_code` of 128 bits, base32-encoded. |
 | BR-BKG-7 | The explorer can cancel while the booking is `pending` or `approved` and the session has not started [Q-04]. Club staff can cancel either status until the session ends, with a reason. Any cancellation frees the seat and offers it to the waitlist. |
 | BR-BKG-8 | Pending bookings expire automatically when the session starts. An SLA may expire them earlier [Q-02]. |
-| BR-BKG-9 | **The explorer's phone number is shown to the club only on approved bookings**, only to staff with `bookings.manage`, and only until the disclosure window closes [Q-17]. |
+| BR-BKG-9 | **The explorer's phone number is shown to the club only on approved bookings**, only to staff with `bookings.manage`, and only until the disclosure window closes [Q-17]. *As built in M12:* exports follow the same rule; the phone column needs `bookings.manage` as well as `exports.download` [Q-59]. |
 | BR-BKG-10 | Tickets and calendar exports exist only for `approved` bookings. The ICS file contains no phone numbers or emails. |
 | BR-BKG-11 | Every status change writes a row to `booking_events`, including the actor (`explorer`, `club`, or `system` for sweeps and cascades), and creates a notification for the other party. *As built in M6:* events and notifications for requests, approvals, rejections and cancellations; expiries notify no one (Q-32, decided). |
 

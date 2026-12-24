@@ -314,9 +314,9 @@ When access is denied, the API returns 404 if the caller may not know the resour
 
 | operationId | Access | Ownership / rule |
 |---|---|---|
-| `exports.exportBookings` | STAFF:exports.download | CSV-injection safe; phone per BR-BKG-9; audit-logged |
-| `exports.exportParticipants` | STAFF:exports.download | approved only; audit-logged |
-| `exports.exportFollowers` | STAFF:exports.download | public profile fields only; audit-logged |
+| `exports.exportBookings` | STAFF:exports.download | CSV-injection safe; phone per BR-BKG-9 (needs `bookings.manage` too); audit-logged |
+| `exports.exportParticipants` | STAFF:exports.download | approved only; phone per BR-BKG-9 (needs `bookings.manage` too); audit-logged |
+| `exports.exportFollowers` | STAFF:exports.download | public profile fields only; the same people `social.listClubFollowers` shows the caller; audit-logged |
 
 ### Administration
 

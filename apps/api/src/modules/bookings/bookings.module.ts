@@ -17,5 +17,6 @@ import { WaitlistsService } from './waitlists.service.js';
 @Module({
   controllers: [SessionBookingsController, BookingsController, WaitlistEntriesController, MyBookingsController, ClubBookingsController],
   providers: [BookingsService, WaitlistsService, AttendanceService, BookingViews, BookingsSweeper, BookingPolicy],
+  exports: [BookingViews],
 })
 export class BookingsModule {}

@@ -2,6 +2,44 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-24: M12 (analytics and exports)
+
+Committed on `feat/backend-foundation` after M11 (`b8c7ebc`). Nothing is pushed: the repository has no remote.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks. Lint has 4 warnings, all in code from before M5. |
+| `pnpm test` (unit) | ✅ 256: validation 196, api-client 4, API 60 (8 new for the CSV writer) |
+| `pnpm test:int` | ✅ 64 |
+| `pnpm test:e2e` | ✅ 260: 5 new analytics and export tests, listed below |
+| Contract | ✅ 193 operations, each matching FEATURE_ENDPOINT_MATRIX exactly: 5 `analytics.*` and 3 `exports.*` added. Generation is deterministic; `openapi:check` runs after the commit. |
+| Migrations | ✅ None needed; `drizzle-kit generate` finds no changes. |
+| Rebuilt image, fresh database | ✅ 16 migrations; ready with jobs on; analytics and an export 401 anonymously; no error logged; exit code 0. The temporary database was dropped. |
+| Mutation checks | ✅ Each of these, removed alone, makes a test fail: the `bookings.manage` gate on the phone column, the disclosure window, approved-only (and replacing their AND with OR), the export audit write, the follower-export visibility rule, the participants' approved filter, the approved filter on filled seats, the muted count, excused excluded from the attendance rate, and the `+`/`-` formula escape. |
+
+**M12 end-to-end cases:**
+
+- **The fixture checks every figure exactly:**
+  - **Overview:** 10 bookings requested, 8 approved, 1 rejected, 1 cancelled by the explorer.
+  - **Sessions:** 2 sessions and 1 cancelled, 20 seats with 6 filled (0.3).
+  - **Attendance:** present, absent and excused 1 each, a rate of 0.5.
+  - **Participants:** 5 unique, 1 repeat, 4 new and 1 returning (a booking 60 days before the range).
+  - **Followers:** 3 followers, 1 muted, 1 new on day −5 and 2 today.
+  - **Other:** 1 member, 1 review averaging 4.
+  - **Booking statistics:** 11 daily rows. Activity statistics per activity, including a cancelled-only and an out-of-range one.
+  - **Ranges:** `from` after `to`, and more than 366 days, get 400.
+- **Phone numbers:**
+  - With `bookings.manage` there is a phone column, filled only for the approved booking inside the window (`'+36…`).
+  - It is empty for a pending booking with a phone on file, and for an approved one whose window has closed.
+  - With `exports.download` alone there is no column and no number anywhere.
+  - No email addresses in any file.
+- **Audit:** each export writes one row with its range, row count (9, 9, 6) and whether phones were included. A refused export (lapsed subscription) writes none.
+- **Injection and quoting:** names starting with `=HYPERLINK(…)`, `+`, `-` or `@` come back prefixed with `'`. Tabs, commas, quotes and CRLF inside names round-trip intact, and every row keeps 7 cells.
+- **Anonymized:** an anonymized explorer shows as "Deleted user" with no phone.
+- **Followers export:** equals `social.listClubFollowers` for a staff member who blocked one follower (2 rows), while the owner gets all 3.
+- **Access:** a manager without `analytics.view`, an explorer and another club's owner get 403; an unknown club 404. A lapsed subscription gets 422 for analytics and exports, and a suspended club keeps both (200).
+- **Date range:** taken from the database's UTC date, so a run crossing midnight stays consistent.
+
 ## 2026-12-24: M11 (campaigns)
 
 Committed on `feat/backend-foundation` after M10 (`3f25ee5`). Nothing is pushed: the repository has no remote.

@@ -450,6 +450,36 @@ BR-CMP-2 always excludes suspended and deleted accounts, and says nothing about 
   - **At delivery, the conditions are checked again** before every batch. If the club was suspended, its subscription is no longer active, the session was cancelled, or (for a reminder) the session has already started, the campaign ends `failed` with the reason. People reached by earlier batches keep their notification, and `recipientCount` says how many. It is not retried; a new draft can be sent once things are fixed.
   - **Anonymization** deletes a person's delivery rows; the campaign's recipient count stays as it was.
 
+### Q-58 What the analytics count (raised in M12)
+
+- **Decided (2026-12-24): the default, as built.**
+  - **Days are UTC.** Ranges are whole days, `to` included, at most 366 days.
+  - **Booking figures are by event time.** "Requested" means created in the range. Approved, rejected, cancelled (split by the explorer, the club or the system) and expired come from the recorded status changes in the range.
+  - **Session figures cover sessions starting in the range.** Fill rate is approved bookings ÷ capacity, without cancelled sessions.
+  - **Attendance rate** is present ÷ (present + absent). Excused is left out.
+  - **Participants:** unique, repeat (two or more), new (their first approved booking with the club falls in the range) and returning.
+    - **Counts only.** No ages, cities or other demographics, which would identify people in small groups.
+    - Anonymized and suspended people still count: these are past events.
+  - **Followers:** the total now, how many muted, and new follows per day. **Unfollows are not recorded**, so there is no loss or net figure; that would need a follow history table.
+  - **Reviews** follow BR-REV-3 (active, authors not suspended).
+
+### Q-59 What exports contain (raised in M12)
+
+- **Decided (2026-12-24): the default, as built.**
+  - **Phone numbers (BR-BKG-9, Q-17):**
+    - The `phone` column exists only when the person exporting also holds `bookings.manage`.
+    - A cell is filled only for an approved booking within `PHONE_DISCLOSURE_DAYS` (7) of its session's end.
+    - The same rule applies to the participants export.
+    - Never email addresses.
+  - **Names reach export-only staff:** the bookings and participants files carry explorer names, in every booking status, for anyone with `exports.download`. The booking screens show who booked only to staff with `bookings.manage` (M5). Giving names to exporters is the purpose of the permission, so it is kept; phone numbers stay gated as above.
+  - **Followers:** public fields only (display name, username, followed at), exactly as `social.listClubFollowers` shows them to the person exporting. People in a block with them are left out, so two staff members' files can differ from each other and from the follower count.
+  - **Files:**
+    - UTF-8 with a byte-order mark (so Excel shows accented names correctly), RFC 4180 quoting, CRLF.
+    - Cells that start with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading `'` (OWASP). That includes phone numbers (`'+36…`); Excel hides the apostrophe, other tools may show it.
+    - Built in memory: bookings and participants are bounded by the range, and followers are the whole list (v1).
+  - **Every export is audit-logged** (filters, row count, whether phones were included) in the same transaction as the read: no file leaves without its record.
+  - **Suspended clubs** keep access to their own analytics and exports (BR-CLB-9 pattern); an inactive subscription closes both (Q-07).
+
 ### Q-30 Seats held during the deletion grace period (raised in M5)
 
 During the 14-day grace period (BR-ACC-8) the restricted session allows only the profile, cancelling the deletion, sign-out and sessions. An explorer who requested deletion therefore cannot cancel bookings or leave waitlists, and keeps holding those seats until anonymization releases them. Clubs keep seeing them as participants.
@@ -947,5 +977,14 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **Realtime counts** are pushed only to people with an open connection, so a campaign to many people does not run two count queries for each of them.
 - **`notification_id`** on a delivery clears itself when the notification is dismissed or deleted (`ON DELETE SET NULL`), so dismissing a campaign notification and anonymizing a recipient keep working (tested).
 - **Admin:** `admin.listCampaigns` (the M13 hand-off), with dashboard counts of campaigns sent in the last 30 days and campaigns still sending.
+
+**M12 implementation notes (2026-12-24):**
+
+- **Access (Q-07):** `analytics.view` for analytics and `exports.download` for exports, each with an active subscription (`SUBSCRIPTION_REQUIRED`). **No quotas, rate limits or pricing were added.**
+- **Analytics** follow Q-58. A seeded fixture checks every figure exactly: bookings in every status and by every actor, past sessions, a cancelled session, attendance, a review, follows on two days, a member. Removing a status filter (approved participants, approved seats, muted) or including excused in the rate fails the test.
+- **Exports** follow Q-59:
+  - **CSV writer:** `apps/api/src/common/csv/csv.ts`, with its own unit tests for every formula character and quoting case. A round trip through a CSV parser checks names that start with `=HYPERLINK(…)`, `+`, `-`, `@`, or contain tabs, commas, quotes and line breaks.
+  - **Phone rule:** reuses `BookingViews.phoneVisible`, the same function the booking screens use.
+  - **Mutation checks:** removing the `bookings.manage` gate, the disclosure window, approved-only, the audit write, or the follower visibility rule fails a test.
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

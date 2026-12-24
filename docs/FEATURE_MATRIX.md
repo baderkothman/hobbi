@@ -103,9 +103,9 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Campaign history | C | `campaigns.listForClub`, `campaigns.get` | M11 ✅ |
 | | Promotional announcements | C | `campaigns.send` (`type=promotion`) | M11 ✅ |
 | | Additional activity reminders | C S | `campaigns.send` (`type=activity_reminder`) | M11 ✅ |
-| Analytics & Exports | Club performance | C | `analytics.getClubOverview` | M12 |
-| | Booking, activity, participant and follower statistics | C | `analytics.getBookingStats`, `analytics.getActivityStats`, `analytics.getParticipantStats`, `analytics.getFollowerStats` | M12 |
-| | Exports of bookings, participants and followers to CSV | C | `exports.exportBookings`, `exports.exportParticipants`, `exports.exportFollowers` | M12 |
+| Analytics & Exports | Club performance | C | `analytics.getClubOverview` | M12 ✅ |
+| | Booking, activity, participant and follower statistics | C | `analytics.getBookingStats`, `analytics.getActivityStats`, `analytics.getParticipantStats`, `analytics.getFollowerStats` | M12 ✅ |
+| | Exports of bookings, participants and followers to CSV | C | `exports.exportBookings`, `exports.exportParticipants`, `exports.exportFollowers` | M12 ✅ |
 | Administration | Global dashboard and platform statistics | A | `admin.getDashboard`, `admin.getPlatformStats` | M13 ✅ |
 | | User, club and activity management | A | `admin.listUsers`, `admin.getUser`, `admin.listClubs`, `admin.getClub`, `admin.listActivities` | M13 ✅ |
 | | Suspend and restore users and clubs | A | `admin.suspendUser`, `admin.restoreUser`, `admin.suspendClub`, `admin.restoreClub` | M13 ✅ |

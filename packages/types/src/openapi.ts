@@ -3368,6 +3368,190 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/clubs/{clubId}/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Club overview
+         * @description Bookings by event, sessions and fill rate, attendance, participants, followers, members, reviews and campaigns in the range. Counts only, the same for every staff member. Days are UTC; `from` and `to` are whole days, `to` included, at most 366 days (Q-58).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Staff with `analytics.view`; the club needs an active subscription (Q-07).
+         */
+        get: operations["analytics.getClubOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/analytics/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Booking statistics
+         * @description Per day: bookings requested, and those approved, rejected, cancelled (by the explorer, the club or the system) and expired that day. Days are UTC; `from` and `to` are whole days, `to` included, at most 366 days (Q-58).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Staff with `analytics.view`; the club needs an active subscription (Q-07).
+         */
+        get: operations["analytics.getBookingStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/analytics/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activity statistics
+         * @description Per activity, newest first: sessions, seats and fill rate in the range, and its reviews. Days are UTC; `from` and `to` are whole days, `to` included, at most 366 days (Q-58).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Staff with `analytics.view`; the club needs an active subscription (Q-07).
+         */
+        get: operations["analytics.getActivityStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/analytics/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Participant statistics
+         * @description Unique, repeat, new and returning participants, and attendance. Counts only: no names, ages or places (Q-58). Days are UTC; `from` and `to` are whole days, `to` included, at most 366 days (Q-58).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Staff with `analytics.view`; the club needs an active subscription (Q-07).
+         */
+        get: operations["analytics.getParticipantStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/analytics/followers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Follower statistics
+         * @description Followers now, muted followers, and new follows per day. Unfollows are not recorded, so there is no loss or net figure (Q-58). Days are UTC; `from` and `to` are whole days, `to` included, at most 366 days (Q-58).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Staff with `analytics.view`; the club needs an active subscription (Q-07).
+         */
+        get: operations["analytics.getFollowerStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/exports/bookings.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export bookings
+         * @description Every booking of sessions starting in the range, in any status: booking id, status, session start, activity, explorer name, requested at, and `phone` when allowed (approved and within the disclosure window, Q-17). Never email addresses. Days are UTC; `from` and `to` are whole days, `to` included, at most 366 days (Q-58). UTF-8 with a byte-order mark, RFC 4180 quoting, CRLF lines. Cells that start with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading `'` so spreadsheets never run them as formulas (phone numbers included). Audit-logged with the row count.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Staff with `exports.download`; the club needs an active subscription (Q-07). Phone numbers only for staff who also hold `bookings.manage` (BR-BKG-9).
+         */
+        get: operations["exports.exportBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/exports/participants.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export participants
+         * @description Approved bookings of sessions (not cancelled) starting in the range: session start, activity, explorer name, attendance, and `phone` when allowed (Q-59). Days are UTC; `from` and `to` are whole days, `to` included, at most 366 days (Q-58). UTF-8 with a byte-order mark, RFC 4180 quoting, CRLF lines. Cells that start with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading `'` so spreadsheets never run them as formulas (phone numbers included). Audit-logged with the row count.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Staff with `exports.download`; the club needs an active subscription (Q-07). Phone numbers only for staff who also hold `bookings.manage` (BR-BKG-9).
+         */
+        get: operations["exports.exportParticipants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/exports/followers.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export followers
+         * @description Public profile fields only: display name, username, followed at (Q-13). The same people `social.listClubFollowers` shows you; people in a block with you are left out (M7). UTF-8 with a byte-order mark, RFC 4180 quoting, CRLF lines. Cells that start with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading `'` so spreadsheets never run them as formulas (phone numbers included). Audit-logged with the row count.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Staff with `exports.download`; the club needs an active subscription (Q-07).
+         */
+        get: operations["exports.exportFollowers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/dashboard": {
         parameters: {
             query?: never;
@@ -8591,6 +8775,302 @@ export interface components {
              * @example 2027-03-01T17:00:00Z
              */
             scheduledAt?: string;
+        };
+        /**
+         * @example {
+         *       "from": "2027-01-01",
+         *       "to": "2027-01-31",
+         *       "bookings": {
+         *         "requested": 120,
+         *         "approved": 98,
+         *         "rejected": 6,
+         *         "cancelledByExplorer": 9,
+         *         "cancelledByClub": 2,
+         *         "cancelledBySystem": 1,
+         *         "expired": 4
+         *       },
+         *       "sessions": {
+         *         "scheduled": 24,
+         *         "cancelled": 1,
+         *         "seats": 240,
+         *         "seatsFilled": 180,
+         *         "fillRate": 0.75
+         *       },
+         *       "attendance": {
+         *         "present": 150,
+         *         "absent": 12,
+         *         "excused": 5,
+         *         "rate": 0.926
+         *       },
+         *       "participants": {
+         *         "unique": 85,
+         *         "repeat": 40
+         *       },
+         *       "followers": {
+         *         "total": 410,
+         *         "newInRange": 37
+         *       },
+         *       "members": 120,
+         *       "reviews": {
+         *         "count": 14,
+         *         "average": 4.6
+         *       },
+         *       "campaignsSent": 3
+         *     }
+         */
+        ClubOverview: {
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            to: string;
+            bookings: {
+                /** @description Bookings created in the range */
+                requested: number;
+                /** @description Bookings that reached `approved` in the range */
+                approved: number;
+                rejected: number;
+                cancelledByExplorer: number;
+                cancelledByClub: number;
+                /** @description Cascades and account deletions */
+                cancelledBySystem: number;
+                /** @description Pending requests that expired at the session start */
+                expired: number;
+            };
+            sessions: {
+                /** @description Not cancelled, starting in the range */
+                scheduled: number;
+                cancelled: number;
+                /** @description Capacity of the sessions not cancelled */
+                seats: number;
+                /** @description Approved bookings of those sessions */
+                seatsFilled: number;
+                fillRate: number | null;
+            };
+            attendance: {
+                present: number;
+                absent: number;
+                excused: number;
+                /** @description present ÷ (present + absent); excused is left out (Q-58) */
+                rate: number | null;
+            };
+            participants: {
+                unique: number;
+                /** @description With two or more approved bookings in the range */
+                repeat: number;
+            };
+            followers: {
+                total: number;
+                newInRange: number;
+            };
+            /** @description Active members now */
+            members: number;
+            reviews: {
+                count: number;
+                average: number | null;
+            };
+            campaignsSent: number;
+        };
+        /**
+         * @example {
+         *       "from": "2027-01-12",
+         *       "to": "2027-01-12",
+         *       "days": [
+         *         {
+         *           "date": "2027-01-12",
+         *           "requested": 5,
+         *           "approved": 4,
+         *           "rejected": 0,
+         *           "cancelledByExplorer": 1,
+         *           "cancelledByClub": 0,
+         *           "cancelledBySystem": 0,
+         *           "expired": 0
+         *         }
+         *       ]
+         *     }
+         */
+        BookingStats: {
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            to: string;
+            days: {
+                /** @description Bookings created in the range */
+                requested: number;
+                /** @description Bookings that reached `approved` in the range */
+                approved: number;
+                rejected: number;
+                cancelledByExplorer: number;
+                cancelledByClub: number;
+                /** @description Cascades and account deletions */
+                cancelledBySystem: number;
+                /** @description Pending requests that expired at the session start */
+                expired: number;
+                /**
+                 * Format: date
+                 * @description Calendar date (YYYY-MM-DD)
+                 * @example 1994-05-17
+                 */
+                date: string;
+            }[];
+        };
+        /**
+         * @example {
+         *       "from": "2027-01-01",
+         *       "to": "2027-01-31",
+         *       "data": [
+         *         {
+         *           "activityId": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *           "title": "Beginner bouldering",
+         *           "status": "published",
+         *           "sessions": 8,
+         *           "seats": 80,
+         *           "seatsFilled": 64,
+         *           "fillRate": 0.8,
+         *           "reviewCount": 9,
+         *           "averageRating": 4.7
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        ActivityStatsPage: {
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            to: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                activityId: string;
+                title: string;
+                /** @enum {string} */
+                status: "draft" | "published" | "unpublished" | "archived";
+                /** @description Not cancelled, starting in the range */
+                sessions: number;
+                seats: number;
+                seatsFilled: number;
+                fillRate: number | null;
+                /** @description Active reviews of the activity (all time) */
+                reviewCount: number;
+                averageRating: number | null;
+            }[];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "from": "2027-01-01",
+         *       "to": "2027-01-31",
+         *       "unique": 85,
+         *       "repeat": 40,
+         *       "new": 30,
+         *       "returning": 55,
+         *       "attendance": {
+         *         "present": 150,
+         *         "absent": 12,
+         *         "excused": 5,
+         *         "rate": 0.926
+         *       }
+         *     }
+         */
+        ParticipantStats: {
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            to: string;
+            /** @description People with an approved booking of a session (not cancelled) in the range */
+            unique: number;
+            /** @description Of those, people with two or more */
+            repeat: number;
+            /** @description Of those, people whose first approved booking with the club falls in the range */
+            new: number;
+            returning: number;
+            attendance: {
+                present: number;
+                absent: number;
+                excused: number;
+                rate: number | null;
+            };
+        };
+        /**
+         * @example {
+         *       "from": "2027-01-12",
+         *       "to": "2027-01-12",
+         *       "total": 410,
+         *       "muted": 22,
+         *       "newInRange": 3,
+         *       "days": [
+         *         {
+         *           "date": "2027-01-12",
+         *           "newFollowers": 3
+         *         }
+         *       ]
+         *     }
+         */
+        FollowerStats: {
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            to: string;
+            /** @description Followers now */
+            total: number;
+            /** @description Followers now who muted the club */
+            muted: number;
+            newInRange: number;
+            days: {
+                /**
+                 * Format: date
+                 * @description Calendar date (YYYY-MM-DD)
+                 * @example 1994-05-17
+                 */
+                date: string;
+                newFollowers: number;
+            }[];
         };
         /**
          * @example {
@@ -22800,6 +23280,661 @@ export interface operations {
             };
             /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "analytics.getClubOverview": {
+        parameters: {
+            query: {
+                /** @description Calendar date (YYYY-MM-DD) */
+                from: string;
+                /** @description Inclusive */
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubOverview"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SUBSCRIPTION_REQUIRED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "analytics.getBookingStats": {
+        parameters: {
+            query: {
+                /** @description Calendar date (YYYY-MM-DD) */
+                from: string;
+                /** @description Inclusive */
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One row per day */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingStats"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SUBSCRIPTION_REQUIRED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "analytics.getActivityStats": {
+        parameters: {
+            query: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                /** @description Calendar date (YYYY-MM-DD) */
+                from: string;
+                /** @description Inclusive */
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of activities */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityStatsPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SUBSCRIPTION_REQUIRED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "analytics.getParticipantStats": {
+        parameters: {
+            query: {
+                /** @description Calendar date (YYYY-MM-DD) */
+                from: string;
+                /** @description Inclusive */
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParticipantStats"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SUBSCRIPTION_REQUIRED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "analytics.getFollowerStats": {
+        parameters: {
+            query: {
+                /** @description Calendar date (YYYY-MM-DD) */
+                from: string;
+                /** @description Inclusive */
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowerStats"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SUBSCRIPTION_REQUIRED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "exports.exportBookings": {
+        parameters: {
+            query: {
+                /** @description Calendar date (YYYY-MM-DD) */
+                from: string;
+                /** @description Inclusive */
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SUBSCRIPTION_REQUIRED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "exports.exportParticipants": {
+        parameters: {
+            query: {
+                /** @description Calendar date (YYYY-MM-DD) */
+                from: string;
+                /** @description Inclusive */
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SUBSCRIPTION_REQUIRED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "exports.exportFollowers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SUBSCRIPTION_REQUIRED` */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
