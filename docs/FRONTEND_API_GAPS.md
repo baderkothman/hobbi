@@ -90,6 +90,26 @@ Status: **Reviewed 2026-12-24.** G-07 is approved as an additive API change (FD-
 | **Evidence** | `community.listStoryFeed` returns stories from accounts you follow, plus your own. No operation returns one club's stories. |
 | **Interim** | The club profile shows no stories rail. C15 shows the club's own stories from the feed. |
 
+### G-17: no geocoding, so search can't filter by a typed place (Medium; found in Phase 4)
+
+| | |
+|---|---|
+| **Affected screens** | E02 Search, C06 Locations |
+| **Evidence** | `discovery.searchActivities` filters by `lat`, `lng` and `radiusKm` only. `clubs.createLocation` requires `location: { lat, lng }`. No operation turns an address or city into coordinates, and the clients must not call a third-party geocoder without approval (it would send users' searches and club addresses to another provider). |
+| **Effect** | Explorers can't search "near Budapest". Clubs type coordinates by hand or use "Use my current location". |
+| **Expected capability** | Either a server-side geocoding operation (for example `GET /v1/geocode?q=`, with the provider, cost and data-sharing decision made by you), or an approved client-side provider. |
+| **Interim** | E02 has no location filter; "near me" from browser or device geolocation can be added without a provider. C06 offers "Use my current location" and explains the coordinate fields. |
+
+### G-18: a booking doesn't say whether it was reviewed (Low; found in Phase 4)
+
+| | |
+|---|---|
+| **Affected screens** | E08 Booking detail |
+| **Evidence** | `BookingView` has no review or attendance field, and `ReviewView` (from `reviews.listMine`) has no `bookingId`; it carries `activity.id` and `sessionStartsAt`. |
+| **Effect** | E08 finds an existing review by matching activity and session start in the first page (100) of the person's reviews. Someone with more reviews, or two bookings of one session, could see the form again; posting then fails safely with `REVIEW_EXISTS`, which the page handles. Absent explorers learn they can't review only when posting fails (`REVIEW_NOT_ALLOWED`). |
+| **Expected capability** | An additive `bookingId` on `ReviewView`, or `review: { id, rating } \| null` and `attendance` on the explorer's `BookingView`. |
+| **Interim** | As described; the API stays the authority (BR-REV-1). |
+
 ### G-15: native realtime is refused over WebSocket (High; found in Phase 3) — ✅ resolved 2026-12-24
 
 **Resolved:** the gateway origin-checks only cookie handshakes (`test/realtime.e2e-spec.ts`). Native switched back to WebSocket with polling as the fallback.

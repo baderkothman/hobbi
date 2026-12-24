@@ -26,7 +26,7 @@ Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend
 
 ## Web end-to-end (Playwright 1.66, `apps/web/e2e`)
 
-**47 passed, 4 skipped on purpose.** The skipped tests are UI sign-in tests that run in one project only, to stay inside the API's login rate limit. The app was served from a production build.
+**50 passed, 4 skipped on purpose** (Phase 4 J1 slice). The skipped tests are UI sign-in tests that run in one project only, to stay inside the API's login rate limit. The app was served from a production build pointed at the isolated e2e API (`scripts/e2e-api.mjs`, port 3012, database `hobbi_e2e`).
 
 | Area | Desktop Chromium | Mobile Chromium (Pixel 7) | Desktop WebKit |
 |---|---|---|---|
@@ -38,7 +38,18 @@ Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend
 | Club shell with the no-club state; admin console shell | ✅ | ✅ | ✅ |
 | Gallery in `en` and `ar`: the four material combinations, the opaque fill value, `blur(24px)` on glass, **text colour inside themed subtrees**, no overflow | ✅ | ✅ | ✅ |
 | Realtime: the Socket.IO provider connects with the session cookie and receives `unread.counts` (dev-only status line) | ✅ | ✅ | ✅ |
+| **J1 booking journey** (`journey-booking.spec.ts`), fresh accounts per run: register a club (C01), add a location (C06), create an activity (C08), add a session and see publishing refused before verification (C09), upload a PDF in the browser and submit verification (C04), admin approves in the UI (AD07, AD08), publish; explorer lands on Discover from `/home`, searches, opens the activity, requests a spot with a note (E01, E03, E04), sees Pending; club approves (C10); explorer opens the QR ticket (E08, E09); club checks in by ticket code and the roster shows Present (C11); after the session ends, the explorer posts a 5-star review (E08) | ✅ | ✅ | ✅ |
 | No console errors or hydration errors on any test. Only 401/404 answers from the API origin are ignored; a test that expects a 404 declares it. | ✅ | ✅ | ✅ |
+
+**Two steps of J1 bypass the UI on purpose**, because no screen exists for them: the admin sets the club subscription through `PUT /v1/admin/clubs/{id}/subscription` (Q-07, no billing provider), and `e2e/support/time-travel.ts` ends the session with one SQL update on the local `hobbi_e2e` database. That helper is test harness only, never imported by the app; it refuses a non-local database. The API's own journey tests move time the same way.
+
+**Defects found by the J1 run and fixed:**
+
+- On phones, the activity page's fixed "Request a spot" bar sat under the explorer's bottom tab bar and couldn't be tapped. The explorer shell now publishes its bar height as `--hb-bottom-bar`, and the page's bar sits above it.
+- Searching before hydration submitted the form natively and lost the query (the input had no `name`). It now has `name="q"`, so the search works before JavaScript loads.
+- Routes with dynamic segments failed the production build under `cacheComponents` (`usePathname()` outside `<Suspense>`). The client-only gates and the session-expired dialog are now inside Suspense boundaries.
+
+**Flake seen once and handled:** in one full run, WebKit read the light body colour right after navigation in "applies saved preferences before hydration" (5 isolated reruns and the other full runs passed). The `data-theme` and `data-material` attributes, which prove the pre-hydration claim, were already correct; the colour read now retries.
 
 **Defect found by visual review and fixed:** text inside a dark subtree of the gallery rendered in the light theme's ink. The shadcn aliases were declared on `:root` only, so custom properties resolved at the root. They are now also declared on `[data-theme]` and `[data-material]`, and a test assertion covers it.
 
@@ -74,4 +85,4 @@ No runtime errors were logged by Metro during the final runs. The implementation
 - **Performance:** no profiling of glass rendering yet (Chrome trace and React Native perf monitor). The LIQUID_GLASS matrix §4 plan still applies.
 - **Accessibility tooling:** no axe scan (no package approved yet), no VoiceOver or TalkBack pass, no Dynamic Type or font-scale pass. Contrast is covered by the token tests.
 - **Web e2e in CI:** not wired yet. It needs a running API with a CI environment in the workflow. CI already runs lint, typecheck, build, unit tests, the client checks and the screen-matrix check. The workflow has never run on GitHub (no remote).
-- **Realtime event delivery to screens:** the connection and the first `unread.counts` event are verified in-app on web, iOS and Android. Message, notification and revocation handling have no consumer screens until Phase 4.
+- **Realtime event delivery to screens:** the connection and the first `unread.counts` event are verified in-app on web, iOS and Android. Message and revocation handling have no consumer screens yet. On web, `booking.*` and `waitlist.*` notifications now refresh the booking lists (E07, E08, C10); that refresh has no automated test yet.

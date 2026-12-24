@@ -4,13 +4,14 @@ import { unwrap, apiKey, type components } from '@hobbi/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { MenuIcon } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { LogoMark, Wordmark } from '@/components/brand/logo';
 import { OfflineBanner, PageSkeleton } from '@/components/states';
 import { Button } from '@/components/ui/button';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { api, type Me } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
@@ -64,7 +65,8 @@ export function ExplorerShell({ me, children }: { me: Me; children: ReactNode })
   const { m } = useI18n();
   const items = visibleItems(explorerNav);
   return (
-    <div className="flex min-h-dvh flex-col">
+    // --hb-bottom-bar: the bottom tab bar's height plus its gap, so a page's own fixed bar sits above it.
+    <div className={cn('flex min-h-dvh flex-col', items.length > 0 && '[--hb-bottom-bar:4.75rem] md:[--hb-bottom-bar:0px]')}>
       <SkipLink />
       <OfflineBanner />
       <header className="glass glass-chrome sticky top-2 z-[var(--hb-z-nav)] mx-2 mt-2 flex h-14 items-center gap-4 rounded-full px-4 md:mx-4">
@@ -159,11 +161,12 @@ function SidebarLayout({ title, me, nav, children }: { title: ReactNode; me: Me;
   );
 }
 
-const CLUB_STORAGE = 'hobbi_club';
+export const CLUB_STORAGE = 'hobbi_club';
 
 export function ClubShell({ me, children }: { me: Me; children: ReactNode }) {
-  const { m } = useI18n();
+  const { m, locale } = useI18n();
   const clubs = useQuery({ queryKey: apiKey('/v1/me/clubs'), queryFn: () => unwrap(api().GET('/v1/me/clubs')) });
+  const pathname = usePathname();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   useEffect(() => {
     try {
@@ -173,8 +176,9 @@ export function ClubShell({ me, children }: { me: Me; children: ReactNode }) {
       /* storage unavailable */
     }
   }, []);
+  const routeClubId = useParams<{ clubId?: string }>().clubId;
   const list = clubs.data?.data ?? [];
-  const club = list.find((c) => c.id === selectedId) ?? list[0];
+  const club = list.find((c) => c.id === (routeClubId ?? selectedId)) ?? list[0];
 
   const header = (
     <div className="flex items-center gap-3 rounded-[var(--hb-radius-m)] border border-border bg-surface-2 p-2">
@@ -212,7 +216,7 @@ export function ClubShell({ me, children }: { me: Me; children: ReactNode }) {
     <SidebarLayout me={me} title={club ? <bdi>{club.name}</bdi> : m.common.appName} nav={<SideNav groups={clubNav} clubId={club?.id} viewer={club?.viewer} header={header} />}>
       {clubs.isPending ? (
         <PageSkeleton />
-      ) : list.length === 0 && !clubs.isError ? (
+      ) : list.length === 0 && !clubs.isError && !pathname.endsWith('/club/new') ? (
         <div className="flex flex-col gap-6">
           <Empty>
             <EmptyHeader>
@@ -222,6 +226,11 @@ export function ClubShell({ me, children }: { me: Me; children: ReactNode }) {
               <EmptyTitle>{m.states.noClubTitle}</EmptyTitle>
               <EmptyDescription>{m.states.noClubBody}</EmptyDescription>
             </EmptyHeader>
+            <EmptyContent>
+              <Link href={`/${locale}/club/new`} className={buttonVariants()} data-testid="register-club-link">
+                {m.clubNew.submit}
+              </Link>
+            </EmptyContent>
           </Empty>
           {children}
         </div>

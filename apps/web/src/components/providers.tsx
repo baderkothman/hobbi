@@ -1,7 +1,7 @@
 'use client';
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { SessionExpiredDialog } from '@/components/shell/session-expired-dialog';
@@ -46,7 +46,9 @@ export function Providers({ locale, children }: { locale: Locale; children: Reac
           <SessionContext value={session}>
             <TooltipProvider>
               {children}
-              <SessionExpiredDialog open={expired} />
+              <Suspense fallback={null}>
+                <SessionExpiredDialog open={expired} />
+              </Suspense>
               <Toaster />
             </TooltipProvider>
           </SessionContext>

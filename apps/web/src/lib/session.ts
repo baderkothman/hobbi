@@ -23,9 +23,9 @@ export function useSignOut() {
   });
 }
 
-/** Where each account type lands after sign-in. Phase 4 replaces Settings with each role's home screen. */
+/** Where an account lands after sign-in: `/home` picks the screen for the account type. */
 export function homePath(locale: string): string {
-  return `/${locale}/settings`;
+  return `/${locale}/home`;
 }
 
 /** Keeps a `next` redirect inside this app (no open redirects). */

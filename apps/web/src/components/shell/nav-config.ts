@@ -36,7 +36,7 @@ export interface NavItem {
   path: string;
   /** SCREEN_INVENTORY id. */
   screen: string;
-  /** Shown only when the screen is built (no dead links or placeholder pages). Flipped in Phase 4. */
+  /** Shown only when the screen is built (no dead links or placeholder pages). */
   ready: boolean;
   /** Club items are hidden when the viewer lacks this permission; `owner` means owner only. */
   permission?: Permission | 'owner';
@@ -48,9 +48,9 @@ export interface NavGroup {
 
 /** Explorer: Discover first, Profile last (UX law 12). */
 export const explorerNav: NavItem[] = [
-  { label: 'discover', icon: CompassIcon, path: '/discover', screen: 'E01', ready: false },
+  { label: 'discover', icon: CompassIcon, path: '/discover', screen: 'E01', ready: true },
   { label: 'community', icon: UsersIcon, path: '/community', screen: 'E11', ready: false },
-  { label: 'bookings', icon: CalendarDaysIcon, path: '/bookings', screen: 'E07', ready: false },
+  { label: 'bookings', icon: CalendarDaysIcon, path: '/bookings', screen: 'E07', ready: true },
   { label: 'messages', icon: MessageCircleIcon, path: '/messages', screen: 'E18', ready: false },
   { label: 'profile', icon: UserIcon, path: '/me', screen: 'E22', ready: false },
 ];
@@ -59,9 +59,9 @@ export const clubNav: NavGroup[] = [
   {
     label: 'groupOperate',
     items: [
-      { label: 'dashboard', icon: LayoutGridIcon, path: '/club/{clubId}', screen: 'C03', ready: false },
-      { label: 'requests', icon: ListChecksIcon, path: '/club/{clubId}/bookings', screen: 'C10', ready: false, permission: 'bookings.manage' },
-      { label: 'activities', icon: CalendarDaysIcon, path: '/club/{clubId}/activities', screen: 'C07', ready: false, permission: 'activities.manage' },
+      { label: 'dashboard', icon: LayoutGridIcon, path: '/club/{clubId}', screen: 'C03', ready: true },
+      { label: 'requests', icon: ListChecksIcon, path: '/club/{clubId}/bookings', screen: 'C10', ready: true, permission: 'bookings.manage' },
+      { label: 'activities', icon: CalendarDaysIcon, path: '/club/{clubId}/activities', screen: 'C07', ready: true, permission: 'activities.manage' },
     ],
   },
   {
@@ -87,9 +87,9 @@ export const clubNav: NavGroup[] = [
     label: 'groupClub',
     items: [
       { label: 'clubProfile', icon: FileTextIcon, path: '/club/{clubId}/profile', screen: 'C05', ready: false, permission: 'club.profile' },
-      { label: 'locations', icon: MapPinIcon, path: '/club/{clubId}/locations', screen: 'C06', ready: false, permission: 'club.profile' },
+      { label: 'locations', icon: MapPinIcon, path: '/club/{clubId}/locations', screen: 'C06', ready: true, permission: 'club.profile' },
       { label: 'team', icon: UsersIcon, path: '/club/{clubId}/team', screen: 'C24', ready: false, permission: 'owner' },
-      { label: 'verification', icon: ShieldCheckIcon, path: '/club/{clubId}/verification', screen: 'C04', ready: false, permission: 'owner' },
+      { label: 'verification', icon: ShieldCheckIcon, path: '/club/{clubId}/verification', screen: 'C04', ready: true, permission: 'owner' },
       { label: 'subscription', icon: ScrollTextIcon, path: '/club/{clubId}/subscription', screen: 'C25', ready: false, permission: 'owner' },
       { label: 'clubSettings', icon: SettingsIcon, path: '/club/{clubId}/settings', screen: 'C26', ready: false, permission: 'club.profile' },
     ],
@@ -101,7 +101,7 @@ export const adminNav: NavGroup[] = [
   {
     label: 'queues',
     items: [
-      { label: 'verification', icon: ShieldCheckIcon, path: '/admin/verification', screen: 'AD07', ready: false },
+      { label: 'verification', icon: ShieldCheckIcon, path: '/admin/verification', screen: 'AD07', ready: true },
       { label: 'moderation', icon: ImageIcon, path: '/admin/moderation', screen: 'AD09', ready: false },
       { label: 'reports', icon: FlagIcon, path: '/admin/reports', screen: 'AD11', ready: false },
     ],

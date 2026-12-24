@@ -1,0 +1,396 @@
+'use client';
+
+import { ApiError, uploadMedia, UPLOAD_LIMITS, type MediaView, type UploadPurpose, type components } from '@hobbi/api-client';
+import { categoryName } from '@hobbi/i18n';
+import type { UseQueryResult, UseInfiniteQueryResult } from '@tanstack/react-query';
+import { ChevronLeftIcon, ImageUpIcon, LockIcon, MapPinIcon, ShieldCheckIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
+import Link from 'next/link';
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { cn } from 'cn';
+import { ArchArt, ErrorState } from '@/components/states';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import { api } from '@/lib/api';
+import { intlLocale } from '@/i18n';
+import { useI18n } from '@/lib/i18n-context';
+
+type S = components['schemas'];
+
+// ------------------------------------------------------------------ layout
+
+export function PageHeader({ title, lead, actions, backHref }: { title: ReactNode; lead?: ReactNode; actions?: ReactNode; backHref?: string }) {
+  const { m } = useI18n();
+  return (
+    <header className="flex flex-col gap-2">
+      {backHref ? (
+        <Link href={backHref} className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-accent-text hover:underline">
+          <ChevronLeftIcon className="size-4 rtl:-scale-x-100" aria-hidden />
+          {m.ui.back}
+        </Link>
+      ) : null}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-2xl font-semibold md:text-3xl">{title}</h1>
+          {lead ? <p className="max-w-[65ch] text-muted-foreground">{lead}</p> : null}
+        </div>
+        {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      </div>
+    </header>
+  );
+}
+
+export function Page({ children, wide }: { children: ReactNode; wide?: boolean }) {
+  return <div className={cn('mx-auto flex w-full flex-col gap-6 p-4 md:p-8', wide ? 'max-w-6xl' : 'max-w-3xl')}>{children}</div>;
+}
+
+// ------------------------------------------------------------------ formatting
+
+/** Money from minor units; amounts are informational (payment happens with the club). */
+export function useFormat() {
+  const { locale, m } = useI18n();
+  const tag = intlLocale(locale);
+  return {
+    money: (price: S['Money'] | null | undefined) => {
+      if (!price || price.amountMinor === 0) return m.ui.free;
+      return new Intl.NumberFormat(tag, { style: 'currency', currency: price.currency, maximumFractionDigits: price.amountMinor % 100 === 0 ? 0 : 2 }).format(price.amountMinor / 100);
+    },
+    /** A session time in the venue's own time zone. */
+    sessionTime: (iso: string, timeZone: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) =>
+      new Intl.DateTimeFormat(tag, { ...opts, timeZone }).format(new Date(iso)),
+    date: (iso: string, opts: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }) => new Intl.DateTimeFormat(tag, opts).format(new Date(iso)),
+    seats: (n: number | null | undefined) => (n == null ? '' : n === 0 ? m.ui.full : n === 1 ? m.ui.oneSeatLeft : m.ui.seatsLeft.replace('{n}', new Intl.NumberFormat(tag).format(n))),
+    number: (n: number) => new Intl.NumberFormat(tag).format(n),
+  };
+}
+
+// ------------------------------------------------------------------ query states
+
+export function ListSkeleton({ rows = 4 }: { rows?: number }) {
+  const { m } = useI18n();
+  return (
+    <div className="flex flex-col gap-3" aria-busy="true" aria-label={m.common.loading}>
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} className="h-20 w-full rounded-[var(--hb-radius-l)]" />
+      ))}
+    </div>
+  );
+}
+
+export function EmptyBlock({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
+  return (
+    <Empty className="rounded-[var(--hb-radius-l)] border border-dashed border-border">
+      <EmptyHeader>
+        <EmptyMedia>
+          <ArchArt />
+        </EmptyMedia>
+        <EmptyTitle>{title}</EmptyTitle>
+        {body ? <EmptyDescription>{body}</EmptyDescription> : null}
+      </EmptyHeader>
+      {action ? <EmptyContent>{action}</EmptyContent> : null}
+    </Empty>
+  );
+}
+
+/** Pending → skeleton, error → localized error with retry, otherwise the content. */
+export function QueryView<T>({ query, children, skeleton }: { query: UseQueryResult<T>; children: (data: T) => ReactNode; skeleton?: ReactNode }) {
+  if (query.isPending) return <>{skeleton ?? <ListSkeleton />}</>;
+  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  return <>{children(query.data)}</>;
+}
+
+export function LoadMore({ query }: { query: Pick<UseInfiniteQueryResult, 'hasNextPage' | 'isFetchingNextPage' | 'fetchNextPage'> }) {
+  const { m } = useI18n();
+  if (!query.hasNextPage) return null;
+  return (
+    <Button variant="secondary" className="self-center" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+      {m.ui.loadMore}
+    </Button>
+  );
+}
+
+// ------------------------------------------------------------------ confirmation
+
+/**
+ * Confirmation for destructive or irreversible actions only (UX law 14), naming the exact target.
+ * With `reasonLabel`, a reason field is shown and passed to `onConfirm`.
+ */
+export function ConfirmButton({
+  trigger,
+  title,
+  body,
+  confirmLabel,
+  reasonLabel,
+  reasonRequired,
+  onConfirm,
+  pending,
+  variant = 'destructive',
+}: {
+  trigger: ReactNode;
+  title: string;
+  body: string;
+  confirmLabel: string;
+  reasonLabel?: string;
+  reasonRequired?: boolean;
+  onConfirm: (reason: string) => void;
+  pending?: boolean;
+  variant?: 'destructive' | 'default';
+}) {
+  const { m } = useI18n();
+  const [reason, setReason] = useState('');
+  const id = useId();
+  return (
+    <AlertDialog onOpenChange={(open) => !open && setReason('')}>
+      {trigger}
+      <AlertDialogContent className="glass glass-thick">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{body}</AlertDialogDescription>
+        </AlertDialogHeader>
+        {reasonLabel ? (
+          <Field>
+            <FieldLabel htmlFor={id}>{reasonLabel}</FieldLabel>
+            <Textarea id={id} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
+          </Field>
+        ) : null}
+        <AlertDialogFooter>
+          <AlertDialogCancel>{m.common.cancel}</AlertDialogCancel>
+          <AlertDialogAction
+            className={variant === 'destructive' ? 'bg-coral-soft text-coral-ink hover:bg-coral-soft' : undefined}
+            disabled={pending || (reasonRequired && reason.trim().length === 0)}
+            onClick={() => onConfirm(reason.trim())}
+          >
+            {confirmLabel}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+// ------------------------------------------------------------------ media upload
+
+/** PUT with progress (fetch has no upload progress). */
+function xhrPut(url: string, method: string, headers: Record<string, string>, file: File, onProgress: (ratio: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed with ${xhr.status}`)));
+    xhr.onerror = () => reject(new Error('Upload failed'));
+    xhr.send(file);
+  });
+}
+
+type ImageLike = { mediaId: string; status: string; url: string | null } | null | undefined;
+
+/**
+ * Upload control for any media purpose. Checks type and size first (the API stays authoritative),
+ * shows real progress, then the moderation state: public images stay visible to their owner only
+ * until approved (BR-MED-3); documents are private.
+ */
+export function MediaUpload({
+  purpose,
+  clubId,
+  label,
+  current,
+  onUploaded,
+  testId,
+}: {
+  purpose: UploadPurpose;
+  clubId?: string;
+  label: string;
+  current?: ImageLike;
+  onUploaded: (media: MediaView) => void;
+  testId?: string;
+}) {
+  const { m, catalog, errorMessage } = useI18n();
+  const input = useRef<HTMLInputElement>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ url: string; status: string } | null>(null);
+  const limits = UPLOAD_LIMITS[purpose];
+  const isDoc = purpose === 'verification_document';
+  const shown = preview ?? (current ? { url: current.url ?? '', status: current.status } : null);
+
+  async function handle(file: File) {
+    setError(null);
+    if (!limits.types.includes(file.type as never)) return setError(catalog.errors.MEDIA_TYPE_NOT_ALLOWED);
+    if (file.size > limits.maxBytes) return setError(catalog.errors.MEDIA_TOO_LARGE);
+    setProgress(0);
+    try {
+      const media = await uploadMedia(api(), {
+        purpose,
+        clubId,
+        contentType: file.type as never,
+        sizeBytes: file.size,
+        put: (u) => xhrPut(u.url, u.method, u.headers, file, setProgress),
+      });
+      if (media.status === 'failed') {
+        setError(media.failureReason ?? catalog.errors.MEDIA_VALIDATION_FAILED);
+      } else {
+        setPreview({ url: media.url ?? (isDoc ? '' : URL.createObjectURL(file)), status: media.status });
+        onUploaded(media);
+      }
+    } catch (e) {
+      setError(e instanceof ApiError ? errorMessage(e) : catalog.failures.network);
+    } finally {
+      setProgress(null);
+      if (input.current) input.current.value = '';
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2" data-testid={testId}>
+      <span className="text-sm font-semibold">{label}</span>
+      {shown && !isDoc ? (
+        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[var(--hb-radius-m)] bg-muted">
+          {shown.url ? (
+            // eslint-disable-next-line @next/next/no-img-element -- signed, expiring URLs (no image optimizer)
+            <img src={shown.url} alt="" className="size-full object-cover" />
+          ) : null}
+          {shown.status !== 'approved' ? (
+            <div className="glass glass-regular absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-[var(--hb-radius-m)] px-3 py-2 text-sm">
+              {shown.status === 'rejected' ? <TriangleAlertIcon className="size-4 text-coral-ink" aria-hidden /> : <LockIcon className="size-4" aria-hidden />}
+              {shown.status === 'rejected' ? m.ui.rejectedMedia : m.ui.inReview}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" variant="secondary" onClick={() => input.current?.click()} disabled={progress !== null}>
+          {isDoc ? <UploadIcon data-icon="inline-start" aria-hidden /> : <ImageUpIcon data-icon="inline-start" aria-hidden />}
+          {progress !== null ? m.ui.uploading : shown && !isDoc ? m.ui.replace : m.ui.chooseFile}
+        </Button>
+        {isDoc ? (
+          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+            <LockIcon className="size-4" aria-hidden />
+            {m.ui.privateDoc}
+          </span>
+        ) : null}
+      </div>
+      {progress !== null ? <Progress value={Math.round(progress * 100)} aria-label={m.ui.uploading} /> : null}
+      {error ? (
+        <p role="alert" className="text-sm text-coral-ink">
+          {error}
+        </p>
+      ) : null}
+      <input
+        ref={input}
+        type="file"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label={label}
+        accept={limits.types.join(',')}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void handle(file);
+        }}
+      />
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ domain pieces
+
+export function CategoryChip({ category, className }: { category: Pick<S['CategoryView'], 'slug' | 'name'>; className?: string }) {
+  const { locale } = useI18n();
+  return (
+    <span
+      className={cn('inline-flex min-h-7 items-center rounded-full px-3 text-xs font-semibold', className)}
+      style={{ background: `var(--hb-cat-${category.slug}-bg, var(--hb-grey-soft))`, color: `var(--hb-cat-${category.slug}-ink, var(--hb-grey-ink))` }}
+    >
+      {categoryName(locale, category.slug, category.name)}
+    </span>
+  );
+}
+
+export function VerifiedMark() {
+  const { m } = useI18n();
+  return (
+    <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-accent-text">
+      <ShieldCheckIcon className="size-3.5" aria-hidden />
+      {m.ui.verified}
+    </span>
+  );
+}
+
+/** The brand arch in category colours, used when an activity has no approved cover. */
+export function CategoryArt({ slug, seed = 0 }: { slug: string; seed?: number }) {
+  const v = seed % 3;
+  const x = [70, 210, 120][v] ?? 70;
+  return (
+    <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden className="size-full">
+      <rect width="400" height="260" fill={`var(--hb-cat-${slug}-bg, var(--hb-grey-soft))`} />
+      <path
+        d={`M${x} 300V${60 + v * 20}M${x} ${150 + v * 10}a60 60 0 0 1 120 0V300`}
+        fill="none"
+        stroke={`var(--hb-cat-${slug}-ink, var(--hb-grey-ink))`}
+        strokeOpacity=".85"
+        strokeWidth="40"
+        strokeLinecap="round"
+      />
+      <circle cx={x + 128} cy={48 + v * 20} r="16" fill={v === 1 ? 'var(--hb-coral)' : 'var(--hb-yellow)'} />
+    </svg>
+  );
+}
+
+function hash(s: string) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+/** At most five facts: title, club with Verified, when, where, price with seats (UX law 4). */
+export function ActivityCard({ activity, href }: { activity: S['ActivitySummary']; href: string }) {
+  const f = useFormat();
+  const session = activity.nextSession;
+  return (
+    <Link
+      href={href}
+      className="glass glass-calm group flex gap-3 rounded-[var(--hb-radius-l)] p-2.5 transition-colors hover:bg-[color-mix(in_oklab,var(--hb-glass-regular),var(--hb-ink)_4%)]"
+      data-testid="activity-card"
+    >
+      <div className="size-24 shrink-0 overflow-hidden rounded-[var(--hb-radius-m)]">
+        {activity.cover?.url && activity.cover.status === 'approved' ? (
+          // eslint-disable-next-line @next/next/no-img-element -- signed, expiring URLs
+          <img src={activity.cover.url} alt="" className="size-full object-cover" />
+        ) : (
+          <CategoryArt slug={activity.category.slug} seed={hash(activity.id)} />
+        )}
+      </div>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <bdi className="truncate font-semibold">{activity.title}</bdi>
+        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <bdi className="truncate">{activity.club.name}</bdi>
+          {activity.club.verified ? <VerifiedMark /> : null}
+        </span>
+        {session ? <span className="text-sm">{f.sessionTime(session.startsAt, session.timezone)}</span> : null}
+        {activity.location ? (
+          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+            <MapPinIcon className="size-3.5" aria-hidden />
+            <bdi>{activity.location.city}</bdi>
+          </span>
+        ) : null}
+        <span className="text-sm">
+          {f.money(activity.price)}
+          {session ? <span className={cn('ms-2 font-semibold', (session.availableSeats ?? 99) <= 3 && 'text-coral-ink')}>{f.seats(session.availableSeats)}</span> : null}
+        </span>
+      </div>
+    </Link>
+  );
+}

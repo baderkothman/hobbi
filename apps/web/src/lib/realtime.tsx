@@ -39,7 +39,13 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       client.on('unread.counts', (data) => {
         if ('notifications' in data) queryClient.setQueryData(unreadKey, data);
       }),
-      client.on('notification.created', () => void queryClient.invalidateQueries({ queryKey: ['hobbi', '/v1/notifications'] })),
+      client.on('notification.created', ({ notification }) => {
+        void queryClient.invalidateQueries({ queryKey: ['hobbi', '/v1/notifications'] });
+        // Booking and waitlist decisions change lists the person may have open (E07, E08, C10).
+        if (/^(booking|waitlist)\./.test(notification.type))
+          for (const path of ['/v1/me/bookings', '/v1/bookings/{bookingId}', '/v1/me/waitlist-entries', '/v1/clubs/{clubId}/bookings'])
+            void queryClient.invalidateQueries({ queryKey: ['hobbi', path] });
+      }),
     ];
     const socketState = (connected: boolean) => setValue({ client, connected });
     const offConnect = client.on('unread.counts', () => socketState(true));

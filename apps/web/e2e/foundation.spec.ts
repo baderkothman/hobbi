@@ -42,8 +42,8 @@ test.describe('theme and material bootstrap', () => {
     await page.goto('/en/sign-in');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('html')).toHaveAttribute('data-material', 'opaque');
-    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bg).toBe('rgb(14, 26, 23)');
+    // Retried: WebKit once answered with the light colour while recalculating style under load.
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(14, 26, 23)');
   });
 
   test('follows the OS colour scheme when set to system', async ({ browser }) => {
@@ -98,9 +98,10 @@ test.describe('sign-in (A02)', () => {
 test.describe('role shells', () => {
   test.describe('explorer', () => {
     test.use({ storageState: statePath('explorer') });
-    test('home lands on settings in the explorer shell, without horizontal scroll', async ({ page }) => {
+    test('home lands on Discover; Settings shows the explorer shell without horizontal scroll', async ({ page }) => {
       await page.goto('/en/home');
-      await expect(page).toHaveURL(/\/en\/settings$/);
+      await expect(page).toHaveURL(/\/en\/discover$/);
+      await page.goto('/en/settings');
       await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
       await expect(page.locator('aside')).toHaveCount(0);
       // Realtime (Socket.IO with the session cookie) delivers its first event after connecting.

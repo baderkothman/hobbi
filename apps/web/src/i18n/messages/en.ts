@@ -1,3 +1,5 @@
+import { featuresEn } from './features.en';
+
 /** Web UI copy (English). Domain vocabulary (statuses, categories, errors) comes from @hobbi/i18n. */
 export const en = {
   common: {
@@ -161,6 +163,7 @@ export const en = {
     glass: 'Glass',
     opaque: 'Opaque',
   },
+  ...featuresEn,
 };
 
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };

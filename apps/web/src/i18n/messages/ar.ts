@@ -1,4 +1,5 @@
 import type { Messages } from './en';
+import { featuresAr } from './features.ar';
 
 export const ar: Messages = {
   common: {
@@ -162,4 +163,5 @@ export const ar: Messages = {
     glass: 'زجاج',
     opaque: 'صلب',
   },
+  ...featuresAr,
 };
