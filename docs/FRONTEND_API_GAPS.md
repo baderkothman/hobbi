@@ -110,6 +110,44 @@ Status: **Reviewed 2026-12-24.** G-07 is approved as an additive API change (FD-
 | **Expected capability** | An additive `bookingId` on `ReviewView`, or `review: { id, rating } \| null` and `attendance` on the explorer's `BookingView`. |
 | **Interim** | As described; the API stays the authority (BR-REV-1). |
 
+### G-19: no way to fetch one waitlist entry (Low; found in Phase 4)
+
+| | |
+|---|---|
+| **Affected screens** | E10 Waitlist offer |
+| **Evidence** | Waitlist entries are reachable only through `waitlists.listMine` (filters `sessionId`, `active`). There is no `GET /v1/waitlist-entries/{entryId}`. |
+| **Effect** | E10 loads the explorer's entries for the session named in the link (`?session=`, taken from the notification's `data.sessionId`) and picks the entry by id. Without the session it reads the first 100 entries. |
+| **Expected capability** | An additive `GET /v1/waitlist-entries/{entryId}` for the entry's explorer. |
+| **Interim** | As described. Links from notifications and the waitlist list always carry the session. |
+
+### G-20: `waitlist.offer_expiring` is never sent (Low; found in Phase 4)
+
+| | |
+|---|---|
+| **Affected screens** | E10, E20 |
+| **Evidence** | The type exists in `NotificationType`, in the push priority map and in the client catalogue, but no API code creates it (checked `bookings.sweeper.ts`, the seat ledger and `notifications/`). J2 in NAVIGATION_AND_USER_JOURNEYS expects it. |
+| **Effect** | Explorers get no reminder before an offer runs out. The countdown on E10 is the only cue. |
+| **Expected capability** | A reminder from the sweeper some time before `offerExpiresAt` (the lead time is your call). |
+| **Interim** | The clients render it like the offer (localized title, deep link to E10) if it ever arrives. No "expiring" end state is claimed. |
+
+### G-21: Safari can't keep a session on plain-HTTP localhost (Medium for local development; found in Phase 4)
+
+| | |
+|---|---|
+| **Affected** | Every signed-in web screen in WebKit/Safari during local development. Not production (HTTPS). |
+| **Evidence** | The API sets `__Host-sid` with `Secure; HttpOnly; SameSite=Lax`. Signing in through the UI on `http://localhost:3000` → API on `http://localhost:3012`: Chromium stores the cookie; Playwright's WebKit receives the same `Set-Cookie` and stores nothing, so the next request is unauthenticated and the "Session ended" dialog opens. Measured 2026-12-24 with a direct probe. |
+| **Effect** | Local Safari testing of signed-in screens fails. The web suite's UI sign-in and J3 UI registration are skipped on WebKit for this reason; WebKit still runs every journey whose session comes from the API. |
+| **Options (your decision)** | Serve the web app and the API over HTTPS locally (for example `next dev --experimental-https` plus a local certificate for the API), or a development-only cookie without `Secure`/`__Host-` (weakens parity with production; not recommended). |
+
+### G-22: a verified club that needs a subscription has no next step (Product question; found in Phase 4)
+
+| | |
+|---|---|
+| **Affected screens** | C09 publish, C03 |
+| **Evidence** | After verification, publishing returns `SUBSCRIPTION_REQUIRED`, shown as "This needs an active club subscription." Only admins can set a subscription until a billing provider exists (Q-07). There is no in-app payment, plan or upgrade flow by design. |
+| **Effect** | A real club sees the refusal and no way forward. |
+| **Question for you** | What should that state say or link to: a contact address, a support page, or "Hobbi will contact you"? Nothing is added until you decide; no contact or billing flow is invented. |
+
 ### G-15: native realtime is refused over WebSocket (High; found in Phase 3) — ✅ resolved 2026-12-24
 
 **Resolved:** the gateway origin-checks only cookie handshakes (`test/realtime.e2e-spec.ts`). Native switched back to WebSocket with polling as the fallback.

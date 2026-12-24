@@ -8,7 +8,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 **Phase 3 (2026-12-24):** the screens marked **Built** below are done.
 
-**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
+**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. **J2 (waitlist offer):** E10 and E20 are built on web and native. **J3 (club onboarding), web:** A03 registration is built; J3 runs end to end on web. `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
 
 **Coverage:**
 
@@ -24,7 +24,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | P02 Public activity | Public activity details | `discovery.getActivity`, `discovery.listActivitySessions`, `reviews.listForClub` | n/a | Planned |
 | P03 Public club | Public club details | `discovery.getClub`, `activities.listForClub`, `clubs.listLocations`, `reviews.listForClub` | n/a | Planned |
 | A02 Sign in | Login | `auth.login`, `accounts.getMe` | connect after sign-in | **Built W N** (Phase 3) |
-| A03 Register | Account registration (18+) | `auth.register` | n/a | Planned |
+| A03 Register | Account registration (18+) | `auth.register` | n/a | **Built W** (Phase 4 J3; 18+ checked by the form for feedback and by the API) |
 | A04 Forgot password | Password reset request | `auth.requestPasswordReset` | n/a | Planned |
 | A05 Reset password | Password reset | `auth.resetPassword` | n/a | Planned ⚠ G-09 (native) |
 | A06 Interests | Interests onboarding | `discovery.listCategories`, `accounts.replaceInterests` | n/a | Planned |
@@ -45,7 +45,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | E07 My bookings | Booking history, waitlists | `bookings.listMine`, `waitlists.listMine` | `notification.created` → invalidate | **Built W N** |
 | E08 Booking detail | Status, cancellation, calendar, review | `bookings.get`, `bookings.cancel`, `bookings.exportCalendarEvent`, `reviews.create` | `notification.created` (`booking.*`) | **Partial W N**: status, timeline, cancel, ticket, review; calendar file on web only; announcements (G-10 interim) not shown yet ⚠ G-18 |
 | E09 Ticket | Digital ticket | `bookings.getTicket` | n/a | **Built W N** (QR drawn as SVG, opaque surface) |
-| E10 Waitlist offer | Offers, acceptance, expiry, leaving | `waitlists.acceptOffer`, `waitlists.declineOffer`, `waitlists.removeEntry`, `waitlists.listMine` | `notification.created` (`waitlist.*`) | Planned |
+| E10 Waitlist offer | Offers, acceptance, expiry, leaving | `waitlists.acceptOffer`, `waitlists.declineOffer`, `waitlists.removeEntry`, `waitlists.listMine` | `notification.created` (`waitlist.*`) | **Built W N** (Phase 4 J2) ⚠ G-19 (loaded from `waitlists.listMine`), G-20 (no expiring reminder is sent) |
 | E11 Feed | Feed, stories, reactions | `community.getFeed`, `community.listStoryFeed`, `community.likePost`, `community.unlikePost` | n/a | Planned |
 | E12 Post detail | Post and comments | `community.getPost`, `community.listComments`, `community.createComment`, `community.deleteComment`, `community.updatePost`, `community.deletePost` | n/a | Planned |
 | E13 Composer | Posts and media upload | `community.createPost`, `media.initiateUpload`, `media.completeUpload`, `media.get` | n/a | Planned |
@@ -55,7 +55,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | E17 Connections | Followers, following, friends | `social.listFollowers`, `social.listFollowing`, `social.listFriends` | n/a | Planned |
 | E18 Inbox | Conversation list, unread counts | `messaging.listConversations`, `messaging.getUnreadCount` | `message.created`, `conversation.updated`, `unread.counts` | Planned |
 | E19 Conversation | Messages, read receipts, mute | `messaging.getConversation`, `messaging.listMessages`, `messaging.sendMessage`, `messaging.markConversationRead`, `messaging.muteConversation`, `messaging.unmuteConversation` | `message.created`, `message.removed`, `conversation.read` | Planned |
-| E20 Notifications | Notifications and reminders | `notifications.list`, `notifications.markRead`, `notifications.markAllRead`, `notifications.delete` | `notification.created`, `unread.counts` | Planned ⚠ G-03 (localization) |
+| E20 Notifications | Notifications and reminders | `notifications.list`, `notifications.markRead`, `notifications.markAllRead`, `notifications.delete` | `notification.created`, `unread.counts` | **Built W N** (titles localized by type; deep links to E08, E10, E03; header bell with the realtime unread count). Push stays blocked (Q-11). |
 | E21 My reviews | Review history | `reviews.listMine` | n/a | Planned |
 | E22 My profile | Own profile | `accounts.getMe`, `community.listPersonPosts` | n/a | Planned |
 | E23 Edit profile | Profile and avatar | `accounts.updateMe`, `media.initiateUpload`, `media.completeUpload`, `media.get` | n/a | Planned |
