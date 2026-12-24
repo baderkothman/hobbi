@@ -19,6 +19,11 @@ describe('notificationTarget', () => {
     expect(notificationTarget({ type: 'session.cancelled', data: { activityId: A } })).toEqual({ kind: 'activity', activityId: A });
   });
 
+  it('opens the club verification screen when a decision arrives', () => {
+    expect(notificationTarget({ type: 'verification.decided', data: { clubId: A, verificationRequestId: B } })).toEqual({ kind: 'verification', clubId: A });
+    expect(notificationTarget({ type: 'verification.decided', data: { clubId: 'nope' } })).toBeNull();
+  });
+
   it('never builds a link from ids that are not UUID strings', () => {
     expect(notificationTarget({ type: 'waitlist.offered', data: { entryId: '../../admin' } })).toBeNull();
     expect(notificationTarget({ type: 'booking.approved', data: { bookingId: 42 } })).toBeNull();

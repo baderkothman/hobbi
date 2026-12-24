@@ -6,7 +6,8 @@ type Notification = Pick<components['schemas']['NotificationView'], 'type' | 'da
 export type NotificationTarget =
   | { kind: 'booking'; bookingId: string }
   | { kind: 'offer'; entryId: string; sessionId?: string }
-  | { kind: 'activity'; activityId: string };
+  | { kind: 'activity'; activityId: string }
+  | { kind: 'verification'; clubId: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -37,6 +38,10 @@ export function notificationTarget(n: Notification): NotificationTarget | null {
   if (n.type === 'session.cancelled' || n.type === 'session.changed' || n.type === 'activity.reminder') {
     const activityId = id(data, 'activityId');
     if (activityId) return { kind: 'activity', activityId };
+  }
+  if (n.type === 'verification.decided') {
+    const clubId = id(data, 'clubId');
+    if (clubId) return { kind: 'verification', clubId };
   }
   return null;
 }
