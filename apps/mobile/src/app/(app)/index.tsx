@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { I18nManager, Pressable, Switch, View } from 'react-native';
 import { ArchArt, Button, Card, Notice, Screen, Segmented, Text } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
+import { useRealtime } from '@/lib/realtime';
 import { api, useMe, useSession } from '@/lib/session';
 import { useTheme, type ThemePreference } from '@/lib/theme';
 
@@ -17,6 +18,7 @@ export default function Settings() {
   const theme = useTheme();
   const me = useMe();
   const { signOut } = useSession();
+  const realtime = useRealtime();
   const [restart, setRestart] = useState(false);
   const isClub = me.data?.accountType === 'club';
   const clubs = useQuery({ queryKey: apiKey('/v1/me/clubs'), queryFn: () => unwrap(api.GET('/v1/me/clubs')), enabled: isClub });
@@ -107,6 +109,11 @@ export default function Settings() {
             <Text tone="accent">{m.settings.gallery}</Text>
           </Pressable>
         </Link>
+      ) : null}
+      {__DEV__ ? (
+        <Text tone="muted" size="s" testID="realtime-status">
+          {`${m.settings.realtime}: ${realtime.connected ? m.settings.connected : m.settings.disconnected}`}
+        </Text>
       ) : null}
       <Button testID="sign-out" variant="secondary" title={m.common.signOut} onPress={() => void signOut()} />
     </Screen>

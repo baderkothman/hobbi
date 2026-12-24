@@ -13,6 +13,7 @@ Real API, no mocks. Prerequisites:
 | `club-shell.yaml` | Club account routing and the no-club state |
 | `admin-web-only.yaml` | FD-03: admins see the web-console screen |
 | `rtl-language.yaml` | Arabic UI; in Expo Go the layout direction can't flip (G-13), so a restart notice shows |
+| `gallery.yaml` | X03; asserts the glass implementation (`-e GLASS=liquid-glass` on iOS 26, `-e GLASS=blur` on Android 12+) |
 
 ```bash
 # iOS simulator (Expo Go)

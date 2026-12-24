@@ -37,7 +37,8 @@ Phase 3 (foundation), 2026-12-24, branch `feat/frontend-foundation`. Every resul
 | Session-ended dialog after the cookie is lost mid-session, then sign-in with `reason=expired&next` | ✅ | ✅ | ✅ |
 | Club shell with the no-club state; admin console shell | ✅ | ✅ | ✅ |
 | Gallery in `en` and `ar`: the four material combinations, the opaque fill value, `blur(24px)` on glass, **text colour inside themed subtrees**, no overflow | ✅ | ✅ | ✅ |
-| No console errors or hydration errors (checked on every test) | ✅ | ✅ | ✅ |
+| Realtime: the Socket.IO provider connects with the session cookie and receives `unread.counts` (dev-only status line) | ✅ | ✅ | ✅ |
+| No console errors or hydration errors on any test. Only 401/404 answers from the API origin are ignored; a test that expects a 404 declares it. | ✅ | ✅ | ✅ |
 
 **Defect found by visual review and fixed:** text inside a dark subtree of the gallery rendered in the light theme's ink. The shadcn aliases were declared on `:root` only, so custom properties resolved at the root. They are now also declared on `[data-theme]` and `[data-material]`, and a test assertion covers it.
 
@@ -49,8 +50,10 @@ Phase 3 (foundation), 2026-12-24, branch `feat/frontend-foundation`. Every resul
 | `club-shell`: club account routing, no-club state, sign-out | ✅ | ✅ |
 | `admin-web-only`: FD-03 screen for admins | ✅ | ✅ |
 | `rtl-language`: Arabic UI and back to English (in Expo Go: Arabic text, left-to-right layout, restart notice, per G-13) | ✅ | ✅ |
+| `explorer-session` realtime step: the in-app socket over long-polling (G-15) connects and receives its first event | ✅ | ✅ |
+| `gallery`: which glass implementation rendered (asserted) | ✅ `liquid-glass` (system `GlassView`) | ✅ `blur` (`BlurView` with `BlurTargetView`) |
 
-No runtime errors were logged by Metro during the final runs. Visual checks: iOS 26 renders the system Liquid Glass on the welcome panel and the native back button; Android renders the tinted material.
+No runtime errors were logged by Metro during the final runs. The implementation each platform used is asserted by the `gallery` flow, not inferred from screenshots. Screenshots were reviewed for the iOS welcome, settings and Arabic screens and the Android settings and gallery.
 
 **Defects found on devices and fixed:**
 
@@ -70,4 +73,4 @@ No runtime errors were logged by Metro during the final runs. Visual checks: iOS
 - **Performance:** no profiling of glass rendering yet (Chrome trace and React Native perf monitor). The LIQUID_GLASS matrix §4 plan still applies.
 - **Accessibility tooling:** no axe scan (no package approved yet), no VoiceOver or TalkBack pass, no Dynamic Type or font-scale pass. Contrast is covered by the token tests.
 - **Web e2e in CI:** not wired yet. It needs a running API with a CI environment in the workflow. CI already runs lint, typecheck, build, unit tests, the client checks and the screen-matrix check. The workflow has never run on GitHub (no remote).
-- **Realtime event delivery to the UI:** the connection was verified (web through the provider, native over polling), but there are no consumer screens until Phase 4.
+- **Realtime event delivery to screens:** the connection and the first `unread.counts` event are verified in-app on web, iOS and Android. Message, notification and revocation handling have no consumer screens until Phase 4.

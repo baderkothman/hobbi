@@ -9,7 +9,9 @@ import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { LANG_COOKIE, switchLocalePath, type Locale } from '@/i18n';
+import { devGalleryEnabled } from '@/lib/env';
 import { useI18n } from '@/lib/i18n-context';
+import { useRealtime } from '@/lib/realtime';
 import { useTheme, type ThemePreference } from '@/lib/theme';
 
 /** E24: language, appearance and transparency. Stored on this device (G-06: no server preference yet). */
@@ -17,6 +19,7 @@ export default function SettingsPage() {
   const { m, locale } = useI18n();
   const { theme, setTheme, material, setMaterial } = useTheme();
   const pathname = usePathname();
+  const realtime = useRealtime();
   const [osReduced, setOsReduced] = useState(false);
 
   useEffect(() => {
@@ -99,6 +102,11 @@ export default function SettingsPage() {
         <span className="flex-1 font-medium">{m.settings.securityLink}</span>
         <ChevronRightIcon className="size-5 rtl:-scale-x-100" aria-hidden />
       </Link>
+      {devGalleryEnabled ? (
+        <p className="text-sm text-muted-foreground" data-testid="realtime-status">
+          {m.gallery.realtime}: {realtime.connected ? m.gallery.connected : m.gallery.disconnected}
+        </p>
+      ) : null}
     </div>
   );
 }

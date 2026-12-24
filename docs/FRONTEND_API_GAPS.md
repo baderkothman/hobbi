@@ -104,8 +104,10 @@ Status: **Reviewed 2026-12-24.** G-07 is approved as an additive API change (FD-
 |---|---|
 | **Affected** | Every web flow during local development |
 | **Evidence** | `pnpm --filter api dev` (`PORT=3002 nest start --watch`) answers `OPTIONS` preflights with 404 and sends no `Access-Control-*` or `Vary: Origin` headers. Its CSRF trusted-origin list behaves as if empty, so a browser sign-in from `http://localhost:3000` gets `403 CSRF_REJECTED`. The same compiled `dist/main.js` started with `node --env-file=.env dist/main.js` sends correct CORS headers and accepts the trusted origin. The API's own CORS e2e test passes, because it builds the app differently. `.env` parses to `CORS_ORIGINS=["http://localhost:3000"]`. |
-| **Likely area** | The order in which `.env` is loaded under `nest start --watch` (ConfigModule) relative to `configureApp`. Not investigated further, because it is backend tooling. |
-| **Interim** | LOCAL_DEVELOPMENT §5 runs the built API with `--env-file`. Needs a backend fix, for example `node --env-file-if-exists=.env` in the dev script. |
+| **Root cause (confirmed)** | `ConfigModule.forRoot({ validate })` writes the *validated* values back to `process.env`, and `@nestjs/config`'s `assignVariablesToProcess` copies only strings, numbers and booleans. `parseEnv` turns `CORS_ORIGINS` into an **array**, so it is dropped. The `AppConfig` factory (`app-config.module.ts`) then calls `parseEnv(process.env)` again and gets `[]`. With `node --env-file=.env` the raw string is already in `process.env`, so it works. The e2e tests and production inject real variables, so they are unaffected. |
+| **Effect** | `pnpm --filter api dev` (and so the root `pnpm dev`) can't serve the web app: no CORS, no trusted CSRF origins, and the browser Socket.IO origin check fails. |
+| **Proposed fix (needs approval, backend)** | Build `AppConfig` from the object `ConfigModule` validated (for example `ConfigService` with `validate` results, or `parseEnv` on the original input) instead of re-parsing `process.env`. Another option is to start the dev script with `node --env-file-if-exists=.env`. Add a test that boots without preloaded variables. |
+| **Interim** | LOCAL_DEVELOPMENT §5 runs the built API with `node --env-file=.env dist/main.js`. |
 
 ## Platform and configuration gaps (frontend-owned, listed for visibility)
 

@@ -41,6 +41,9 @@ export const en = {
     transparencyHint: 'Uses solid surfaces instead of glass. Your device setting is used until you change this.',
     securityLink: 'Sessions, password and sign-out',
     gallery: 'Component gallery (development)',
+    realtime: 'Realtime connection',
+    connected: 'Connected',
+    disconnected: 'Not connected',
   },
   security: {
     title: 'Sign-in and security',
@@ -126,6 +129,9 @@ export const ar: Messages = {
     transparencyHint: 'يستخدم أسطحًا صلبة بدل الزجاج. يُتّبع إعداد جهازك حتى تغيّر هذا الخيار.',
     securityLink: 'الجلسات وكلمة المرور وتسجيل الخروج',
     gallery: 'معرض المكوّنات (للتطوير)',
+    realtime: 'الاتصال الفوري',
+    connected: 'متصل',
+    disconnected: 'غير متصل',
   },
   security: {
     title: 'تسجيل الدخول والأمان',

@@ -24,9 +24,12 @@ test.describe('locale routing and direction', () => {
     await expect(page).toHaveURL(/\/ar\/sign-in$/);
   });
 
-  test('unknown locales are not found', async ({ page }) => {
-    const res = await page.goto('/fr/sign-in');
-    expect(res?.status()).toBe(404);
+  test.describe('a deliberate 404', () => {
+    test.use({ allowedConsole: [/status of 404 \(Not Found\)/] });
+    test('unknown locales are not found', async ({ page }) => {
+      const res = await page.goto('/fr/sign-in');
+      expect(res?.status()).toBe(404);
+    });
   });
 });
 
@@ -100,6 +103,8 @@ test.describe('role shells', () => {
       await expect(page).toHaveURL(/\/en\/settings$/);
       await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
       await expect(page.locator('aside')).toHaveCount(0);
+      // Realtime (Socket.IO with the session cookie) delivers its first event after connecting.
+      await expect(page.getByTestId('realtime-status')).toHaveText('Realtime connection: Connected', { timeout: 15_000 });
       expect(await hasHorizontalOverflow(page)).toBe(false);
     });
 

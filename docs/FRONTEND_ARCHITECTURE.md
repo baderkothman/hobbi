@@ -23,7 +23,10 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
   - Expo Go can't flip RTL layout (G-13).
 - **Interim landing:** until P01 and each role's home ship, signed-in users land on Settings, and `/{lang}` redirects into the signed-in area. Navigation entries for unbuilt screens are declared but hidden (`ready: false`), so there are no dead links.
 - **Dependencies installed** (FD-09):
-  - Web: TanStack Query, socket.io-client, radix-ui, cva, cn, lucide-react, sonner, tw-animate-css, shadcn (dev), Playwright (dev).
+  - Web: TanStack Query, socket.io-client, radix-ui, cva, lucide-react, sonner, shadcn (dev), Playwright (dev).
+  - **Added by `shadcn init` and not on the approved list (awaiting your decision):**
+    - `cn`, in place of the approved `clsx` plus `tailwind-merge`. It is published from `github.com/shadcn-ui/cn` by shadcn and has no install scripts; the npm name itself dates from 2013.
+    - `tw-animate-css`, the animation utilities the shadcn components use.
   - Mobile: TanStack Query, socket.io-client, expo-secure-store, expo-localization, expo-blur, expo-haptics, expo-updates, AsyncStorage, Google fonts, react-native-svg.
   - Left for Phase 4: the pickers, expo-file-system, expo-notifications wiring, the date/time picker, react-table, the chart library and the QR renderer. Nothing under `apps/web`, `apps/mobile` or `packages/*` has been changed, and no dependency has been installed. The decisions that need approval are listed in §11, numbered FD-01 to FD-14. Once approved, they will be recorded in [DECISIONS.md](DECISIONS.md).
 

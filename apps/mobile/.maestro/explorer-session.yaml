@@ -34,6 +34,17 @@ env:
     visible: Appearance
     timeout: 30000
 - takeScreenshot: screenshots/explorer-settings
+# Realtime over long-polling (G-15) delivers its first event after connecting.
+- scrollUntilVisible:
+    element:
+      id: realtime-status
+- extendedWaitUntil:
+    visible: "Realtime connection: Connected"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: Sessions, password and sign-out
+    direction: UP
 - tapOn: Sessions, password and sign-out
 - assertVisible: Where you're signed in
 - assertVisible: This device
