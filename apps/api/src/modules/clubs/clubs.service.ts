@@ -244,7 +244,7 @@ function locationColumns(input: UpdateLocationRequest) {
   };
 }
 
-function toLocationView(row: LocationRow): LocationView {
+export function toLocationView(row: LocationRow): LocationView {
   return {
     id: row.id,
     name: row.name,

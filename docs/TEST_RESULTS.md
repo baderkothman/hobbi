@@ -2,6 +2,74 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-24: M4 (activities, sessions, series, discovery)
+
+Uncommitted on `feat/backend-foundation`; M3 is committed (`42adba8`). Nothing is pushed: the repository has no remote.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks, all on the final tree. Lint has 4 warnings, all in code from before M4; the M4 warnings were fixed, and an unused constant in `media.service.ts` was removed. |
+| `pnpm test` (unit) | ✅ 144: validation 99, api-client 4, API 41 (time-zone conversion and recurrence 8, search-term sanitizing 3) |
+| `pnpm test:int` | ✅ 17 |
+| `pnpm test:e2e` | ✅ 131 (33 new in M4), listed below |
+| Contract | ✅ 75 operations, each matching FEATURE_ENDPOINT_MATRIX exactly (all 18 planned M4 operations). `openapi:generate` is deterministic (two runs give identical bytes). `openapi:check` compares with git, so it passes only once M4 is committed; it was not run. |
+| Rebuilt image, fresh database | ✅ The image migrated an empty database through `0005` (22 tables). It booted with `NODE_ENV=development` (the dev `.env` is correctly refused in production mode) and was ready. A distance-sorted search and a club search answered 200, recommendations answered 401 anonymously, and an unknown activity 404. The container exited with code 0 and the temporary database was dropped. |
+| Development database | ✅ `0005` applied. `db:seed` was run twice: the first run added the activity, its series and 26 sessions (Tue and Thu at 18:30 local time); the second run changed nothing. |
+
+**M4 end-to-end cases:**
+
+- **Authorization sweep:** 10 management routes × 8 roles: anonymous, explorer, another club's owner, a manager with no permissions, a manager with `club.profile` only, a manager with `activities.manage`, the owner, and a removed manager. Every route gets a fresh target. On published activities, non-managers get 403; on drafts and unpublished ones they get 404; anonymous callers get 401. Series edits follow the same rule. Drafts and their schedules are invisible to everyone but managers. Unknown activity, session, series and club ids get 404. Club activity lists show non-managers only published activities, even when they ask for drafts.
+- **Publish gates, in order:**
+  - An unverified club gets `CLUB_NOT_VERIFIED`, then without a subscription `SUBSCRIPTION_REQUIRED`.
+  - Missing fields give `ACTIVITY_INCOMPLETE`, listing all three; without a session, `NO_UPCOMING_SESSION`.
+  - Then it publishes, and publishing again gets 409.
+  - Clearing required fields while published gets 422, and deleting a published activity gets 409.
+  - Unpublishing hides it from the public. An admin lock blocks republishing (`ACTIVITY_LOCKED_BY_ADMIN`).
+  - A draft whose venue was archived after it was chosen gets `INVALID_LOCATION`, not a misleading `NO_UPCOMING_SESSION`.
+  - With only cancelled sessions left: `NO_UPCOMING_SESSION`.
+- **References:**
+  - Another club's location, or an archived one, gets `INVALID_LOCATION`.
+  - An unknown category gets `UNKNOWN_CATEGORY`, and a non-cover media id `INVALID_ACTIVITY_MEDIA`.
+  - Deleting a draft removes its sessions.
+- **Sessions:**
+  - Past starts get `SESSION_IN_PAST` and unknown zones `INVALID_TIMEZONE`. With no capacity given and no default, `ACTIVITY_INCOMPLETE`.
+  - Capacity below the reserved seats gets `CAPACITY_BELOW_RESERVED`; equal to them is allowed.
+  - Past and cancelled sessions are frozen (`SESSION_INVALID_STATE`).
+  - The public schedule hides cancelled and past sessions; managers can look back and filter.
+  - A capacity cut raced against seat reservations never leaves more seats reserved than capacity.
+  - Keyset pages with identical start times show no repeats.
+- **Series:**
+  - Weekly on Tue and Thu: 24 to 27 sessions in 90 days, all at 18:30 Budapest time across a DST change.
+  - The daily job, run concurrently and again a week later, creates no duplicates.
+  - After a series edit (new time and capacity), the booked and the hand-moved sessions keep their times, every other session follows the new rule, and there is still one session per date.
+  - Ending cancels the unbooked sessions, hand-edited ones included, and keeps the booked one; the job then generates nothing more. Ending or editing again gets 409.
+  - 120 series without any capacity: the job visits each once, generates nothing and finishes. That would have been an endless loop before paging by id. *This was found in review and fixed; the test was not run against the old code, because it would hang.*
+  - Rule validation: weekdays only for weekly series, no duplicates, `24:00` refused, at most one year. An unknown zone gets 422.
+- **Discovery:**
+  - The order is soonest first, and an unverified club's activity and drafts are excluded.
+  - Prefix search across title and description works. **Fuzzing** with `&|!():*<->`, quotes, backslashes, SQL fragments and a NUL byte never gives a 500; operator-only input returns nothing.
+  - Filters cover categories, free and not free, `priceMax` with currency, club, time window and free seats.
+  - Invalid combinations get 400.
+  - Near a point: the radius and distance sort are correct. An activity whose first session is in Debrecen but whose later session is in Budapest is found near Budapest, showing the Budapest session.
+  - Exact pagination works for both sorts, and a cursor reused with other filters gets `INVALID_CURSOR`.
+  - A suspended club's activities are hidden from the public and visible to its staff.
+- **Recommendations:**
+  - Anonymous callers get 401 and club accounts 403.
+  - Without interests or a location, soonest first.
+  - With a Music interest and a Budapest location, the Music activity ranks first, then the nearest and soonest one.
+- **Club search:** prefix words, `verifiedOnly`, category (clubs with published activities in it), a point, fuzzing, and pagination without repeats.
+
+**Found and fixed during M4:**
+
+- The first version of recommendations sent `ORDER BY 0, 0` (read as column positions) when the explorer had neither interests nor a location. A test caught it.
+- Review found three more problems, all fixed:
+  - The daily job could loop forever on series without capacity; it now pages by id.
+  - An activity edit racing a publish could clear required fields; the edit is now guarded on the status that was checked.
+  - A failed publish because of an archived location or a retired category was reported as `NO_UPCOMING_SESSION`. It now names the real cause, and a re-read that finds everything in order reports the race as 409.
+- BUSINESS_RULES says ending a series **cancels** sessions; the first version deleted them. Changed to follow the rule.
+
+**Not run:** GitHub Actions (no remote), `openapi:check` (needs the commit). Real R2 and SMTP.
+
 ## 2026-12-24: M3 (clubs, staff, verification, subscriptions)
 
 Uncommitted on `feat/backend-foundation`; M2 is committed (`2688c58`). Nothing is pushed: the repository has no remote.

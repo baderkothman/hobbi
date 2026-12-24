@@ -25,6 +25,7 @@ import {
 } from './enums.js';
 import { users } from './identity.js';
 import { media } from './media.js';
+import { tsvector } from './activities.js';
 
 const timestamps = {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -50,10 +51,14 @@ export const clubs = pgTable(
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     suspendedAt: timestamp({ withTimezone: true }),
     deletedAt: timestamp({ withTimezone: true }),
+    searchVector: tsvector().generatedAlwaysAs(
+      sql`to_tsvector('simple'::regconfig, coalesce("name", '') || ' ' || coalesce("description", ''))`,
+    ),
     ...timestamps,
   },
   (t) => [
     uniqueIndex('clubs_slug_uq').on(t.slug),
+    index('clubs_search_idx').using('gin', t.searchVector),
     index('clubs_status_idx').on(t.status, t.verificationStatus),
     check('clubs_slug_ck', sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
   ],

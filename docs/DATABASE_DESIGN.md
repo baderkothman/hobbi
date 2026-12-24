@@ -159,6 +159,7 @@ erDiagram
     uuid id PK
     uuid activity_id FK
     uuid series_id FK "nullable"
+    date series_slot "local date it was generated for; unique per series"
     timestamptz starts_at
     timestamptz ends_at
     text timezone
@@ -454,6 +455,9 @@ Each is listed with the query it serves.
 | `activity_sessions (activity_id, starts_at)` | schedules |
 | `activity_sessions (starts_at) where status = 'scheduled'` | discovery and reminder sweeps |
 | `activities using gin (search_vector) where status = 'published'` | text search |
+| `clubs using gin (search_vector)` | club directory search |
+| `activity_sessions (series_id, series_slot) unique where series_id is not null` | idempotent series generation (one session per series and local date) |
+| `activity_series (generated_until) where status = 'active'` | daily horizon job |
 | `activities (category_id) where status = 'published'` | category browsing |
 | `club_locations (lat, lng)` | bounding-box filter |
 | `bookings (explorer_id, created_at desc)` | my bookings |
@@ -523,7 +527,8 @@ All of these are defined in `schema/enums.ts`, and the diagrams are in [BUSINESS
 | `clubs.verification_status` | Every publish and every bookability check reads it. It is written only in the same transaction as the decision on the verification request. |
 | `reviews.club_id`, `reviews.activity_id` | These facts never change. They allow indexed listing of a club's reviews without a 3-table join. |
 | `conversations.last_message_at` | Orders the inbox. It is updated in the same transaction as the message insert. |
-| `activities.search_vector` | A generated column (`GENERATED ALWAYS … STORED`), so it cannot drift. |
+| `activities.search_vector`, `clubs.search_vector` | Generated columns (`GENERATED ALWAYS … STORED`, `simple` configuration), so they cannot drift. |
+| `activity_sessions.series_slot` | The local date a series generated the session for, unique per series. It makes generation idempotent and keeps moved or cancelled occurrences from being generated again (BR-ACT-9). |
 
 Like, comment, follower and unread counts are **computed** with indexed `count` queries. Cached counters are added only if measurements show they are needed.
 

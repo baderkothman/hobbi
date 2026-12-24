@@ -407,7 +407,7 @@ export interface paths {
          * Start an upload
          * @description Declares what will be uploaded and returns a presigned `PUT` for one server-chosen key in the private bucket, valid for about 10 minutes. Send the bytes there with exactly the returned headers, then call `POST /v1/media/{mediaId}/complete`.
          *
-         *     **Rules (BR-MED-1, Q-12):** `avatar` (yours); `club_logo` and `club_cover` (JPEG, PNG or WebP up to 10 MB; needs `clubId` and the `club.profile` permission); `verification_document` (PDF, JPEG or PNG up to 10 MB; club owner only; never public, skips public moderation). Further purposes open with their features. Uploads are rate-limited per account per hour.
+         *     **Rules (BR-MED-1, Q-12):** `avatar` (yours); `club_logo` and `club_cover` (JPEG, PNG or WebP up to 10 MB; needs `clubId` and the `club.profile` permission); `activity_cover` (same types; needs `activities.manage`); `verification_document` (PDF, JPEG or PNG up to 10 MB; club owner only; never public, skips public moderation). Further purposes open with their features. Uploads are rate-limited per account per hour.
          *
          *     **Authentication:** required (cookie session or bearer token)
          *     **Access:** Any signed-in account for `avatar`; club purposes need the club role above (404 unknown club, 403 missing role).
@@ -918,7 +918,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Search clubs
+         * @description Active clubs by name. `q` matches words in the name and description by prefix; `categoryId` keeps clubs with published activities in those categories; a point with radius keeps clubs with a location nearby; `verifiedOnly` keeps verified clubs. Images are included once approved.
+         *
+         *     **Authentication:** none
+         *     **Access:** Anyone.
+         */
+        get: operations["discovery.searchClubs"];
         put?: never;
         /**
          * Register a club
@@ -1183,6 +1190,317 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search activities
+         * @description Published activities of verified clubs that have an upcoming scheduled session, each with its next matching session. `q` matches words in the title and description by prefix (accents must match). Filters: categories (a parent includes its sub-categories), a point with radius (default 25 km, measured to the session’s venue), a time window, `priceMax` with `currency` (no conversion between currencies), `free`, `hasAvailability` and `clubId`. Sorted by soonest session, or by distance when `lat`/`lng` are given. Prices are informational: payment happens with the club.
+         *
+         *     **Authentication:** none
+         *     **Access:** Anyone.
+         */
+        get: operations["discovery.searchActivities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/activities/recommended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recommended activities
+         * @description Upcoming activities with free seats, ranked by matching the explorer’s interests, then being within 25 km of their profile location, then starting soonest. Without interests or a location, simply the soonest. Not paginated; at most `limit` items.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Explorer accounts only.
+         */
+        get: operations["discovery.listRecommendedActivities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/activities/{activityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an activity
+         * @description Published activities of active clubs are public. The club’s managers also see drafts and unpublished activities, with `management` details.
+         *
+         *     **Authentication:** optional (cookie session or bearer token)
+         *     **Access:** Anyone for published activities; drafts and unpublished ones only for the club’s staff with `activities.manage`.
+         */
+        get: operations["discovery.getActivity"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a draft activity
+         * @description Deletes a draft with its sessions and series. Activities that were ever published are unpublished instead, keeping their history.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `activities.manage` (the owner always has it).
+         */
+        delete: operations["activities.deleteDraft"];
+        options?: never;
+        head?: never;
+        /**
+         * Update an activity
+         * @description Partial update; `null` clears an optional field. A published activity must keep its location, price and default capacity (`ACTIVITY_INCOMPLETE`). Changing the default capacity does not change existing sessions.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `activities.manage` (the owner always has it).
+         */
+        patch: operations["activities.update"];
+        trace?: never;
+    };
+    "/v1/activities/{activityId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish an activity
+         * @description Makes a draft or unpublished activity discoverable and bookable (BR-ACT-2). Requires a verified, active club with an active subscription, a location, a price (0 for free), a default capacity and at least one future scheduled session. Activities unpublished by Hobbi stay locked.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `activities.manage` (the owner always has it).
+         */
+        post: operations["activities.publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/activities/{activityId}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpublish an activity
+         * @description Hides the activity from discovery and new bookings (BR-ACT-3). Existing bookings and sessions are kept; the club can publish again.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `activities.manage` (the owner always has it).
+         */
+        post: operations["activities.unpublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/activities/{activityId}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an activity’s sessions
+         * @description The schedule, soonest first, with seats left. The public sees scheduled sessions from now on; the club’s managers may filter by `status` and look back with `from`.
+         *
+         *     **Authentication:** optional (cookie session or bearer token)
+         *     **Access:** Anyone who can see the activity.
+         */
+        get: operations["discovery.listActivitySessions"];
+        put?: never;
+        /**
+         * Add a session
+         * @description A single future occurrence. `timezone` is the venue’s IANA zone, for showing local times. Capacity defaults to the activity’s default capacity; the location to the activity’s.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `activities.manage` (the owner always has it).
+         */
+        post: operations["activities.createSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/activities/{activityId}/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an activity’s recurring series
+         * @description Every series, active and ended, oldest first. Their sessions are listed with the schedule.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `activities.manage` (the owner always has it).
+         */
+        get: operations["activities.listSeries"];
+        put?: never;
+        /**
+         * Create a recurring series
+         * @description Daily or weekly (on chosen weekdays), every 1–4 days or weeks, at a local time in the venue’s zone: the wall-clock time stays fixed across daylight-saving changes (a time that does not exist moves forward; a repeated one takes its first occurrence). Sessions are generated 90 days ahead and extended daily (BR-ACT-9).
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `activities.manage` (the owner always has it).
+         */
+        post: operations["activities.createSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clubs/{clubId}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a club’s activities
+         * @description Newest first. The public sees published activities; the club’s managers see every status and may filter by `status`.
+         *
+         *     **Authentication:** optional (cookie session or bearer token)
+         *     **Access:** Anyone (published only); club staff with `activities.manage` see all.
+         */
+        get: operations["activities.listForClub"];
+        put?: never;
+        /**
+         * Create a draft activity
+         * @description Starts as a draft (BR-ACT-1): only the title and category are needed now; location, price and default capacity are needed to publish. Any club may draft; publishing needs verification and a subscription.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `activities.manage` (the owner always has it).
+         */
+        post: operations["activities.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a session
+         * @description Future scheduled sessions only. Capacity cannot drop below seats already reserved. A session from a series is then left alone by later series edits.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `activities.manage` (the owner always has it).
+         */
+        patch: operations["activities.updateSession"];
+        trace?: never;
+    };
+    "/v1/sessions/{sessionId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a session
+         * @description Cancels a future scheduled session with a reason shown to participants (BR-ACT-7). The session stays listed for managers.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `activities.manage` (the owner always has it).
+         */
+        post: operations["activities.cancelSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/series/{seriesId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a recurring series
+         * @description Applies to future sessions: those not yet booked or edited by hand are regenerated from the new rule; booked or hand-edited sessions keep their time and settings.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `activities.manage` (the owner always has it).
+         */
+        patch: operations["activities.updateSeries"];
+        trace?: never;
+    };
+    "/v1/series/{seriesId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a recurring series
+         * @description Stops generating sessions and cancels future sessions without bookings. Booked sessions stay until the club cancels them.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `activities.manage` (the owner always has it).
+         */
+        post: operations["activities.endSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1318,7 +1636,7 @@ export interface components {
          * @description Stable error code
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR" | "CLUB_SLUG_TAKEN" | "INVALID_CLUB_MEDIA" | "ALREADY_STAFF" | "INVITATION_EXISTS" | "INVITATION_INVALID" | "INVITATION_EMAIL_MISMATCH" | "OWNER_CANNOT_LEAVE" | "CANNOT_CHANGE_OWNER" | "VERIFICATION_ALREADY_OPEN" | "VERIFICATION_NOT_ALLOWED" | "REQUEST_NOT_OPEN" | "INVALID_DOCUMENT" | "OWNS_CLUBS";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "CSRF_REJECTED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "EMAIL_TAKEN" | "USERNAME_TAKEN" | "AGE_REQUIREMENT_NOT_MET" | "REFRESH_TOKEN_INVALID" | "PASSWORD_RESET_INVALID" | "ACCOUNT_SUSPENDED" | "ACCOUNT_PENDING_DELETION" | "DELETION_ALREADY_REQUESTED" | "UNKNOWN_CATEGORY" | "INVALID_CURSOR" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "UPLOAD_NOT_FOUND" | "MEDIA_VALIDATION_FAILED" | "MEDIA_INVALID_STATE" | "APPEAL_NOT_ALLOWED" | "CASE_NOT_OPEN" | "INVALID_AVATAR" | "CLUB_SLUG_TAKEN" | "INVALID_CLUB_MEDIA" | "ALREADY_STAFF" | "INVITATION_EXISTS" | "INVITATION_INVALID" | "INVITATION_EMAIL_MISMATCH" | "OWNER_CANNOT_LEAVE" | "CANNOT_CHANGE_OWNER" | "VERIFICATION_ALREADY_OPEN" | "VERIFICATION_NOT_ALLOWED" | "REQUEST_NOT_OPEN" | "INVALID_DOCUMENT" | "OWNS_CLUBS" | "CLUB_NOT_VERIFIED" | "SUBSCRIPTION_REQUIRED" | "ACTIVITY_INCOMPLETE" | "ACTIVITY_NOT_DRAFT" | "ACTIVITY_INVALID_STATE" | "ACTIVITY_LOCKED_BY_ADMIN" | "NO_UPCOMING_SESSION" | "INVALID_LOCATION" | "INVALID_TIMEZONE" | "INVALID_ACTIVITY_MEDIA" | "SESSION_IN_PAST" | "SESSION_INVALID_STATE" | "CAPACITY_BELOW_RESERVED" | "SERIES_INVALID_STATE";
         ProblemFieldError: {
             /** @description Location of the invalid value, e.g. `body.email` or `query.limit` */
             path: string;
@@ -1745,7 +2063,7 @@ export interface components {
          * @description Purposes currently open for upload
          * @enum {string}
          */
-        UploadPurpose: "avatar" | "club_logo" | "club_cover" | "verification_document";
+        UploadPurpose: "avatar" | "club_logo" | "club_cover" | "activity_cover" | "verification_document";
         /** @enum {string} */
         MediaContentType: "image/jpeg" | "image/png" | "image/webp" | "video/mp4" | "video/quicktime" | "application/pdf";
         /**
@@ -2872,6 +3190,817 @@ export interface components {
          */
         InvitationList: {
             data: components["schemas"]["InvitationView"][];
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *           "title": "Beginner bouldering",
+         *           "category": {
+         *             "id": "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b02",
+         *             "slug": "outdoors",
+         *             "name": "Outdoors & Adventure",
+         *             "parentId": null,
+         *             "sortOrder": 20
+         *           },
+         *           "club": {
+         *             "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *             "slug": "budapest-climbing",
+         *             "name": "Budapest Climbing Collective",
+         *             "verified": true
+         *           },
+         *           "price": {
+         *             "amountMinor": 3500,
+         *             "currency": "HUF"
+         *           },
+         *           "cover": null,
+         *           "location": {
+         *             "city": "Budapest",
+         *             "countryCode": "HU",
+         *             "location": {
+         *               "lat": 47.5136,
+         *               "lng": 19.0574
+         *             }
+         *           },
+         *           "nextSession": {
+         *             "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *             "startsAt": "2027-01-20T17:30:00Z",
+         *             "endsAt": "2027-01-20T19:00:00Z",
+         *             "timezone": "Europe/Budapest",
+         *             "availableSeats": 12
+         *           },
+         *           "distanceKm": 2.4
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        ActivitySearchPage: {
+            data: components["schemas"]["ActivitySummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *       "title": "Beginner bouldering",
+         *       "category": {
+         *         "id": "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b02",
+         *         "slug": "outdoors",
+         *         "name": "Outdoors & Adventure",
+         *         "parentId": null,
+         *         "sortOrder": 20
+         *       },
+         *       "club": {
+         *         "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *         "slug": "budapest-climbing",
+         *         "name": "Budapest Climbing Collective",
+         *         "verified": true
+         *       },
+         *       "price": {
+         *         "amountMinor": 3500,
+         *         "currency": "HUF"
+         *       },
+         *       "cover": null,
+         *       "location": {
+         *         "city": "Budapest",
+         *         "countryCode": "HU",
+         *         "location": {
+         *           "lat": 47.5136,
+         *           "lng": 19.0574
+         *         }
+         *       },
+         *       "nextSession": {
+         *         "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *         "startsAt": "2027-01-20T17:30:00Z",
+         *         "endsAt": "2027-01-20T19:00:00Z",
+         *         "timezone": "Europe/Budapest",
+         *         "availableSeats": 12
+         *       },
+         *       "distanceKm": 2.4
+         *     }
+         */
+        ActivitySummary: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            title: string;
+            category: components["schemas"]["CategoryView"];
+            club: components["schemas"]["ClubSummary"];
+            price: components["schemas"]["Money"] | null;
+            cover: components["schemas"]["ClubImage"] | null;
+            location: {
+                city: string;
+                countryCode: string;
+                location: components["schemas"]["GeoPoint"];
+            } | null;
+            nextSession: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                id: string;
+                /**
+                 * Format: date-time
+                 * @description ISO 8601 timestamp in UTC
+                 * @example 2027-03-01T17:00:00Z
+                 */
+                startsAt: string;
+                /**
+                 * Format: date-time
+                 * @description ISO 8601 timestamp in UTC
+                 * @example 2027-03-01T17:00:00Z
+                 */
+                endsAt: string;
+                timezone: string;
+                availableSeats: number;
+            };
+            /** @description When searching near a point */
+            distanceKm: number | null;
+        };
+        /**
+         * @example {
+         *       "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *       "slug": "budapest-climbing",
+         *       "name": "Budapest Climbing Collective",
+         *       "verified": true
+         *     }
+         */
+        ClubSummary: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            slug: string;
+            name: string;
+            verified: boolean;
+        };
+        /**
+         * @example {
+         *       "amountMinor": 3500,
+         *       "currency": "HUF"
+         *     }
+         */
+        Money: {
+            /** @description Minor units (cents); 0 = free */
+            amountMinor: number;
+            currency: string;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *           "title": "Beginner bouldering",
+         *           "category": {
+         *             "id": "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b02",
+         *             "slug": "outdoors",
+         *             "name": "Outdoors & Adventure",
+         *             "parentId": null,
+         *             "sortOrder": 20
+         *           },
+         *           "club": {
+         *             "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *             "slug": "budapest-climbing",
+         *             "name": "Budapest Climbing Collective",
+         *             "verified": true
+         *           },
+         *           "price": {
+         *             "amountMinor": 3500,
+         *             "currency": "HUF"
+         *           },
+         *           "cover": null,
+         *           "location": {
+         *             "city": "Budapest",
+         *             "countryCode": "HU",
+         *             "location": {
+         *               "lat": 47.5136,
+         *               "lng": 19.0574
+         *             }
+         *           },
+         *           "nextSession": {
+         *             "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *             "startsAt": "2027-01-20T17:30:00Z",
+         *             "endsAt": "2027-01-20T19:00:00Z",
+         *             "timezone": "Europe/Budapest",
+         *             "availableSeats": 12
+         *           },
+         *           "distanceKm": 2.4
+         *         }
+         *       ]
+         *     }
+         */
+        RecommendationList: {
+            data: components["schemas"]["ActivitySummary"][];
+        };
+        /**
+         * @example {
+         *       "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *       "club": {
+         *         "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *         "slug": "budapest-climbing",
+         *         "name": "Budapest Climbing Collective",
+         *         "verified": true
+         *       },
+         *       "category": {
+         *         "id": "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b02",
+         *         "slug": "outdoors",
+         *         "name": "Outdoors & Adventure",
+         *         "parentId": null,
+         *         "sortOrder": 20
+         *       },
+         *       "title": "Beginner bouldering",
+         *       "description": "Learn the basics on our easiest walls. All gear provided.",
+         *       "status": "published",
+         *       "location": {
+         *         "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *         "name": "Main wall",
+         *         "addressLine1": "Váci út 1",
+         *         "addressLine2": null,
+         *         "city": "Budapest",
+         *         "region": null,
+         *         "postalCode": "1132",
+         *         "countryCode": "HU",
+         *         "location": {
+         *           "lat": 47.5136,
+         *           "lng": 19.0574
+         *         },
+         *         "createdAt": "2027-01-05T09:00:00Z"
+         *       },
+         *       "price": {
+         *         "amountMinor": 3500,
+         *         "currency": "HUF"
+         *       },
+         *       "defaultCapacity": 12,
+         *       "cover": null,
+         *       "publishedAt": "2027-01-08T10:00:00Z",
+         *       "createdAt": "2027-01-07T10:00:00Z",
+         *       "updatedAt": "2027-01-08T10:00:00Z",
+         *       "management": null
+         *     }
+         */
+        ActivityView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            club: components["schemas"]["ClubSummary"];
+            category: components["schemas"]["CategoryView"];
+            title: string;
+            description: string | null;
+            status: components["schemas"]["ActivityStatus"];
+            location: components["schemas"]["LocationView"] | null;
+            price: components["schemas"]["Money"] | null;
+            defaultCapacity: number | null;
+            cover: components["schemas"]["ClubImage"] | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            publishedAt: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            updatedAt: string;
+            /** @description Present for club staff with `activities.manage` only */
+            management: {
+                unpublishedByAdmin: boolean;
+            } | null;
+        };
+        /** @enum {string} */
+        ActivityStatus: "draft" | "published" | "unpublished" | "archived";
+        /**
+         * @example {
+         *       "description": "All gear provided.",
+         *       "defaultCapacity": 14
+         *     }
+         */
+        UpdateActivityRequest: {
+            title?: string;
+            description?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            categoryId?: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            locationId?: string | null;
+            price?: components["schemas"]["Money"] | null;
+            defaultCapacity?: number | null;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            coverMediaId?: string | null;
+        };
+        /** @enum {string} */
+        ActivitySessionStatus: "scheduled" | "cancelled" | "completed";
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *           "activityId": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *           "seriesId": null,
+         *           "startsAt": "2027-01-20T17:30:00Z",
+         *           "endsAt": "2027-01-20T19:00:00Z",
+         *           "timezone": "Europe/Budapest",
+         *           "location": {
+         *             "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *             "name": "Main wall",
+         *             "addressLine1": "Váci út 1",
+         *             "addressLine2": null,
+         *             "city": "Budapest",
+         *             "region": null,
+         *             "postalCode": "1132",
+         *             "countryCode": "HU",
+         *             "location": {
+         *               "lat": 47.5136,
+         *               "lng": 19.0574
+         *             },
+         *             "createdAt": "2027-01-05T09:00:00Z"
+         *           },
+         *           "capacity": 12,
+         *           "availableSeats": 12,
+         *           "status": "scheduled",
+         *           "cancelledReason": null
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        ActivitySessionPage: {
+            data: components["schemas"]["ActivitySessionView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *       "activityId": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *       "seriesId": null,
+         *       "startsAt": "2027-01-20T17:30:00Z",
+         *       "endsAt": "2027-01-20T19:00:00Z",
+         *       "timezone": "Europe/Budapest",
+         *       "location": {
+         *         "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *         "name": "Main wall",
+         *         "addressLine1": "Váci út 1",
+         *         "addressLine2": null,
+         *         "city": "Budapest",
+         *         "region": null,
+         *         "postalCode": "1132",
+         *         "countryCode": "HU",
+         *         "location": {
+         *           "lat": 47.5136,
+         *           "lng": 19.0574
+         *         },
+         *         "createdAt": "2027-01-05T09:00:00Z"
+         *       },
+         *       "capacity": 12,
+         *       "availableSeats": 12,
+         *       "status": "scheduled",
+         *       "cancelledReason": null
+         *     }
+         */
+        ActivitySessionView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            activityId: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            seriesId: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            endsAt: string;
+            /** @description IANA zone of the venue, for displaying local time */
+            timezone: string;
+            /** @description The session's own location, else the activity's */
+            location: components["schemas"]["LocationView"] | null;
+            capacity: number;
+            availableSeats: number;
+            status: components["schemas"]["ActivitySessionStatus"];
+            cancelledReason: string | null;
+        };
+        /**
+         * @example {
+         *       "startsAt": "2027-01-20T17:30:00Z",
+         *       "endsAt": "2027-01-20T19:00:00Z",
+         *       "timezone": "Europe/Budapest",
+         *       "capacity": 12
+         *     }
+         */
+        CreateSessionRequest: {
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            endsAt: string;
+            /** @example Europe/Budapest */
+            timezone: string;
+            /** @description Default: the activity's default capacity */
+            capacity?: number;
+            /**
+             * Format: uuid
+             * @description Overrides the activity's location
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            locationId?: string;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "1a3c5e7b-9d2f-4b4c-8e6a-0c2e4a6b8d0f",
+         *           "activityId": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *           "frequency": "weekly",
+         *           "interval": 1,
+         *           "byWeekday": [
+         *             2,
+         *             4
+         *           ],
+         *           "startsOn": "2027-01-19",
+         *           "endsOn": null,
+         *           "localStartTime": "18:30",
+         *           "durationMinutes": 90,
+         *           "timezone": "Europe/Budapest",
+         *           "capacity": 12,
+         *           "locationId": null,
+         *           "status": "active",
+         *           "generatedUntil": "2027-04-19",
+         *           "createdAt": "2027-01-08T10:00:00Z"
+         *         }
+         *       ]
+         *     }
+         */
+        SeriesList: {
+            data: components["schemas"]["SeriesView"][];
+        };
+        /**
+         * @example {
+         *       "id": "1a3c5e7b-9d2f-4b4c-8e6a-0c2e4a6b8d0f",
+         *       "activityId": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *       "frequency": "weekly",
+         *       "interval": 1,
+         *       "byWeekday": [
+         *         2,
+         *         4
+         *       ],
+         *       "startsOn": "2027-01-19",
+         *       "endsOn": null,
+         *       "localStartTime": "18:30",
+         *       "durationMinutes": 90,
+         *       "timezone": "Europe/Budapest",
+         *       "capacity": 12,
+         *       "locationId": null,
+         *       "status": "active",
+         *       "generatedUntil": "2027-04-19",
+         *       "createdAt": "2027-01-08T10:00:00Z"
+         *     }
+         */
+        SeriesView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            activityId: string;
+            /** @enum {string} */
+            frequency: "daily" | "weekly";
+            interval: number;
+            byWeekday: number[];
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            endsOn: string | null;
+            localStartTime: string;
+            durationMinutes: number;
+            timezone: string;
+            capacity: number | null;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            locationId: string | null;
+            status: components["schemas"]["SeriesStatus"];
+            /**
+             * Format: date
+             * @description Sessions exist up to this local date (rolling 90-day horizon)
+             * @example 1994-05-17
+             */
+            generatedUntil: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            createdAt: string;
+        };
+        /** @enum {string} */
+        SeriesStatus: "active" | "ended";
+        /**
+         * @example {
+         *       "frequency": "weekly",
+         *       "interval": 1,
+         *       "byWeekday": [
+         *         2,
+         *         4
+         *       ],
+         *       "startsOn": "2027-01-19",
+         *       "localStartTime": "18:30",
+         *       "durationMinutes": 90,
+         *       "timezone": "Europe/Budapest",
+         *       "capacity": 12
+         *     }
+         */
+        CreateSeriesRequest: {
+            /** @enum {string} */
+            frequency: "daily" | "weekly";
+            /**
+             * @description Every n days or weeks
+             * @default 1
+             */
+            interval: number;
+            /** @description ISO weekdays: 1 = Monday … 7 = Sunday */
+            byWeekday?: number[];
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description Inclusive; at most one year after startsOn. Open-ended when omitted.
+             * @example 1994-05-17
+             */
+            endsOn?: string;
+            /** @example Europe/Budapest */
+            timezone: string;
+            /** @example 18:30 */
+            localStartTime: string;
+            durationMinutes: number;
+            capacity?: number;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            locationId?: string;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *           "slug": "budapest-climbing",
+         *           "name": "Budapest Climbing Collective",
+         *           "verified": true,
+         *           "description": "Indoor and outdoor climbing for all levels.",
+         *           "contactEmail": null,
+         *           "contactPhone": null,
+         *           "website": null,
+         *           "logo": null,
+         *           "cover": null,
+         *           "createdAt": "2027-01-05T09:00:00Z",
+         *           "viewer": null
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        ClubSearchPage: {
+            data: components["schemas"]["ClubView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "title": "Beginner bouldering",
+         *       "categoryId": "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b02",
+         *       "locationId": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *       "price": {
+         *         "amountMinor": 3500,
+         *         "currency": "HUF"
+         *       },
+         *       "defaultCapacity": 12
+         *     }
+         */
+        CreateActivityRequest: {
+            title: string;
+            description?: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            categoryId: string;
+            /**
+             * Format: uuid
+             * @description One of the club's active locations
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            locationId?: string;
+            price?: components["schemas"]["Money"];
+            defaultCapacity?: number;
+            /**
+             * Format: uuid
+             * @description Club media with purpose `activity_cover`
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            coverMediaId?: string;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *           "club": {
+         *             "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
+         *             "slug": "budapest-climbing",
+         *             "name": "Budapest Climbing Collective",
+         *             "verified": true
+         *           },
+         *           "category": {
+         *             "id": "6f1c2b0a-3d4e-4f5a-8b6c-7d8e9f0a1b02",
+         *             "slug": "outdoors",
+         *             "name": "Outdoors & Adventure",
+         *             "parentId": null,
+         *             "sortOrder": 20
+         *           },
+         *           "title": "Beginner bouldering",
+         *           "description": "Learn the basics on our easiest walls. All gear provided.",
+         *           "status": "published",
+         *           "location": {
+         *             "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *             "name": "Main wall",
+         *             "addressLine1": "Váci út 1",
+         *             "addressLine2": null,
+         *             "city": "Budapest",
+         *             "region": null,
+         *             "postalCode": "1132",
+         *             "countryCode": "HU",
+         *             "location": {
+         *               "lat": 47.5136,
+         *               "lng": 19.0574
+         *             },
+         *             "createdAt": "2027-01-05T09:00:00Z"
+         *           },
+         *           "price": {
+         *             "amountMinor": 3500,
+         *             "currency": "HUF"
+         *           },
+         *           "defaultCapacity": 12,
+         *           "cover": null,
+         *           "publishedAt": "2027-01-08T10:00:00Z",
+         *           "createdAt": "2027-01-07T10:00:00Z",
+         *           "updatedAt": "2027-01-08T10:00:00Z",
+         *           "management": null
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        ActivityPage: {
+            data: components["schemas"]["ActivityView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "capacity": 16
+         *     }
+         */
+        UpdateSessionRequest: {
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            startsAt?: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            endsAt?: string;
+            /** @example Europe/Budapest */
+            timezone?: string;
+            capacity?: number;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            locationId?: string | null;
+        };
+        /**
+         * @example {
+         *       "reason": "The wall is closed for maintenance."
+         *     }
+         */
+        CancelSessionRequest: {
+            reason: string;
+        };
+        /**
+         * @example {
+         *       "localStartTime": "19:00"
+         *     }
+         */
+        UpdateSeriesRequest: {
+            /** @description ISO weekdays: 1 = Monday … 7 = Sunday */
+            byWeekday?: number[];
+            /**
+             * Format: date
+             * @description Calendar date (YYYY-MM-DD)
+             * @example 1994-05-17
+             */
+            endsOn?: string | null;
+            /** @example 18:30 */
+            localStartTime?: string;
+            durationMinutes?: number;
+            capacity?: number | null;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            locationId?: string | null;
         };
     };
     responses: never;
@@ -5978,6 +7107,66 @@ export interface operations {
             };
         };
     };
+    "discovery.searchClubs": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                q?: string;
+                /** @description Clubs with published activities in these categories */
+                categoryId?: string[];
+                lat?: number;
+                lng?: number;
+                /** @description Default 25 when lat/lng are given */
+                radiusKm?: number;
+                verifiedOnly?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of clubs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubSearchPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "clubs.register": {
         parameters: {
             query?: never;
@@ -7230,6 +8419,1471 @@ export interface operations {
             };
             /** @description `NOT_FOUND`: no such club or pending invitation */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "discovery.searchActivities": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                /** @description Words in the title or description (prefix match) */
+                q?: string;
+                categoryId?: string[];
+                lat?: number;
+                lng?: number;
+                /** @description Default 25 when lat/lng are given */
+                radiusKm?: number;
+                /** @description Sessions starting at or after this (default: now) */
+                from?: string;
+                /** @description Sessions starting before this */
+                to?: string;
+                /** @description Minor units; requires `currency` */
+                priceMax?: number;
+                currency?: string;
+                free?: string;
+                /** @description Only sessions with free seats */
+                hasAvailability?: string;
+                /** @description UUID */
+                clubId?: string;
+                /** @description `distance` requires lat/lng */
+                sort?: "soonest" | "distance";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of activities */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivitySearchPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "discovery.listRecommendedActivities": {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recommendations, best first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationList"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "discovery.getActivity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Activity id */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The activity */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.deleteDraft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Activity id */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: can see the activity but lacks `activities.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `ACTIVITY_NOT_DRAFT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Activity id */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated activity */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: can see the activity but lacks `activities.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `ACTIVITY_INVALID_STATE`: archived, or published/unpublished while this request ran */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `ACTIVITY_INCOMPLETE`, `UNKNOWN_CATEGORY`, `INVALID_LOCATION`, `INVALID_ACTIVITY_MEDIA` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Activity id */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The published activity */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: can see the activity but lacks `activities.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `ACTIVITY_INVALID_STATE`: already published, archived, or changed while this request ran */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `CLUB_NOT_VERIFIED`, `SUBSCRIPTION_REQUIRED`, `ACTIVITY_INCOMPLETE`, `INVALID_LOCATION` (archived since), `UNKNOWN_CATEGORY` (retired since), `NO_UPCOMING_SESSION`, `ACTIVITY_LOCKED_BY_ADMIN` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Activity id */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The unpublished activity */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: can see the activity but lacks `activities.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `ACTIVITY_INVALID_STATE`: not published */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "discovery.listActivitySessions": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                /** @description Default: now. Staff may look back. */
+                from?: string;
+                /** @description ISO 8601 timestamp in UTC */
+                to?: string;
+                /** @description Staff only; others always see scheduled sessions */
+                status?: components["schemas"]["ActivitySessionStatus"];
+            };
+            header?: never;
+            path: {
+                /** @description Activity id */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of sessions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivitySessionPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.createSession": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Activity id */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description The new session */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivitySessionView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: can see the activity but lacks `activities.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `ACTIVITY_INVALID_STATE`: archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SESSION_IN_PAST`, `INVALID_TIMEZONE`, `INVALID_LOCATION`, `ACTIVITY_INCOMPLETE` (no capacity given or defaulted) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.listSeries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Activity id */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The series */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesList"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: can see the activity but lacks `activities.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.createSeries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Activity id */
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description The new series */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: can see the activity but lacks `activities.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such activity, or not visible to the caller (drafts are visible to their club’s managers only) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `ACTIVITY_INVALID_STATE`: archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `INVALID_TIMEZONE`, `INVALID_LOCATION`, `ACTIVITY_INCOMPLETE` (no capacity given or defaulted) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.listForClub": {
+        parameters: {
+            query?: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                /** @description Staff with `activities.manage` only; others always see published activities */
+                status?: components["schemas"]["ActivityStatus"];
+            };
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of activities */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Credentials were sent but are invalid, expired or revoked (`UNAUTHENTICATED`); omit them to call anonymously */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description The new draft */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing `activities.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `UNKNOWN_CATEGORY`, `INVALID_LOCATION`, `INVALID_ACTIVITY_MEDIA` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.updateSession": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Session id */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivitySessionView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: can see the activity but lacks `activities.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such session, or its activity is not visible to the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SESSION_INVALID_STATE`, `CAPACITY_BELOW_RESERVED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SESSION_IN_PAST`, `INVALID_TIMEZONE`, `INVALID_LOCATION` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.cancelSession": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Session id */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description The cancelled session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivitySessionView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: can see the activity but lacks `activities.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such session, or its activity is not visible to the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SESSION_INVALID_STATE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.updateSeries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Series id */
+                seriesId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated series */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: can see the activity but lacks `activities.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such series, or its activity is not visible to the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SERIES_INVALID_STATE`: ended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `INVALID_LOCATION`, `ACTIVITY_INCOMPLETE` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "activities.endSeries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Series id */
+                seriesId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ended series */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesView"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: can see the activity but lacks `activities.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such series, or its activity is not visible to the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `SERIES_INVALID_STATE`: already ended */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

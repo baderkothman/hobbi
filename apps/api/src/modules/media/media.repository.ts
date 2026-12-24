@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database, type DbExecutor } from '../../database/database.module.js';
-import { clubs, clubVerificationDocuments, clubVerificationRequests, media, moderationCases, userProfiles } from '../../database/schema/index.js';
+import { activities, clubs, clubVerificationDocuments, clubVerificationRequests, media, moderationCases, userProfiles } from '../../database/schema/index.js';
 
 export type MediaRow = typeof media.$inferSelect;
 export type MediaStatus = MediaRow['status'];
@@ -18,6 +18,10 @@ export class MediaRepository {
   async findById(id: string): Promise<MediaRow | null> {
     const [row] = await this.db.select().from(media).where(eq(media.id, id)).limit(1);
     return row ?? null;
+  }
+
+  async findApproved(ids: string[]): Promise<MediaRow[]> {
+    return this.db.select().from(media).where(and(inArray(media.id, ids), eq(media.status, 'approved')));
   }
 
   /** Status of the latest appeal for each media id. */
@@ -117,6 +121,7 @@ export class MediaRepository {
       await tx.update(userProfiles).set({ avatarMediaId: null }).where(eq(userProfiles.avatarMediaId, id));
       await tx.update(clubs).set({ logoMediaId: null }).where(eq(clubs.logoMediaId, id));
       await tx.update(clubs).set({ coverMediaId: null }).where(eq(clubs.coverMediaId, id));
+      await tx.update(activities).set({ coverMediaId: null }).where(eq(activities.coverMediaId, id));
       return row.key;
     });
   }

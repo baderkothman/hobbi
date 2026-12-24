@@ -24,7 +24,7 @@ export class MediaController {
     description: [
       'Declares what will be uploaded and returns a presigned `PUT` for one server-chosen key in the private bucket, valid for about 10 minutes. Send the bytes there with exactly the returned headers, then call `POST /v1/media/{mediaId}/complete`.',
       '',
-      '**Rules (BR-MED-1, Q-12):** `avatar` (yours); `club_logo` and `club_cover` (JPEG, PNG or WebP up to 10 MB; needs `clubId` and the `club.profile` permission); `verification_document` (PDF, JPEG or PNG up to 10 MB; club owner only; never public, skips public moderation). Further purposes open with their features. Uploads are rate-limited per account per hour.',
+      '**Rules (BR-MED-1, Q-12):** `avatar` (yours); `club_logo` and `club_cover` (JPEG, PNG or WebP up to 10 MB; needs `clubId` and the `club.profile` permission); `activity_cover` (same types; needs `activities.manage`); `verification_document` (PDF, JPEG or PNG up to 10 MB; club owner only; never public, skips public moderation). Further purposes open with their features. Uploads are rate-limited per account per hour.',
     ].join('\n'),
     auth: 'required',
     access: 'Any signed-in account for `avatar`; club purposes need the club role above (404 unknown club, 403 missing role).',

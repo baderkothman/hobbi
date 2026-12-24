@@ -6,7 +6,7 @@
  *
  * Refuses to run when NODE_ENV=production or against a non-local database host. Categories are
  * not seeded here: the catalogue ships in a migration so every environment has it. Later
- * milestones extend this file with clubs, activities and bookings.
+ * milestones extend this file with bookings and more.
  */
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,7 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { z } from 'zod';
+import { expandRecurrence, localDate } from '../../modules/activities/zoned-time.js';
 import { buildPoolConfig } from '../pool-config.js';
 import * as schema from '../schema/index.js';
 
@@ -82,10 +83,76 @@ export const SEED_CLUBS = [
   },
 ];
 
+/** A published weekly activity of the verified club; its sessions come from the series rule, relative to today. */
+export const SEED_ACTIVITY = {
+  id: '0b8f9a2e-5c1d-4e3f-8a7b-0000000000a1',
+  seriesId: '0b8f9a2e-5c1d-4e3f-8a7b-0000000000b1',
+  clubId: '0b8f9a2e-5c1d-4e3f-8a7b-0000000000c1',
+  locationId: '0b8f9a2e-5c1d-4e3f-8a7b-0000000000d1',
+  categoryId: SPORTS,
+  title: 'Beginner bouldering',
+  description: 'Learn the basics on our easiest walls. All gear provided.',
+  rule: { frequency: 'weekly' as const, interval: 1, byWeekday: [2, 4], localStartTime: '18:30', durationMinutes: 90, timeZone: 'Europe/Budapest' },
+};
+
 export function assertSafeTarget(env: z.infer<typeof Env>): void {
   if (env.NODE_ENV === 'production') throw new Error('Refusing to seed: NODE_ENV=production');
   const host = new URL(env.DATABASE_URL).hostname;
   if (!LOCAL_HOSTS.has(host)) throw new Error(`Refusing to seed a non-local database host (${host})`);
+}
+
+type Tx = Parameters<Parameters<ReturnType<typeof drizzle<typeof schema>>['transaction']>[0]>[0];
+
+/** Inserts the seed activity, its series and the series' sessions once; later runs leave them alone. */
+async function seedActivity(tx: Tx): Promise<boolean> {
+  const a = SEED_ACTIVITY;
+  const [created] = await tx
+    .insert(schema.activities)
+    .values({
+      id: a.id,
+      clubId: a.clubId,
+      categoryId: a.categoryId,
+      title: a.title,
+      description: a.description,
+      status: 'published',
+      locationId: a.locationId,
+      priceMinor: 3500,
+      currency: 'HUF',
+      defaultCapacity: 12,
+      publishedAt: new Date(),
+      createdBy: CLUB_OWNER,
+    })
+    .onConflictDoNothing()
+    .returning({ id: schema.activities.id });
+  if (!created) return false;
+  const now = new Date();
+  const until = new Date(now.getTime() + 90 * 86_400_000);
+  const startsOn = localDate(now, a.rule.timeZone);
+  await tx.insert(schema.activitySeries).values({
+    id: a.seriesId,
+    activityId: a.id,
+    frequency: a.rule.frequency,
+    interval: a.rule.interval,
+    byWeekday: a.rule.byWeekday,
+    startsOn,
+    localStartTime: a.rule.localStartTime,
+    durationMinutes: a.rule.durationMinutes,
+    timezone: a.rule.timeZone,
+    generatedUntil: localDate(until, a.rule.timeZone),
+  });
+  const occurrences = expandRecurrence({ ...a.rule, startsOn, endsOn: null }, now, until);
+  await tx.insert(schema.activitySessions).values(
+    occurrences.map((o) => ({
+      activityId: a.id,
+      seriesId: a.seriesId,
+      seriesSlot: o.date,
+      startsAt: o.startsAt,
+      endsAt: o.endsAt,
+      timezone: a.rule.timeZone,
+      capacity: 12,
+    })),
+  );
+  return true;
 }
 
 async function main(): Promise<void> {
@@ -100,6 +167,7 @@ async function main(): Promise<void> {
     const passwordHash = await new PasswordHasher({ logN: env.AUTH_PASSWORD_LOG_N }).hash(password);
 
     const clubsCreated: string[] = [];
+    let activitySeeded = false;
     const created = await db.transaction(async (tx) => {
       const inserted = await tx
         .insert(schema.users)
@@ -137,6 +205,7 @@ async function main(): Promise<void> {
         if (club.location) await tx.insert(schema.clubLocations).values({ clubId: club.id, ...club.location }).onConflictDoNothing();
         clubsCreated.push(club.slug);
       }
+      activitySeeded = await seedActivity(tx);
       return fresh;
     });
 
@@ -148,6 +217,7 @@ async function main(): Promise<void> {
       console.log('Seed accounts already present; nothing changed (their passwords are unchanged).');
     }
     if (clubsCreated.length > 0) console.log(`Seeded clubs: ${clubsCreated.join(', ')} (owner club.owner@example.com)`);
+    if (activitySeeded) console.log(`Seeded activity: ${SEED_ACTIVITY.title} (weekly series, sessions for the next 90 days)`);
   } finally {
     await pool.end();
   }

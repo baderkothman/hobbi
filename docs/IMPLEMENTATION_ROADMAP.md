@@ -1,6 +1,6 @@
 # Implementation Roadmap
 
-Status: **Phase 1 approved; Phase 2 complete; M1 to M3 complete (M3 on 2026-12-24); M4 next.** Each milestone is a verifiable vertical slice, and only one is active at a time. A milestone is done when it meets the brief's Definition of Done (§11): business logic, database, authentication and authorization, validation, Swagger, tests, integration, synchronized contracts and migrations. Its results go into [TEST_RESULTS.md](TEST_RESULTS.md).
+Status: **Phase 1 approved; Phase 2 complete; M1 to M4 complete (M4 on 2026-12-24); M5 in progress.** Each milestone is a verifiable vertical slice, and only one is active at a time. A milestone is done when it meets the brief's Definition of Done (§11): business logic, database, authentication and authorization, validation, Swagger, tests, integration, synchronized contracts and migrations. Its results go into [TEST_RESULTS.md](TEST_RESULTS.md).
 
 **Approval gates:**
 
@@ -36,6 +36,7 @@ Status: **Phase 1 approved; Phase 2 complete; M1 to M3 complete (M3 on 2026-12-2
 
 | ID | Status | Notes |
 |---|---|---|
+| M4 | ✅ Done, with hand-offs | Delivered: 13 `activities.*` operations and 5 `discovery.*` operations (search activities, recommendations, activity details, schedule, club search), the `activity_cover` upload purpose, recurring series with a daily horizon job, DST-safe local times, full-text and geo search, and a seeded activity. **Hand-offs:** booking checks and the cancellation cascade (M5), change notifications (M6), followed clubs in recommendations (M7), and the admin unpublish (M13). See DECISIONS, M4 notes. Q-25 to Q-27 decided with their defaults (no archive endpoint, `priceMax` needs `currency`, accent-sensitive search). |
 | M3 | ✅ Done | Delivered: 17 `clubs.*` operations, `discovery.getClub`, 3 `subscriptions.*`, 3 `verification.*` and 5 admin verification operations, the club upload purposes, `ClubAccess`, Q-24, and dev seed clubs. Also fixed in M2 code: the upload URL could overwrite validated media (now a staging key); parallel `complete` calls could fail valid uploads (now one claimed validation); club media is authorized by club role. |
 | M2 | ✅ Done, with deferrals | Delivered: the five `media.*` operations, the five `admin.*ModerationCase*` operations, `AuditLogService`, signed cursor pagination, avatars on `PATCH /v1/me`, hourly sweeps (stale uploads, rejected-media purge), and media purging during anonymization. Image metadata is stripped except orientation (Q-23). **Deferred:** `Idempotency-Key` on uploads (M5), decision notifications (M6), opening the other upload purposes (M3, M9), and video metadata stripping (M9). |
 | M1 | ✅ Done, with one rule pending | Delivered: the category catalogue (data migration, Q-21), `discovery.listCategories`, and the five `accounts.*` operations. The pending-deletion restriction is deny-by-default for all future routes. The anonymization sweep runs hourly and is safe on several instances. `db:seed` is in place. **Pending:** BR-ACC-9 (club owners with future approved bookings cannot delete their account) needs clubs and bookings, so it lands with M5. |

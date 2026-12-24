@@ -33,11 +33,17 @@ const PURPOSE_TYPES: Record<string, readonly string[]> = {
   avatar: IMAGE_CONTENT_TYPES,
   club_logo: IMAGE_CONTENT_TYPES,
   club_cover: IMAGE_CONTENT_TYPES,
+  activity_cover: IMAGE_CONTENT_TYPES,
   verification_document: DOCUMENT_CONTENT_TYPES,
 };
 
 /** What a club purpose needs from the uploader (ClubAccess). */
-const CLUB_PURPOSE_NEED = { club_logo: 'club.profile', club_cover: 'club.profile', verification_document: 'owner' } as const;
+const CLUB_PURPOSE_NEED = {
+  club_logo: 'club.profile',
+  club_cover: 'club.profile',
+  activity_cover: 'activities.manage',
+  verification_document: 'owner',
+} as const;
 
 /** Private purposes skip public moderation: approved after validation, owner (and admins) only (BR-MED-4). */
 const PRIVATE_PURPOSES = new Set<MediaRow['purpose']>(['verification_document']);
@@ -53,10 +59,9 @@ const OWNER_VISIBLE = new Set<MediaRow['status']>(['pending_moderation', 'approv
  * not listed is owner-only until its milestone adds a rule (post media follows the post's
  * visibility in M9; verification documents stay owner-and-admin only, via the admin API, in M3).
  */
-const PUBLIC_ONCE_APPROVED = new Set<MediaRow['purpose']>(['avatar', 'club_logo', 'club_cover']);
+const PUBLIC_ONCE_APPROVED = new Set<MediaRow['purpose']>(['avatar', 'club_logo', 'club_cover', 'activity_cover']);
 
 /** Club media that staff with `club.profile` may see before approval. */
-const CLUB_PROFILE_PURPOSES = new Set<MediaRow['purpose']>(['club_logo', 'club_cover']);
 
 /**
  * Clients only ever upload to a staging key. `complete` copies the object once to the final key,
@@ -257,8 +262,8 @@ export class MediaService {
     }
   }
 
-  /** For `PATCH /v1/clubs/{clubId}`: the club's own validated media of the matching purpose. */
-  async assertUsableClubImage(clubId: string, mediaId: string, purpose: 'club_logo' | 'club_cover'): Promise<void> {
+  /** For club and activity images: the club's own validated media of the matching purpose. */
+  async assertUsableClubImage(clubId: string, mediaId: string, purpose: 'club_logo' | 'club_cover' | 'activity_cover'): Promise<void> {
     const row = await this.repo.findById(mediaId);
     const usable =
       row !== null &&
@@ -267,7 +272,7 @@ export class MediaService {
       (row.status === 'pending_moderation' || row.status === 'approved');
     if (!usable) {
       throw ProblemException.businessRule(
-        'INVALID_CLUB_MEDIA',
+        purpose === 'activity_cover' ? 'INVALID_ACTIVITY_MEDIA' : 'INVALID_CLUB_MEDIA',
         'Not a usable club image',
         `Use an image uploaded for this club with purpose "${purpose}" that passed validation.`,
       );
@@ -283,6 +288,22 @@ export class MediaService {
     if (!access.visible) return null;
     const link = access.download ? await this.downloadLink(row) : null;
     return { mediaId: row.id, status: row.status, url: link?.url ?? null, urlExpiresAt: link?.expiresAt ?? null };
+  }
+
+  /**
+   * Approved public images for listings, in one query: what anonymous visitors may see. Missing
+   * or not-yet-approved ids are simply absent from the map.
+   */
+  async publicImages(ids: readonly (string | null)[]): Promise<Map<string, { mediaId: string; status: 'approved'; url: string; urlExpiresAt: string }>> {
+    const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+    const result = new Map<string, { mediaId: string; status: 'approved'; url: string; urlExpiresAt: string }>();
+    if (wanted.length === 0) return result;
+    for (const row of await this.repo.findApproved(wanted)) {
+      if (!PUBLIC_ONCE_APPROVED.has(row.purpose)) continue;
+      const link = await this.downloadLink(row);
+      result.set(row.id, { mediaId: row.id, status: 'approved', url: link.url, urlExpiresAt: link.expiresAt });
+    }
+    return result;
   }
 
   /** The owner's view of their avatar, in any moderation state. */

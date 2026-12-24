@@ -27,11 +27,11 @@ export type MediaPurpose = z.infer<typeof MediaPurpose>;
 
 /** Purposes `POST /v1/media/uploads` accepts today. */
 export const UploadPurpose = z
-  .enum(['avatar', 'club_logo', 'club_cover', 'verification_document'])
+  .enum(['avatar', 'club_logo', 'club_cover', 'activity_cover', 'verification_document'])
   .meta({ id: 'UploadPurpose', description: 'Purposes currently open for upload' });
 
 /** Purposes owned by a club: they need `clubId`. */
-export const CLUB_PURPOSES = ['club_logo', 'club_cover', 'verification_document'] as const;
+export const CLUB_PURPOSES = ['club_logo', 'club_cover', 'activity_cover', 'verification_document'] as const;
 
 export const MediaKind = z.enum(['image', 'video', 'document']).meta({ id: 'MediaKind' });
 export const MediaStatus = z

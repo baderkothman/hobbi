@@ -42,13 +42,24 @@ The service layer enforces every rule here, and tests cover it. Rules that prote
 | BR-ACT-1 | New activities start as `draft`. Drafts are visible only to staff with `activities.manage`. |
 | BR-ACT-2 | Publishing requires that the club is `active` and `verified`, the subscription is `active` [Q-07], and there is at least one future `scheduled` session. All required fields must be present: title, category, location, price and capacity. |
 | BR-ACT-3 | Unpublishing removes the activity from discovery and from new bookings. Existing bookings are **kept**; cancelling them is a separate action on each session. An activity unpublished by an admin (`unpublished_by_admin`) cannot be republished by the club. |
-| BR-ACT-4 | Only a draft with no bookings can be deleted. Published or unpublished activities are archived instead. |
-| BR-ACT-5 | Session times are stored in UTC together with the venue's IANA time zone, and `ends_at` must be after `starts_at`. Sessions in the past cannot be created or moved. |
+| BR-ACT-4 | Only a draft with no bookings can be deleted (409 `ACTIVITY_NOT_DRAFT` otherwise). Published or unpublished activities are archived instead. *As built in M4: the endpoint inventory has no archive operation, so they can only be unpublished (Q-25, decided).* |
+| BR-ACT-5 | Session times are stored in UTC together with the venue's IANA time zone, and `ends_at` must be after `starts_at`. Sessions in the past cannot be created or moved, and only future `scheduled` sessions can be changed or cancelled. A session's own location overrides the activity's. Series keep a fixed **local** start time across daylight-saving changes: a local time that does not exist (clocks spring forward) moves forward by the gap; a local time that occurs twice (clocks fall back) takes its first occurrence. |
 | BR-ACT-6 | Capacity can never be set below the number of seats already reserved (409 `CAPACITY_BELOW_RESERVED`). |
 | BR-ACT-7 | When a session that has bookings changes its start time or location, every booked participant gets a notification. |
 | BR-ACT-8 | Cancelling a session cancels all its pending and approved bookings (`cancelled_by = club`), expires its waitlist, and notifies participants. |
-| BR-ACT-9 | A series generates sessions on a rolling horizon of 90 days (a daily job extends it). Editing a series changes only **future sessions with no bookings**. Ending a series stops generation and cancels future sessions that have no bookings; sessions that do have bookings are kept. |
+| BR-ACT-9 | A series generates sessions on a rolling horizon of 90 days (a daily job extends it). It yields **at most one session per local date**, so a session that was moved or cancelled is never generated again. Editing a series changes only **future sessions with no bookings that were not edited by hand**: they are replaced by sessions following the new rule. Hand-edited and booked sessions keep their time and settings. Ending a series stops generation and cancels future sessions that have no bookings (hand-edited ones included); sessions that do have bookings are kept. Without a capacity (none on the series and no activity default), nothing is generated until one is set. |
 | BR-ACT-10 | Price is shown for information only. **No payment is taken in the app**; activity payments happen directly with the club. |
+
+### Discovery
+
+| ID | Rule |
+|---|---|
+| BR-DSC-1 | Discovery lists only published activities of clubs that are `active` and `verified` and that have at least one upcoming `scheduled` session, each shown with its next matching session. Drafts, unpublished activities and activities of suspended clubs answer 404 to everyone except the club's staff with `activities.manage`. An activity whose club loses verification leaves search and recommendations; its direct link keeps working (admin rules arrive in M13). |
+| BR-DSC-2 | Text search matches the words of the title and description by prefix, case-insensitively, with every word required. It is accent-sensitive for now [Q-27]. Query syntax characters are treated as plain text. |
+| BR-DSC-3 | Searching near a point (radius 1 to 100 km, default 25) finds the activity's next session **at a venue within the radius**, and reports the great-circle distance to that venue. Sorting is by soonest session, or by distance. |
+| BR-DSC-4 | A parent category includes its sub-categories. `priceMax` compares within one currency and requires `currency`; there is no conversion [Q-26]. `free` means a price of 0. |
+| BR-DSC-5 | Recommendations are for explorers only and are rule-based (D-015): upcoming activities with free seats, ranked by matching the explorer's interests, then being within 25 km of their profile location, then starting soonest. Booking history and popularity join in M5, and followed clubs in M7. |
+| BR-DSC-6 | The club directory lists active clubs, verified or not (the badge shows which); `verifiedOnly` narrows it. A category filter keeps clubs with published activities in that category; a point keeps clubs with an active location in range. |
 
 ## 4. Bookings
 
@@ -262,6 +273,8 @@ stateDiagram-v2
   published --> archived: archive
   unpublished --> archived: archive
 ```
+
+*As built in M4:* `archived` exists in the schema, but no endpoint archives (Q-25, decided).
 
 ## 15. Campaigns
 

@@ -54,3 +54,7 @@ export const clubPermission = pgEnum('club_permission', [
 ]);
 export const invitationStatus = pgEnum('invitation_status', ['pending', 'accepted', 'revoked', 'expired']);
 export const membershipMode = pgEnum('membership_mode', ['open', 'approval']);
+export const activityStatus = pgEnum('activity_status', ['draft', 'published', 'unpublished', 'archived']);
+export const sessionStatus = pgEnum('session_status', ['scheduled', 'cancelled', 'completed']);
+export const seriesStatus = pgEnum('series_status', ['active', 'ended']);
+export const seriesFrequency = pgEnum('series_frequency', ['daily', 'weekly']);

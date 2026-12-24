@@ -7,3 +7,4 @@ export * from './categories.js';
 export * from './accounts.js';
 export * from './media.js';
 export * from './clubs.js';
+export * from './activities.js';

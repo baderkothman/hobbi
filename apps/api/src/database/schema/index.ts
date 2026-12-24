@@ -7,4 +7,5 @@ export * from './identity.js';
 export * from './catalog.js';
 export * from './media.js';
 export * from './clubs.js';
+export * from './activities.js';
 export * from './platform.js';

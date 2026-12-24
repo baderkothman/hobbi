@@ -203,6 +203,27 @@ A club needs an owner. Ownership transfer is out of scope (Q-19), and no admin e
 - **Decided (2026-12-24), implemented:** `POST /v1/me/deletion` answers 409 `OWNS_CLUBS` while the account owns any club. The owner must have support transfer or close the club first. This covers BR-ACC-9, which concerned owners with future bookings, more broadly.
 - Anonymizing a **manager** removes their manager seats and revokes pending invitations sent to their address. Club-owned media (logo, cover, verification documents) stays with the club.
 
+### Q-25 Archiving activities (raised in M4)
+
+BR-ACT-4 says published and unpublished activities are archived rather than deleted, but the endpoint inventory has no archive operation.
+
+- **Decided (2026-12-24): the default, as built.** No archive endpoint. `DELETE /v1/activities/{id}` answers 409 `ACTIVITY_NOT_DRAFT` for anything but a draft, and the club unpublishes instead. The schema already has the `archived` state, and archived activities cannot be edited or scheduled.
+- **Not chosen (can be revisited):** `POST /v1/activities/{activityId}/archive`, where archived activities would leave the club's default list but keep their history for bookings and reviews.
+
+### Q-26 Price filter and currencies (raised in M4)
+
+Activities carry their own ISO-4217 currency (Q-06). A maximum price only makes sense within one currency.
+
+- **Decided (2026-12-24): the default, as built.** `priceMax` requires `currency` (400 otherwise) and keeps activities priced in that currency at or below it. There is no conversion. `free=true` works across currencies.
+- **Revisit with Q-06:** if Hobbi is single-currency, `currency` can default to it.
+
+### Q-27 Accent-insensitive search (raised in M4)
+
+Search uses PostgreSQL's `simple` configuration (Q-06): lower-cased, but accents count, so `kezmuves` does not find `Kézműves`.
+
+- **Decided (2026-12-24): the default, as built.** Accent-sensitive.
+- **Option:** the `unaccent` extension, which ships with `postgres:17` and is available on Neon, wrapped in an immutable function inside the generated `search_vector` columns and applied to the query. It is a migration with no API change, to revisit with the language decision in Q-06.
+
 ---
 
 ## Part B: Architectural decisions
@@ -288,6 +309,10 @@ A club needs an owner. Ownership transfer is out of scope (Q-19), and no admin e
 
 - **Scheduled work:** `@nestjs/schedule` runs sweeps for offer expiry, reminders, scheduled campaigns, story expiry, deletion grace and pending-booking expiry. Each sweep claims rows with `FOR UPDATE SKIP LOCKED` and is idempotent.
 - **Side effects:** push and email go through an `outbox_events` table, written in the same transaction as the business change. A worker delivers them with bounded retries and backoff.
+- **Jobs so far** (all registered only when `JOBS_ENABLED=true`; times are the container's clock, UTC in the image):
+  - `media-sweep`, hourly: stale uploads, the rejected-media purge, staging orphans (M2).
+  - `account-deletion-sweep`, hourly: anonymization after the grace period (M1).
+  - `series-horizon`, daily at 03:00: extends recurring series to 90 days (M4).
 - `@nestjs/locks`, with a Drizzle store, is added only when there is more than one instance.
 - **Redis is not used in v1.** It becomes justified only for multi-instance Socket.IO or a distributed rate limiter.
 
@@ -393,5 +418,30 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **Club media:** `club_logo` and `club_cover` (needing `club.profile`, moderated, public once approved) and `verification_document` (owner only; PDF, JPEG or PNG; not publicly moderated; visible only to the owner, and to admins through the admin API). **PDF metadata is not stripped**, because those documents are never public. `activity_cover` opens in M4, with activities.
 - **Invitations** email arbitrary addresses, so they are rate-limited per account (20 per hour by default).
 - **The dev seed** sets one club `verified` directly. That is development data only; real clubs reach `verified` only through admin review.
+
+**M4 implementation notes (2026-12-24):**
+
+- **Publishing is one guarded `UPDATE`.** It checks all of BR-ACT-2 in its `WHERE`: club active and verified, subscription active, required fields, active category and location, not admin-locked, and a future scheduled session. When it changes nothing, one follow-up read names the first unmet condition (`CLUB_NOT_VERIFIED`, `SUBSCRIPTION_REQUIRED`, `ACTIVITY_INCOMPLETE`, `NO_UPCOMING_SESSION` or `ACTIVITY_LOCKED_BY_ADMIN`). So a concurrent change cannot slip between check and write.
+- **Other writes are guarded the same way.**
+  - Session edits require `scheduled`, a future start, `ends_at > starts_at` and `reserved_count <= capacity` in the statement itself.
+  - Activity edits are conditional on the status the checks saw, so a concurrent publish turns a field-clearing edit into a 409, never a published activity without a location.
+- **Visibility:** a draft or unpublished activity is 404 to everyone without `activities.manage`, including staff who have other permissions. A published one that they cannot manage gets 403 on writes. Sessions and series take their club from their activity.
+- **Series:** each generated session records `series_slot`, the local date it was generated for, under a unique index on `(series_id, series_slot)`.
+  - Generation is `INSERT … ON CONFLICT DO NOTHING`, so it is idempotent, and safe for concurrent runs and crashes.
+  - Moved or cancelled occurrences are never re-created.
+  - The daily job (03:00, `JOBS_ENABLED`) claims series with `FOR UPDATE SKIP LOCKED` and pages by id, so it always ends, even when some series stay due because they have no capacity.
+- **Time zones:** `Intl` only (Node 24 has no `Temporal`), in `zoned-time.ts` with unit tests covering both DST directions in both hemispheres. Session instants are stored in UTC with the venue zone. The server checks the zone exists (`INVALID_TIMEZONE`).
+- **Discovery SQL:** a `LATERAL` subquery picks each activity's first session matching the session filters (time window, free seats, and the point radius applied to that session's venue).
+  - Text search turns the input into prefix terms of letters and digits only (`toPrefixQuery`), so tsquery syntax never reaches PostgreSQL; fuzzed in the e2e tests.
+  - Geo uses a bounding box, then Haversine in SQL (D-015).
+  - Cursors are exact: the timestamp text or the float distance, plus the id. They are bound to the filters.
+  - Covers come from one batched query of approved images.
+  - Clubs gained a generated `search_vector`.
+- **Hand-offs:**
+  - **M5:** booking checks for draft deletion, series edits and series ending (today `reserved_count = 0` is exact, because no bookings exist yet); cancelling a session cascades to its bookings (BR-ACT-8); participants of unpublished activities or cancelled sessions need to see their own bookings even though the public gets 404; popularity in recommendations.
+  - **M6:** notifications for session time, location or cancellation changes (BR-ACT-7/8).
+  - **M7:** followed clubs in recommendations.
+  - **M13:** the admin unpublish sets `unpublished_by_admin`.
+- **Dev seed:** a published weekly activity (Tue and Thu, 18:30 Budapest) for `budapest-climbing`. Its sessions are generated from the series rule relative to the day of seeding, never from fixed dates.
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

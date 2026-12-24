@@ -14,6 +14,7 @@ import { AppStorageModule } from './infrastructure/storage/storage.module.js';
 import { AuditModule } from './common/audit/audit-log.service.js';
 import { PaginationModule } from './common/pagination/pagination.module.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
+import { ActivitiesModule } from './modules/activities/activities.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { ClubAccessModule } from './modules/clubs/club-access.service.js';
 import { ClubsModule } from './modules/clubs/clubs.module.js';
@@ -54,6 +55,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     MediaModule,
     ModerationModule,
     ClubsModule,
+    ActivitiesModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },

@@ -18,16 +18,16 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Interests onboarding | E | `discovery.listCategories`, `accounts.replaceInterests` | M1 ✅ |
 | | Account deletion and cancellation | E C | `accounts.requestDeletion`, `accounts.cancelDeletion`, plus the S anonymization job | M1 ✅ (BR-ACC-9 covered by Q-24: owners cannot delete) |
 | | Role-based authorization | all | Global deny-by-default guard and policies (D-003) | F4 (framework ✅); club staff access M3 ✅ (`ClubAccess`) |
-| Discovery | Browse and search activities | E (and anonymous visitors) | `discovery.searchActivities` | M4 |
+| Discovery | Browse and search activities | E (and anonymous visitors) | `discovery.searchActivities` | M4 ✅ |
 | | Browse categories | E | `discovery.listCategories` | M1 ✅ |
-| | Location and advanced filters | E | `discovery.searchActivities` (geo, date, price, availability) | M4 |
-| | Personalized recommendations | E | `discovery.listRecommendedActivities` | M4 |
-| | Discover clubs | E | `discovery.searchClubs` | M4 |
-| | Public club and activity details | E | `discovery.getClub`, `discovery.getActivity`, `discovery.listActivitySessions`, `activities.listForClub`, `clubs.listLocations` | M3/M4 (club details and locations ✅) |
-| Activities | Create, retrieve, update and delete draft activities | C | `activities.create`, `activities.listForClub`, `discovery.getActivity`, `activities.update`, `activities.deleteDraft` | M4 |
-| | Publish and unpublish | C | `activities.publish`, `activities.unpublish` | M4 |
-| | Schedules, locations, pricing and capacity | C | `activities.createSession`, `activities.updateSession`, `activities.cancelSession`, `activities.update`, `clubs.createLocation` | M4 |
-| | Recurring series | C S | `activities.createSeries`, `activities.listSeries`, `activities.updateSeries`, `activities.endSeries`, plus the S horizon job | M4 |
+| | Location and advanced filters | E | `discovery.searchActivities` (geo, date, price, availability) | M4 ✅ |
+| | Personalized recommendations | E | `discovery.listRecommendedActivities` | M4 ✅ (interests and location; booking history M5, follows M7) |
+| | Discover clubs | E | `discovery.searchClubs` | M4 ✅ |
+| | Public club and activity details | E | `discovery.getClub`, `discovery.getActivity`, `discovery.listActivitySessions`, `activities.listForClub`, `clubs.listLocations` | M3 ✅ / M4 ✅ |
+| Activities | Create, retrieve, update and delete draft activities | C | `activities.create`, `activities.listForClub`, `discovery.getActivity`, `activities.update`, `activities.deleteDraft` | M4 ✅ (archive pending Q-25) |
+| | Publish and unpublish | C | `activities.publish`, `activities.unpublish` | M4 ✅ |
+| | Schedules, locations, pricing and capacity | C | `activities.createSession`, `activities.updateSession`, `activities.cancelSession`, `activities.update`, `clubs.createLocation` | M4 ✅ |
+| | Recurring series | C S | `activities.createSeries`, `activities.listSeries`, `activities.updateSeries`, `activities.endSeries`, plus the S horizon job | M4 ✅ |
 | Bookings | Submit booking requests | E | `bookings.create` | M5 |
 | | Booking history and details | E C | `bookings.listMine`, `bookings.get`, `bookings.listForClub` | M5 |
 | | Approve, reject and cancel | C E | `bookings.approve`, `bookings.reject`, `bookings.cancel` | M5 |
