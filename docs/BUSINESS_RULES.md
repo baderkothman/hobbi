@@ -280,10 +280,10 @@ stateDiagram-v2
 
 | ID | Rule |
 |---|---|
-| BR-CMP-1 | Campaigns need the `campaigns.manage` permission and an active subscription [Q-07]. Types: `announcement`, `promotion` and `activity_reminder`. |
-| BR-CMP-2 | Audiences: `followers` (excluding those who muted the club for promotions), `members`, `past_participants` (approved bookings in the last 12 months), and `session_participants` (one session). Suspended and deleted users are always excluded. |
-| BR-CMP-3 | A campaign can be sent immediately (202 Accepted) or scheduled. Delivery is idempotent per recipient (`campaign_deliveries`), and rate limits are TBD [Q-16]. |
-| BR-CMP-4 | Only drafts can be edited or deleted. Only scheduled campaigns can be cancelled. |
+| BR-CMP-1 | Campaigns need the `campaigns.manage` permission and an active subscription [Q-07]. Types: `announcement`, `promotion` and `activity_reminder`. *As built in M11:* an active club as well (BR-CLB-9); no pricing or quota [Q-07]; promotions go to followers only, and a reminder goes to one upcoming session's participants [Q-56]. |
+| BR-CMP-2 | Audiences: `followers` (excluding those who muted the club for promotions), `members`, `past_participants` (approved bookings in the last 12 months), and `session_participants` (one session). Suspended and deleted users are always excluded. *As built in M11:* promotions go to unmuted followers only [Q-16, Q-56]; muted followers still get announcements [Q-54]; accounts awaiting deletion are excluded too [Q-55]; explorers only. |
+| BR-CMP-3 | A campaign can be sent immediately (202 Accepted) or scheduled. Delivery is idempotent per recipient (`campaign_deliveries`), and rate limits are TBD [Q-16]. *As built in M11:* push and in-app only, no frequency cap [Q-16]; conditions checked again at delivery, else `failed` [Q-57]. |
+| BR-CMP-4 | Only drafts can be edited or deleted. Only scheduled campaigns can be cancelled. *As built in M11:* `cancelled` is final [Q-57]. |
 
 ```mermaid
 stateDiagram-v2

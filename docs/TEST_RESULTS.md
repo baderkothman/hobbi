@@ -2,6 +2,50 @@
 
 This file records only checks that were actually run, newest first. A check that hasn't been run is listed under **Not run**, never as passed.
 
+## 2026-12-24: M11 (campaigns)
+
+Committed on `feat/backend-foundation` after M10 (`3f25ee5`). Nothing is pushed: the repository has no remote.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` / `typecheck` / `build` (forced) | ✅ 5 of 5, 8 of 8 and 5 of 5 tasks. Lint has 4 warnings, all in code from before M5. |
+| `pnpm test` (unit) | ✅ 247: validation 191, api-client 4, API 52 |
+| `pnpm test:int` | ✅ 64 |
+| `pnpm test:e2e` | ✅ 255: 4 new campaign tests, listed below |
+| Contract | ✅ 185 operations, each matching FEATURE_ENDPOINT_MATRIX exactly: the 7 `campaigns.*` operations and `admin.listCampaigns` added. Generation is deterministic; `openapi:check` runs after the commit. |
+| Migrations | ✅ `0015` (campaigns, campaign deliveries, three enums) generated; a further `drizzle-kit generate` finds no changes. Applied to the development database. |
+| Rebuilt image, fresh database | ✅ Rebuilt after the review fixes: 16 migrations; ran with jobs on for over a minute (the campaign sweep ran with no error); a campaign and the admin campaign list 401 anonymously; exit code 0. The temporary database was dropped. |
+| Mutation checks | ✅ Each of these, removed alone, makes a test fail: any audience clause (mute for promotions, active members, the 12-month window, past sessions only, approved bookings, approved session participants, active accounts); promotions to followers only; the reminder schedule check; any check repeated at delivery (club active, subscription active, reminder session not started); chaining the next batch. |
+
+**M11 end-to-end cases:**
+
+- **The audience matrix** covers 15 people:
+  - **who:** a follower, a muted follower, an active member, a pending member, and participants approved 1 month ago and 13 months ago;
+  - **bookings that don't count:** pending and cancelled ones, a pending booking in the upcoming session, and an approved one in another session;
+  - **accounts that are excluded:** suspended, awaiting deletion and deleted;
+  - plus a stranger.
+- **Expected recipients:**
+  - A promotion to followers reaches the follower alone; an announcement to followers adds the muted follower.
+  - Announcements to members reach the active member; to past participants, the recent participant.
+  - Session participants, and an activity reminder for that session, reach its approved participant only.
+  - Promotions to members, past participants or session participants get 400 (Q-16).
+  - Every campaign ends `sent` with the right count, and notifications carry the title, text and ids.
+- **Delivery and retries:**
+  - An `Idempotency-Key` replay returns the same 202. Extra relay runs and two direct re-dispatches still leave one delivery and one notification per person, and sending again gets 409.
+  - Scheduling in the past gets 422. A future schedule is not started early. Two concurrent sweeps start a due campaign once, and cancelling a sent campaign gets 409.
+  - Cancelling while the sweep runs (5 rounds): either cancelled with no deliveries, or 409 and `sent`.
+  - A lapsed subscription, or a suspended club, between scheduling and delivery ends `failed` with a reason and no deliveries.
+  - A reminder scheduled after its session's start gets 422; one whose session started before delivery ends `failed`.
+  - **Batches:** with a batch size of 2, five followers are reached through chained messages plus a direct re-dispatch, each exactly once (count 5).
+  - Dismissing a campaign notification works, and anonymizing a recipient deletes their delivery rows while the count stays.
+- **Rules and access:**
+  - A reminder to followers, `session_participants` without a session, a session with `followers`, a title over 80 and text over 500 characters get 400. Another club's session or activity gets 422.
+  - A manager without `campaigns.manage` and an explorer get 403, and another club's owner gets 404.
+  - Editing a draft works; an edit that breaks the type rules gets 422. Cancelling a draft gets 409.
+  - An unpaid club gets 422 `SUBSCRIPTION_REQUIRED` for create and send, while its history stays readable. A suspended club gets 422 for send.
+  - Once sent, editing and deleting get 409. A draft can be deleted.
+  - `admin.listCampaigns` filters by club; club accounts get 403. The dashboard counts sent and still-sending campaigns.
+
 ## 2026-12-24: M10 (reviews)
 
 Committed on `feat/backend-foundation` after M9 (`faaacb8`). Nothing is pushed: the repository has no remote.

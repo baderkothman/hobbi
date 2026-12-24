@@ -16,3 +16,4 @@ export * from './realtime.js';
 export * from './admin.js';
 export * from './community.js';
 export * from './reviews.js';
+export * from './campaigns.js';

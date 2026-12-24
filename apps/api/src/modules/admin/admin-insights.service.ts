@@ -20,7 +20,7 @@ interface AuditRow extends Record<string, unknown> {
 
 /**
  * Read-only platform views (M13): the dashboard, daily statistics and the audit log. Only what
- * exists is counted: campaigns join with M11. Admin accounts are never
+ * exists is counted. Admin accounts are never
  * counted as users.
  */
 @Injectable()
@@ -48,7 +48,9 @@ export class AdminInsightsService {
         (SELECT count(*)::int FROM bookings WHERE created_at > now() - interval '30 days') AS bookings_30d,
         (SELECT count(*)::int FROM posts WHERE status = 'active') AS visible_posts,
         (SELECT count(*)::int FROM stories WHERE status = 'active' AND expires_at > now()) AS live_stories,
-        (SELECT count(*)::int FROM reviews WHERE status = 'active') AS active_reviews`);
+        (SELECT count(*)::int FROM reviews WHERE status = 'active') AS active_reviews,
+        (SELECT count(*)::int FROM campaigns WHERE status = 'sent' AND sent_at > now() - interval '30 days') AS campaigns_30d,
+        (SELECT count(*)::int FROM campaigns WHERE status = 'sending') AS campaigns_sending`);
     const r = rows[0]!;
     return {
       queues: {
@@ -70,6 +72,8 @@ export class AdminInsightsService {
         visiblePosts: r.visible_posts!,
         liveStories: r.live_stories!,
         activeReviews: r.active_reviews!,
+        campaignsSentLast30Days: r.campaigns_30d!,
+        campaignsSending: r.campaigns_sending!,
       },
       generatedAt: new Date().toISOString(),
     };

@@ -111,6 +111,9 @@ export const ERROR_CODES = [
   // Reviews
   'REVIEW_NOT_ALLOWED',
   'REVIEW_EXISTS',
+  // Campaigns
+  'CAMPAIGN_INVALID_STATE',
+  'INVALID_CAMPAIGN_TARGET',
   // Idempotency-Key (API_STANDARDS §11), raised by @nestjs/idempotency
   'IDEMPOTENCY_KEY_REQUIRED',
   'IDEMPOTENCY_KEY_INVALID',

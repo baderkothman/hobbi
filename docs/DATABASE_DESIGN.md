@@ -384,15 +384,23 @@ erDiagram
   campaigns {
     uuid id PK
     uuid club_id FK
+    uuid created_by FK
     campaign_type type "announcement|promotion|activity_reminder"
     campaign_audience audience
+    uuid session_id FK "session_participants"
+    uuid activity_id FK "optional link"
+    text title "1..80"
+    text body "1..500"
     campaign_status status
     timestamptz scheduled_at
+    timestamptz sent_at
+    int recipient_count
+    text failure_reason
   }
   campaign_deliveries {
     uuid campaign_id PK
     uuid user_id PK
-    uuid notification_id FK
+    uuid notification_id FK "set null when dismissed"
   }
   audit_logs {
     uuid id PK
@@ -500,6 +508,7 @@ Each is listed with the query it serves.
 | `messages (conversation_id, created_at desc, id desc)` | message history |
 | `conversation_participants (user_id)` and `(club_id)`, unique `(conversation_id, user_id)` and `(conversation_id, club_id)` | inboxes; one row per side |
 | `message_broadcasts (club_id, created_at)` | a club's broadcasts |
+| `campaigns (club_id, created_at desc, id desc)` and `campaigns (scheduled_at) where status = 'scheduled'` | campaign history and the scheduling sweep |
 | `notifications (recipient_user_id, created_at desc)`, and a partial index `where read_at is null` | unread items |
 | `posts (community_club_id, pinned_at desc nulls last, created_at desc)` | club feed |
 | `posts (author_user_id, created_at desc)` | profile feed |

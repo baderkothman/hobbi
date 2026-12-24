@@ -26,6 +26,7 @@ import { MessagingModule } from './modules/messaging/messaging.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { CommunityModule } from './modules/community/community.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
+import { CampaignsModule } from './modules/campaigns/campaigns.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { ClubAccessModule } from './modules/clubs/club-access.service.js';
 import { ClubsModule } from './modules/clubs/clubs.module.js';
@@ -79,6 +80,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     MessagingModule,
     CommunityModule,
     ReviewsModule,
+    CampaignsModule,
     AdminModule,
   ],
   providers: [

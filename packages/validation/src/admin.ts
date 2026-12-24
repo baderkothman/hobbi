@@ -311,7 +311,7 @@ export type AuditLogPage = z.infer<typeof AuditLogPage>;
 
 // ------------------------------------------------------ dashboard and stats
 
-/** Counts of what exists today. Campaigns join with M11. */
+/** Counts across the platform. */
 export const AdminDashboard = z
   .object({
     queues: z.object({
@@ -333,6 +333,8 @@ export const AdminDashboard = z
       visiblePosts: z.int().meta({ description: 'Posts not hidden or removed (M9)' }),
       liveStories: z.int().meta({ description: 'Unexpired stories (M9)' }),
       activeReviews: z.int().meta({ description: 'Reviews not removed (M10)' }),
+      campaignsSentLast30Days: z.int().meta({ description: 'Campaigns sent in the last 30 days (M11)' }),
+      campaignsSending: z.int().meta({ description: 'Campaigns being delivered now; one that stays here is stuck (M11)' }),
     }),
     generatedAt: Timestamp,
   })
@@ -341,7 +343,7 @@ export const AdminDashboard = z
     examples: [
       {
         queues: { reports: 3, moderationOpen: 5, moderationEscalated: 1, verificationRequests: 2 },
-        totals: { explorers: 1200, clubAccounts: 40, suspendedUsers: 2, clubs: 35, verifiedClubs: 30, suspendedClubs: 1, publishedActivities: 90, upcomingSessions: 410, bookingsLast30Days: 860, visiblePosts: 5400, liveStories: 120, activeReviews: 310 },
+        totals: { explorers: 1200, clubAccounts: 40, suspendedUsers: 2, clubs: 35, verifiedClubs: 30, suspendedClubs: 1, publishedActivities: 90, upcomingSessions: 410, bookingsLast30Days: 860, visiblePosts: 5400, liveStories: 120, activeReviews: 310, campaignsSentLast30Days: 18, campaignsSending: 0 },
         generatedAt: EXAMPLE_AT,
       },
     ],

@@ -52,7 +52,7 @@ export class AdminOverviewController {
     operationId: 'admin.getDashboard',
     summary: 'Platform dashboard',
     description:
-      'The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users. Campaigns join with M11.',
+      'The work queues (reports, media moderation, club verification) and headline counts. Admin accounts are not counted as users.',
     auth: 'required',
     access: ADMIN,
     success: { status: 200, description: 'The dashboard', schema: AdminDashboard },

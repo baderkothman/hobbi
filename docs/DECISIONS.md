@@ -154,6 +154,10 @@ Each item is a proposed default:
 - **Proposed default:**
   - Promotional campaigns go only to followers who have not muted the club, and only as push and in-app notifications.
   - Email campaigns are out of scope.
+- **As built in M11:**
+  - Push and in-app only, no email.
+  - **No frequency cap** per club. None is invented; only the global request limit applies to `campaigns.send`, which API_STANDARDS §12 does not single out.
+  - **Consent: following a club counts as opting in to its promotions; muting or unfollowing opts out.** Whether promotions need an explicit opt-in is a legal question under EU rules (ePrivacy and GDPR) and **needs legal review**; it is not settled here.
 
 ### Q-17 Phone disclosure window
 
@@ -415,6 +419,36 @@ BR-REV-1 sets when reviews open, not when they close.
 
 - **Decided (2026-12-24): the default, as built.** no deadline.
 - **Option not taken:** close reviews a fixed time after the session ends (for example 30 days).
+
+### Q-54 Muted followers and campaigns that are not promotions (raised in M11)
+
+BR-SOC-2 and Q-48 say muting a club stops its **promotions**. BR-CMP-2 names muting only for the `followers` audience.
+
+- **Decided (2026-12-24): the default, as built.** muted followers are left out of promotions, which go to followers only (Q-16, Q-56). An `announcement` to followers still reaches them. Activity reminders go to session participants, so muting does not apply.
+- **Option not taken:** leave muted followers out of every campaign.
+
+### Q-55 Accounts awaiting deletion and campaigns (raised in M11)
+
+BR-CMP-2 always excludes suspended and deleted accounts, and says nothing about accounts awaiting deletion.
+
+- **Decided (2026-12-24): the default, as built.** they are excluded too. Campaigns reach active explorer accounts only.
+
+### Q-56 Which types go to which audiences (raised in M11)
+
+- **Decided (2026-12-24): the default, as built.**
+  - **A `promotion` goes to `followers` only**, as Q-16's accepted default says. Following is the opt-in, so members or past participants who do not follow (or muted) never get promotions.
+  - An `activity_reminder` concerns one upcoming session and goes to its participants (`session_participants` with `sessionId`). It cannot be scheduled at or after the session's start.
+  - `announcement` can go to any audience.
+  - `sessionId` is given only with `session_participants`; the session must be the club's and not cancelled.
+  - An optional `activityId` must be the club's.
+  - Titles are up to 80 characters and texts up to 500, the sizes notifications keep.
+
+### Q-57 Cancelled and failed campaigns (raised in M11)
+
+- **Decided (2026-12-24): the default, as built.**
+  - `cancelled` is final: a cancelled campaign cannot be sent again. Make a new draft instead.
+  - **At delivery, the conditions are checked again** before every batch. If the club was suspended, its subscription is no longer active, the session was cancelled, or (for a reminder) the session has already started, the campaign ends `failed` with the reason. People reached by earlier batches keep their notification, and `recipientCount` says how many. It is not retried; a new draft can be sent once things are fixed.
+  - **Anonymization** deletes a person's delivery rows; the campaign's recipient count stays as it was.
 
 ### Q-30 Seats held during the deletion grace period (raised in M5)
 
@@ -821,7 +855,7 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 
 **M13 implementation notes (2026-12-24, built before M9 to M12 at your request):**
 
-- **Scope:** 17 of the 18 remaining admin operations. `admin.listCampaigns` waits for campaigns (M11): there is nothing to list, and an empty endpoint would be a placeholder. The dashboard and statistics count only what exists, so posts, reviews and campaigns join with M9 to M11. Posts, comments, stories and reviews cannot be reported yet, so they cannot be removed either.
+- **Scope:** 17 of the 18 remaining admin operations; `admin.listCampaigns` followed in M11. It waited for campaigns (M11): there is nothing to list, and an empty endpoint would be a placeholder. The dashboard and statistics count only what exists, so posts, reviews and campaigns join with M9 to M11. Posts, comments, stories and reviews cannot be reported yet, so they cannot be removed either.
 - **Audit (BR-ADM-2):** every write records its audit entry in its own transaction, with the request id. A removal refused after its first writes rolls all of them back, audit and notifications included (tested). Two reads are audit-logged as well: the full user record (`admin.user.viewed`, RBAC) and a reported message (`admin.report.message_viewed`, private content).
 - **Suspension:**
   - **A user:** the status and audit change in one transaction. After commit, every web session and native token family is revoked, and live connections close with `session.revoked` (`suspended`). The person is emailed (Q-37).
@@ -886,5 +920,32 @@ The trials ran as one throwaway Vitest file against an in-process Nest 12.7.6 ap
 - **Anonymization** keeps reviews and replies (roadmap); nothing more is deleted.
 - **Mutation checks:** removing any of the 5 eligibility clauses (own booking, approved, ended, not absent, active club), the 2 summary filters, the block filter in the list or its moderator exception, the first-reply-only rule, or the skip for anonymized authors fails a test.
 - **Not built:** a notification when a club receives a review (no BR-NTF-2 type); clubs find new reviews by listing them.
+
+**M11 implementation notes (2026-12-24):**
+
+- **Billing (Q-07):**
+  - Creating and sending need `campaigns.manage`, an active club (BR-CLB-9) and a subscription with status `active` (`SUBSCRIPTION_REQUIRED`, as for publishing).
+  - **No pricing, quota, tier or per-message cost was added.** Anything like that is a decision for you.
+  - The campaign history stays readable when the club is suspended or unpaid.
+- **Audiences (BR-CMP-2):** one SQL rule per audience, always active explorer accounts (Q-55):
+  - `followers`: the only audience for promotions, and muted followers are left out of them (Q-54, Q-56);
+  - `members`: active memberships;
+  - `past_participants`: approved bookings of sessions that started in the last 12 months;
+  - `session_participants`: approved bookings of one session.
+
+  Blocks do not apply, because a campaign comes from the club (Q-34). A table-driven test checks each audience and type, and removing any audience clause, or either check repeated at delivery, fails it.
+- **Sending (BR-CMP-3):**
+  - `send` answers 202 for both now and later, and accepts `Idempotency-Key`.
+  - **Now:** the campaign becomes `sending` and an outbox message (`campaign.dispatch`, the campaign id only) is written in the same transaction.
+  - **Later:** a sweep every minute (with `JOBS_ENABLED`) claims due campaigns with `FOR UPDATE SKIP LOCKED` and queues the same message. Cancelling locks the row too, so cancel and the sweep never both win (tested).
+- **The fan-out** handles **one batch per outbox message**: `CAMPAIGN_FANOUT_BATCH`, default 1000.
+  - Each batch inserts deliveries for people not yet reached (the `campaign_deliveries` primary key) and notifies exactly those people with the `campaign` type (push and in-app).
+  - While people remain, it queues the next message, all in one transaction. The outbox inbox records the message in that same transaction, so each message runs exactly once and every handler call stays short.
+  - Redelivered messages, direct re-dispatches and repeated sweeps notify nobody twice. Tested with a batch size of 2 and 5 recipients.
+  - The club, its subscription and the session are checked again before every batch (Q-57).
+- **Known limit:** if a batch keeps failing until the outbox gives up (a dead letter), the campaign stays `sending`. The dashboard counts `campaignsSending`, and `admin.listCampaigns` filters by status to find such campaigns.
+- **Realtime counts** are pushed only to people with an open connection, so a campaign to many people does not run two count queries for each of them.
+- **`notification_id`** on a delivery clears itself when the notification is dismissed or deleted (`ON DELETE SET NULL`), so dismissing a campaign notification and anonymizing a recipient keep working (tested).
+- **Admin:** `admin.listCampaigns` (the M13 hand-off), with dashboard counts of campaigns sent in the last 30 days and campaigns still sending.
 
 **Sequencing changes from the roadmap:** the audit log, outbox and idempotency store each land with their first real consumer (M2, M5 and M6) instead of as empty F4 skeletons.

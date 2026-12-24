@@ -100,6 +100,8 @@ export const EnvSchema = z
     REPORT_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(20),
     /** Messages sent per account per minute (API_STANDARDS §12). */
     MESSAGE_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(60),
+    /** Recipients per campaign fan-out batch; each batch is one outbox message and one transaction (M11). */
+    CAMPAIGN_FANOUT_BATCH: z.coerce.number().int().min(1).max(10000).default(1000),
     /** Broadcasts to activity participants per account per hour (BR-MSG-6). */
     BROADCAST_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(30),
     MAIL_FROM: z.string().min(3).default('Hobbi <no-reply@example.com>'),

@@ -16,7 +16,7 @@ import { AdminPolicy } from './admin.policy.js';
 
 /**
  * M13: platform administration (BR-ADM-1..5). Media moderation and club verification, built in M2
- * and M3, keep their own modules. Campaign monitoring arrives with campaigns (M11).
+ * and M3, keep their own modules, and so does campaign monitoring (`admin.listCampaigns`, M11).
  */
 @Module({
   imports: [AuthModule, MediaModule, MessagingModule],

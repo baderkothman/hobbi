@@ -100,3 +100,6 @@ export const membershipStatus = pgEnum('membership_status', ['pending', 'active'
 export const postVisibility = pgEnum('post_visibility', ['public', 'followers', 'members']);
 /** Posts, comments and stories: `hidden` by club moderators, `removed` by admins (Q-38). */
 export const contentStatus = pgEnum('content_status', ['active', 'hidden', 'removed']);
+export const campaignType = pgEnum('campaign_type', ['announcement', 'promotion', 'activity_reminder']);
+export const campaignAudience = pgEnum('campaign_audience', ['followers', 'members', 'past_participants', 'session_participants']);
+export const campaignStatus = pgEnum('campaign_status', ['draft', 'scheduled', 'sending', 'sent', 'cancelled', 'failed']);

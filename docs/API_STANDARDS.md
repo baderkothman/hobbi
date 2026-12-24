@@ -141,7 +141,7 @@ GET /v1/me/bookings?limit=20&cursor=eyJ…
 - `PUT` and `DELETE` are idempotent by definition.
 - These creating `POST` endpoints accept an optional `Idempotency-Key` header (1 to 255 printable ASCII characters; a UUID is recommended):
   - `bookings.create` (kept for 24 hours; since M5)
-  - `campaigns.send` (M11)
+  - `campaigns.send` (kept for 24 hours; since M11)
   - `media.initiateUpload` (kept for 5 minutes only, because a replay returns the same presigned upload URL, which lives about 10 minutes; since M5)
   - `messaging.sendMessage`, which uses `clientMessageId` in the body instead
   - `messaging.broadcastToParticipants` (kept for 24 hours; since M8)

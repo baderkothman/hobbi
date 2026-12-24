@@ -14,3 +14,4 @@ export * from './social.js';
 export * from './messaging.js';
 export * from './community.js';
 export * from './platform.js';
+export * from './campaigns.js';

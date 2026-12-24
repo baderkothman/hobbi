@@ -99,10 +99,10 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Upload verification documents | C | `media.initiateUpload` (`purpose=verification_document`), `verification.submit` | M3 ✅ |
 | | Submit verification requests | C | `verification.submit`, `verification.respondToInfoRequest` | M3 ✅ |
 | | Verification status | C | `verification.getStatus` | M3 ✅ |
-| Campaigns | Create and send audience campaigns | C | `campaigns.create`, `campaigns.update`, `campaigns.deleteDraft`, `campaigns.send`, `campaigns.cancelScheduled` | M11 |
-| | Campaign history | C | `campaigns.listForClub`, `campaigns.get` | M11 |
-| | Promotional announcements | C | `campaigns.send` (`type=promotion`) | M11 |
-| | Additional activity reminders | C S | `campaigns.send` (`type=activity_reminder`) | M11 |
+| Campaigns | Create and send audience campaigns | C | `campaigns.create`, `campaigns.update`, `campaigns.deleteDraft`, `campaigns.send`, `campaigns.cancelScheduled` | M11 ✅ |
+| | Campaign history | C | `campaigns.listForClub`, `campaigns.get` | M11 ✅ |
+| | Promotional announcements | C | `campaigns.send` (`type=promotion`) | M11 ✅ |
+| | Additional activity reminders | C S | `campaigns.send` (`type=activity_reminder`) | M11 ✅ |
 | Analytics & Exports | Club performance | C | `analytics.getClubOverview` | M12 |
 | | Booking, activity, participant and follower statistics | C | `analytics.getBookingStats`, `analytics.getActivityStats`, `analytics.getParticipantStats`, `analytics.getFollowerStats` | M12 |
 | | Exports of bookings, participants and followers to CSV | C | `exports.exportBookings`, `exports.exportParticipants`, `exports.exportFollowers` | M12 |
@@ -113,7 +113,7 @@ Every feature is **Planned** unless marked ✅. A ✅ is added when the feature 
 | | Verification review (approve, reject, request info) | A | `admin.listVerificationRequests`, `admin.getVerificationRequest`, `admin.approveVerification`, `admin.rejectVerification`, `admin.requestVerificationInfo` | M3 ✅ |
 | | Media moderation queues (approve, reject, escalate) | A | `admin.listModerationCases`, `admin.getModerationCase`, `admin.approveModerationCase`, `admin.rejectModerationCase`, `admin.escalateModerationCase` | M2 ✅ |
 | | Reports (dismiss, remove content) | A | `admin.listReports`, `admin.getReport`, `admin.dismissReport`, `admin.removeReportedContent` | M13 ✅ |
-| | Monitor subscriptions and campaigns | A | `subscriptions.listAll`, `admin.listCampaigns` | `subscriptions.listAll` M3 ✅; `admin.listCampaigns` with campaigns (M11) |
+| | Monitor subscriptions and campaigns | A | `subscriptions.listAll`, `admin.listCampaigns` | `subscriptions.listAll` M3 ✅; `admin.listCampaigns` M11 ✅ |
 | | Audit logs | A | `admin.listAuditLogs`, with `AuditLogService` from F4 | M13 ✅ |
 | System & Health | Health, database, storage, readiness and liveness | S | `health.live`, `health.ready` | F1 ✅ |
 | | Structured errors and logging | S | Problem+json filter, JSON logger and redaction | F1 ✅ |

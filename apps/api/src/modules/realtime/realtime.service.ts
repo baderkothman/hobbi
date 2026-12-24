@@ -64,6 +64,8 @@ export class RealtimeService {
   async pushUserCounts(userId: string): Promise<void> {
     if (!this.ns) return;
     try {
+      // Nobody connected, nothing to count: large fan-outs (campaigns) skip almost everyone.
+      if ((await this.ns.in(userRoom(userId)).fetchSockets()).length === 0) return;
       const [inbox, notifications] = await Promise.all([inboxCounts(this.db, { userId }), this.unreadNotifications(userId)]);
       this.emit(userRoom(userId), 'unread.counts', { notifications, conversations: inbox.conversations });
     } catch (error) {
@@ -75,6 +77,7 @@ export class RealtimeService {
   async pushClubCounts(clubId: string): Promise<void> {
     if (!this.ns) return;
     try {
+      if ((await this.ns.in(inboxRoom(clubId)).fetchSockets()).length === 0) return;
       const inbox = await inboxCounts(this.db, { clubId });
       this.emit(inboxRoom(clubId), 'unread.counts', { clubId, conversations: inbox.conversations });
     } catch (error) {

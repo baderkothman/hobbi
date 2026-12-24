@@ -212,6 +212,8 @@ export class AccountsRepository {
       await tx.execute(sql`DELETE FROM post_likes WHERE user_id IN (${idList})`);
       await tx.execute(sql`DELETE FROM stories WHERE author_user_id IN (${idList}) AND acting_club_id IS NULL`);
       await tx.execute(sql`DELETE FROM club_memberships WHERE user_id IN (${idList})`);
+      // Campaign delivery rows link a person to the campaigns they received; counts stay on the campaign (Q-57).
+      await tx.execute(sql`DELETE FROM campaign_deliveries WHERE user_id IN (${idList})`);
 
       await tx
         .update(userProfiles)
