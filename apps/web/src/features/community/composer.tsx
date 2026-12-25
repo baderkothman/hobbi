@@ -22,7 +22,8 @@ type Visibility = 'public' | 'followers' | 'members';
  * simple). The image uploads privately and shows only to the author until approved (BR-COM-3). In
  * a community (`communityClubId`), members-only posts are offered and are the default.
  */
-export function Composer({ community }: { community?: { id: string; name: string } }) {
+/** `actAs`: staff with `community.moderate` post as the club in its own community (C15). */
+export function Composer({ community, actAs }: { community?: { id: string; name: string }; actAs?: boolean }) {
   const { m, f, errorMessage } = useI18n();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -38,6 +39,7 @@ export function Composer({ community }: { community?: { id: string; name: string
             body: body.trim(),
             visibility,
             ...(community ? { communityClubId: community.id } : {}),
+            ...(community && actAs ? { actingClubId: community.id } : {}),
             mediaIds: media.map((x) => x.id),
           },
         }),

@@ -69,7 +69,7 @@ export const clubNav: NavGroup[] = [
     items: [
       { label: 'inbox', icon: InboxIcon, path: '/club/{clubId}/messages', screen: 'C18', ready: true, permission: 'messaging' },
       { label: 'members', icon: UsersIcon, path: '/club/{clubId}/members', screen: 'C14', ready: true, permission: 'community.moderate' },
-      { label: 'posts', icon: ImageIcon, path: '/club/{clubId}/community', screen: 'C15', ready: false, permission: 'community.moderate' },
+      { label: 'posts', icon: ImageIcon, path: '/club/{clubId}/community', screen: 'C15', ready: true, permission: 'community.moderate' },
       { label: 'reports', icon: FlagIcon, path: '/club/{clubId}/reports', screen: 'C16', ready: true, permission: 'community.moderate' },
       { label: 'reviews', icon: StarIcon, path: '/club/{clubId}/reviews', screen: 'C21', ready: true },
     ],
@@ -77,10 +77,10 @@ export const clubNav: NavGroup[] = [
   {
     label: 'groupGrow',
     items: [
-      { label: 'campaigns', icon: MegaphoneIcon, path: '/club/{clubId}/campaigns', screen: 'C19', ready: false, permission: 'campaigns.manage' },
-      { label: 'audience', icon: BellRingIcon, path: '/club/{clubId}/audience', screen: 'C17', ready: false, permission: 'analytics.view' },
-      { label: 'analytics', icon: BarChart3Icon, path: '/club/{clubId}/analytics', screen: 'C22', ready: false, permission: 'analytics.view' },
-      { label: 'exports', icon: DownloadIcon, path: '/club/{clubId}/exports', screen: 'C23', ready: false, permission: 'exports.download' },
+      { label: 'campaigns', icon: MegaphoneIcon, path: '/club/{clubId}/campaigns', screen: 'C19', ready: true, permission: 'campaigns.manage' },
+      { label: 'audience', icon: BellRingIcon, path: '/club/{clubId}/audience', screen: 'C17', ready: true, permission: 'analytics.view' },
+      { label: 'analytics', icon: BarChart3Icon, path: '/club/{clubId}/analytics', screen: 'C22', ready: true, permission: 'analytics.view' },
+      { label: 'exports', icon: DownloadIcon, path: '/club/{clubId}/exports', screen: 'C23', ready: true, permission: 'exports.download' },
     ],
   },
   {

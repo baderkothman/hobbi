@@ -135,6 +135,11 @@ export default function SchedulePage() {
                 <div className="flex items-center gap-2">
                   <StatusBadge domain="activity" status={a.status} />
                   {a.status === 'published' ? (
+                    <Link href={`/${locale}/club/${clubId}/broadcast?activityId=${a.id}`} className={buttonVariants({ variant: 'ghost' })} data-testid="activity-broadcast">
+                      {m.clubGrow.messageParticipants}
+                    </Link>
+                  ) : null}
+                  {a.status === 'published' ? (
                     <ConfirmButton
                       trigger={
                         <AlertDialogTrigger asChild>
