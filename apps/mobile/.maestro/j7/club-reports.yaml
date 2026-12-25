@@ -1,0 +1,53 @@
+# J7 (native), the club: C16 from the dashboard; hide the spam post, then escalate the other report.
+# Reporters are never shown (the script also checks the API).
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: dashboard-reports
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: dashboard-reports
+    direction: DOWN
+- tapOn:
+    id: dashboard-reports
+- extendedWaitUntil:
+    visible: Advertising in the community.
+    timeout: 20000
+- assertNotVisible: ${REPORTER_NAME}
+- takeScreenshot: screenshots/j7-club-reports
+# The oldest report is first: the spam post. Hide it.
+- tapOn:
+    id: club-report-hide
+    index: 0
+- extendedWaitUntil:
+    visible: Hide this content?
+    timeout: 10000
+- tapOn:
+    text: Hide
+- extendedWaitUntil:
+    notVisible: Advertising in the community.
+    timeout: 20000
+# Then escalate the remaining one.
+- extendedWaitUntil:
+    visible: Targets another member.
+    timeout: 20000
+- tapOn:
+    id: club-report-escalate
+- extendedWaitUntil:
+    visible: Escalate this report?
+    timeout: 10000
+- tapOn:
+    text: Escalate
+- extendedWaitUntil:
+    notVisible: Targets another member.
+    timeout: 20000
+- tapOn:
+    id: club-reports-escalated
+- extendedWaitUntil:
+    visible: Escalated to Hobbi. Only the Hobbi team can act on it now.
+    timeout: 20000
+- takeScreenshot: screenshots/j7-club-escalated

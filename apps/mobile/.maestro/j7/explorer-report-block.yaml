@@ -1,0 +1,103 @@
+# J7 (native), the explorer: report a post (E27), block a person from E16 (lands on E26), report the
+# blocked person's message from the read-only thread (long-press), then unblock in E26.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+# --- E12 → E27: report the post ---------------------------------------------------------------------
+- openLink: ${APP_URL}/--/post/${POST_ID}
+- extendedWaitUntil:
+    visible:
+      id: post-report
+    timeout: 30000
+- tapOn:
+    id: post-report
+- extendedWaitUntil:
+    visible:
+      id: report-reason-spam
+    timeout: 20000
+- tapOn:
+    id: report-reason-spam
+- tapOn:
+    id: report-details
+- inputText: Advertising in the community.
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: report-send
+- extendedWaitUntil:
+    visible: Report sent. Thank you, we review every report.
+    timeout: 20000
+- takeScreenshot: screenshots/j7-report-sent
+- tapOn: OK
+# --- E16: block (confirmed), then E26 lists the person -----------------------------------------------
+- openLink: ${APP_URL}/--/person/${PEST_ID}
+- extendedWaitUntil:
+    visible:
+      id: person-block
+    timeout: 30000
+- tapOn:
+    id: person-block
+- extendedWaitUntil:
+    visible: Block ${PEST_NAME}?
+    timeout: 10000
+# iOS keeps the screen's own Block button in the hierarchy under the alert; Android's dialog is its own window.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Block
+          index: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: (?i)block
+- extendedWaitUntil:
+    visible:
+      id: blocked-person
+    timeout: 20000
+- assertVisible: ${PEST_NAME}
+- takeScreenshot: screenshots/j7-blocked
+# --- E19: read-only, and the message is still reportable --------------------------------------------
+- openLink: ${APP_URL}/--/conversation/${CONVERSATION_ID}
+- extendedWaitUntil:
+    visible: Answer me right now.
+    timeout: 30000
+- assertVisible: You can’t reply in this conversation.
+- longPressOn:
+    id: message-report
+- extendedWaitUntil:
+    visible:
+      id: report-reason-harassment
+    timeout: 20000
+- tapOn:
+    id: report-reason-harassment
+- tapOn:
+    id: report-send
+- extendedWaitUntil:
+    visible: Report sent. Thank you, we review every report.
+    timeout: 20000
+- tapOn: OK
+# --- E26: unblock -----------------------------------------------------------------------------------
+- openLink: ${APP_URL}/--/blocked
+- extendedWaitUntil:
+    visible:
+      id: unblock
+    timeout: 30000
+- tapOn:
+    id: unblock
+- tapOn:
+    text: OK
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: blocked-empty
+    timeout: 20000
+- takeScreenshot: screenshots/j7-unblocked

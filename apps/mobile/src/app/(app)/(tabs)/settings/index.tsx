@@ -103,6 +103,13 @@ export default function Settings() {
           </Text>
         </Pressable>
       </Link>
+      <Link href="/(app)/blocked" asChild>
+        <Pressable accessibilityRole="link" style={{ minHeight: 52, justifyContent: 'center' }} testID="settings-blocked">
+          <Text tone="accent" weight="semibold">
+            {m.safety.blockedTitle}
+          </Text>
+        </Pressable>
+      </Link>
       {__DEV__ ? (
         <Link href="/dev/gallery" asChild>
           <Pressable accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>

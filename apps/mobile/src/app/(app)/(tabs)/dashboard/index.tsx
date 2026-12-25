@@ -93,6 +93,7 @@ export default function Dashboard() {
                 </Card>
               ) : null}
               <Button variant="secondary" title={m.members.title} onPress={() => router.push('/club/members')} testID="dashboard-members" />
+              <Button variant="secondary" title={m.safety.clubReportsTitle} onPress={() => router.push('/club/reports')} testID="dashboard-reports" />
               <Button variant="secondary" title={m.locations.title} onPress={() => router.push('/club/locations')} />
             </>
           );

@@ -8,6 +8,7 @@ import { Button, Notice, Screen, Segmented, Text } from '@/components/ui';
 import { Composer, PostCard } from '@/features/community';
 import { useOpenConversation } from '@/features/messaging';
 import { useI18n } from '@/lib/i18n';
+import { ReportButton } from '@/features/safety';
 import { api, useMe } from '@/lib/session';
 
 type Tab = 'about' | 'activities' | 'posts';
@@ -127,6 +128,7 @@ export default function ClubProfile() {
               {m.clubProfile.muted}
             </Text>
           ) : null}
+          <ReportButton targetType="club" targetId={clubId} testID="club-report" />
         </View>
       )}
       <Segmented label={c.name} value={tab} onChange={setTab} options={(['about', 'activities', 'posts'] as const).map((t) => ({ value: t, label: m.clubProfile.tabs[t] }))} />

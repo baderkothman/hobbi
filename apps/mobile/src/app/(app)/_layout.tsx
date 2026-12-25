@@ -37,6 +37,9 @@ export default function AppLayout() {
         <Stack.Screen name="waitlist/[entryId]" options={{ title: m.offer.title, headerLargeTitle: false }} />
         <Stack.Screen name="media/[mediaId]" options={{ title: m.mediaStatus.title, headerLargeTitle: false }} />
         <Stack.Screen name="security" options={{ title: m.security.title, headerLargeTitle: false }} />
+        <Stack.Screen name="report" options={{ title: m.safety.report, headerLargeTitle: false, presentation: 'modal' }} />
+        <Stack.Screen name="blocked" options={{ title: m.safety.blockedTitle, headerLargeTitle: false }} />
+        <Stack.Screen name="club/reports" options={{ title: m.safety.clubReportsTitle, headerLargeTitle: false }} />
       </Stack>
     </RealtimeProvider>
   );

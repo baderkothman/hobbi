@@ -6,15 +6,17 @@ import { ActivityIndicator, Alert, View } from 'react-native';
 import { LoadMore, QueryState } from '@/components/kit';
 import { Button, Card, Screen, Text, TextField } from '@/components/ui';
 import { PostCard } from '@/features/community';
+import { ReportButton } from '@/features/safety';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { api } from '@/lib/session';
+import { api, useMe } from '@/lib/session';
 
 /** E12 on native: the post, oldest-first comments, adding one, deleting what `viewer` allows. */
 export default function PostDetail() {
   const { postId } = useLocalSearchParams<{ postId: string }>();
   const { m, errorMessage } = useI18n();
   const fmt = useFormat();
+  const me = useMe();
   const queryClient = useQueryClient();
   const params = { path: { postId } };
   const post = useQuery({ queryKey: apiKey('/v1/posts/{postId}', params), queryFn: () => unwrap(api.GET('/v1/posts/{postId}', { params })) });
@@ -57,6 +59,7 @@ export default function PostDetail() {
         {(p) => (
           <>
             <PostCard post={p} link={false} />
+            {!p.viewer.canEdit ? <ReportButton targetType="post" targetId={p.id} testID="post-report" /> : null}
             {p.viewer.canDelete ? (
               <Button
                 variant="ghost"
@@ -91,6 +94,7 @@ export default function PostDetail() {
               </Text>
             </View>
             <Text>{c.body}</Text>
+            {c.author && c.author.id !== me.data?.id ? <ReportButton targetType="comment" targetId={c.id} testID="comment-report" /> : null}
             {c.viewer.canDelete ? <Button variant="ghost" title={m.community.deleteComment} onPress={() => removeComment.mutate(c.id)} /> : null}
           </Card>
         ))

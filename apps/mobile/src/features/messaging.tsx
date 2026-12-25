@@ -11,6 +11,7 @@ import { useI18n } from '@/lib/i18n';
 import { api } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
 import { addMessage, conversationKey, messagesKey } from './message-cache';
+import { openReport } from './safety';
 
 type Message = components['schemas']['MessageView'];
 type Conversation = components['schemas']['ConversationView'];
@@ -89,7 +90,7 @@ export function Inbox({ asClubId }: { asClubId?: string }) {
  * A club's replies are sent and shown as the club (BR-MSG-2).
  */
 export function Thread({ conversationId }: { conversationId: string }) {
-  const { m, errorMessage } = useI18n();
+  const { m, f, errorMessage } = useI18n();
   const { colors } = useTheme();
   const fmt = useFormat();
   const insets = useSafeAreaInsets();
@@ -165,7 +166,19 @@ export function Thread({ conversationId }: { conversationId: string }) {
           renderItem={({ item }) =>
             item.kind === 'message' ? (
               <View testID={item.message.mine ? 'message-mine' : 'message-theirs'} style={{ gap: 2 }}>
-                {bubble(item.message.mine, item.message.removed ? m.messages.removed : item.message.body)}
+                {!item.message.mine && !item.message.removed && item.message.kind !== 'system' ? (
+                  <Pressable
+                    onLongPress={() => openReport('message', item.message.id)}
+                    accessibilityActions={[{ name: 'report', label: m.safety.report }]}
+                    onAccessibilityAction={(e) => e.nativeEvent.actionName === 'report' && openReport('message', item.message.id)}
+                    accessibilityHint={f(m.safety.reportTitle, { target: m.safety.targets.message })}
+                    testID="message-report"
+                  >
+                    {bubble(false, item.message.body)}
+                  </Pressable>
+                ) : (
+                  bubble(item.message.mine, item.message.removed ? m.messages.removed : item.message.body)
+                )}
                 <Text size="xs" tone="muted" style={{ alignSelf: item.message.mine ? 'flex-end' : 'flex-start' }}>
                   {fmt.date(item.message.createdAt)}
                   {item.message.id === seenId ? ` · ${m.messages.seen}` : ''}
