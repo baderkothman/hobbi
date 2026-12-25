@@ -58,7 +58,8 @@ export function RegisterForm() {
       setForm((f) => ({ ...f, password: '', dateOfBirth: '' }));
       await queryClient.invalidateQueries({ queryKey: meKey });
       markSignedIn();
-      router.replace(next ? safeNext(next, locale) : `/${locale}/home`);
+      // Explorers choose interests first (A06, skippable); club accounts go on to register a club.
+      router.replace(next ? safeNext(next, locale) : accountType === 'explorer' ? `/${locale}/onboarding/interests` : `/${locale}/home`);
     },
     onError: (error) => {
       if (error instanceof ApiError && error.failure.kind === 'validation') setErrors(error.failure.fields as Partial<Record<Fields, string>>);

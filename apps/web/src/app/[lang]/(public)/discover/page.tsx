@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { apiKey, flattenPages, nextCursor, unwrap } from '@hobbi/api-client';
 import { categoryName } from '@hobbi/i18n';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -122,6 +123,9 @@ export default function DiscoverPage() {
       ) : (
         <h1 className="text-2xl font-semibold md:text-3xl">{m.discover.title}</h1>
       )}
+      <Link href={`/${locale}/clubs`} className="-mt-3 self-start text-sm font-medium underline-offset-4 hover:underline" data-testid="discover-clubs">
+        {m.explore.findClubs}
+      </Link>
       <form
         role="search"
         className="glass glass-regular flex items-center gap-2 rounded-full p-1.5 ps-4"

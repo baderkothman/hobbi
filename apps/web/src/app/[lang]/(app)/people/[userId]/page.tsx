@@ -3,6 +3,7 @@
 import { apiKey, unwrap } from '@hobbi/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BanIcon, CheckIcon, MessageCircleIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ConfirmButton, Page, PageHeader, QueryView, useFormat } from '@/components/kit';
@@ -14,7 +15,7 @@ import { api, useMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
 /**
- * E16: name, bio, counts, follow, message, block and report. Connections (E17) and posts later.
+ * E16: name, bio, counts, follow, message, block and report. Counts open connections (E17).
  * Club accounts never follow or block people, but can report them. A blocked person answers 404
  * (BR-SAF-1), so after blocking the page moves to E26 instead of refetching.
  */
@@ -51,7 +52,13 @@ export default function Person() {
               title={<bdi>{p.displayName}</bdi>}
               lead={
                 <>
-                  {f(m.person.followers, { n: fmt.number(p.followerCount) })} · {f(m.person.following, { n: fmt.number(p.followingCount) })}
+                  <Link href={`/${locale}/people/${userId}/connections?tab=followers`} className="underline-offset-4 hover:underline" data-testid="person-followers">
+                    {f(m.person.followers, { n: fmt.number(p.followerCount) })}
+                  </Link>
+                  {' · '}
+                  <Link href={`/${locale}/people/${userId}/connections?tab=following`} className="underline-offset-4 hover:underline">
+                    {f(m.person.following, { n: fmt.number(p.followingCount) })}
+                  </Link>
                   {p.viewer.followsYou ? ` · ${m.person.followsYou}` : ''}
                 </>
               }

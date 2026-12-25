@@ -52,7 +52,7 @@ export const explorerNav: NavItem[] = [
   { label: 'community', icon: UsersIcon, path: '/community', screen: 'E11', ready: true },
   { label: 'bookings', icon: CalendarDaysIcon, path: '/bookings', screen: 'E07', ready: true },
   { label: 'messages', icon: MessageCircleIcon, path: '/messages', screen: 'E18', ready: true },
-  { label: 'profile', icon: UserIcon, path: '/me', screen: 'E22', ready: false },
+  { label: 'profile', icon: UserIcon, path: '/me', screen: 'E22', ready: true },
 ];
 
 export const clubNav: NavGroup[] = [
