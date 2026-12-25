@@ -69,6 +69,10 @@ env:
 - scrollUntilVisible:
     element:
       id: sign-out
+# Settings is now longer than the screen (J7 added "Blocked people"): finish scrolling before the tap,
+# or a tap during the scroll's momentum lands on the tab bar.
+- scroll
+- waitForAnimationToEnd
 - tapOn:
     id: sign-out
 - extendedWaitUntil:

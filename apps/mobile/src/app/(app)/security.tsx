@@ -1,19 +1,21 @@
 import { apiKey, unwrap } from '@hobbi/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
-import { Button, Card, Notice, Screen, StatusBadge, Text } from '@/components/ui';
+import { Button, Card, Notice, Screen, StatusBadge, Text, TextField } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
-import { api, useSession } from '@/lib/session';
+import { api, meKey, useMe, useSession } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
 
 const sessionsKey = apiKey('/v1/auth/sessions');
 
-/** E25 (native): where you're signed in, sign out of other devices, sign out. */
+/** E25 (native): where you're signed in, sign out of other devices, sign out; E28: delete the account. */
 export default function Security() {
   const { m, f, formatRelative, errorMessage } = useI18n();
   const { colors } = useTheme();
   const { signOut } = useSession();
+  const me = useMe();
   const queryClient = useQueryClient();
   const sessions = useQuery({ queryKey: sessionsKey, queryFn: () => unwrap(api.GET('/v1/auth/sessions')) });
   const invalidate = () => queryClient.invalidateQueries({ queryKey: sessionsKey });
@@ -64,6 +66,55 @@ export default function Security() {
         ) : null}
       </Card>
       <Button variant="secondary" title={m.common.signOut} onPress={() => void signOut()} />
+      {me.data && me.data.accountType !== 'admin' ? <DeleteAccount /> : null}
     </Screen>
+  );
+}
+
+/**
+ * E28 on native: the current password and a confirmation; the account then enters its grace period
+ * and the app moves to the restricted session (A09). Refusals show as localized API errors.
+ */
+function DeleteAccount() {
+  const { m, errorMessage } = useI18n();
+  const queryClient = useQueryClient();
+  const [password, setPassword] = useState('');
+  const request = useMutation({
+    mutationFn: () => unwrap(api.POST('/v1/me/deletion', { body: { password } })),
+    onSuccess: async () => {
+      setPassword('');
+      await queryClient.invalidateQueries({ queryKey: meKey });
+    },
+  });
+  return (
+    <Card testID="delete-account-card" style={{ gap: 10 }}>
+      <Text size="l" weight="semibold" accessibilityRole="header">
+        {m.deleteAccount.title}
+      </Text>
+      <Text tone="muted">{m.deleteAccount.body}</Text>
+      <TextField
+        label={m.deleteAccount.password}
+        value={password}
+        onChangeText={(v) => (setPassword(v), request.reset())}
+        secureTextEntry
+        autoComplete="current-password"
+        textContentType="password"
+        error={request.isError ? errorMessage(request.error) : undefined}
+        testID="delete-password"
+      />
+      <Button
+        variant="destructive"
+        title={m.deleteAccount.submit}
+        disabled={!password}
+        loading={request.isPending}
+        testID="delete-account"
+        onPress={() =>
+          Alert.alert(m.deleteAccount.confirmTitle, m.deleteAccount.confirmBody, [
+            { text: m.common.cancel, style: 'cancel' },
+            { text: m.deleteAccount.confirm, style: 'destructive', onPress: () => request.mutate() },
+          ])
+        }
+      />
+    </Card>
   );
 }

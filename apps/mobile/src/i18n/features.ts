@@ -560,6 +560,15 @@ export const featuresEn = {
     handled: 'Done',
     escalatedReadOnly: 'Escalated to Hobbi. Only the Hobbi team can act on it now.',
   },
+  deleteAccount: {
+    title: 'Delete account',
+    body: 'Your account is deleted after a 14-day grace period. Until then you can sign in only to cancel the deletion. After that, your personal details are removed.',
+    password: 'Current password',
+    submit: 'Delete my account',
+    confirm: 'Delete',
+    confirmTitle: 'Delete your account?',
+    confirmBody: 'You are signed out of every other device now. You have 14 days to change your mind.',
+  },
 };
 
 export const featuresAr: typeof featuresEn = {
@@ -1118,5 +1127,14 @@ export const featuresAr: typeof featuresEn = {
     resolution: 'ملاحظة: {note}',
     handled: 'تم',
     escalatedReadOnly: 'صُعّد إلى هوبي. فريق هوبي وحده يمكنه التصرف فيه الآن.',
+  },
+  deleteAccount: {
+    title: 'حذف الحساب',
+    body: 'يُحذف حسابك بعد مهلة 14 يومًا. حتى ذلك الحين يمكنك تسجيل الدخول فقط لإلغاء الحذف، ثم تُزال بياناتك الشخصية.',
+    password: 'كلمة المرور الحالية',
+    submit: 'احذف حسابي',
+    confirm: 'حذف',
+    confirmTitle: 'هل تحذف حسابك؟',
+    confirmBody: 'يتم تسجيل خروجك من كل الأجهزة الأخرى الآن. لديك 14 يومًا لتغيير رأيك.',
   },
 };

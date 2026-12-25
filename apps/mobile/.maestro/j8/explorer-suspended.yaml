@@ -1,0 +1,23 @@
+# J8 (native), suspension: signed in with realtime connected; the script suspends the account through
+# the admin API meanwhile, and the app signs out at once with a neutral notice.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- tapOn: Settings
+- scrollUntilVisible:
+    element:
+      id: realtime-status
+- extendedWaitUntil:
+    visible: "Realtime connection: Connected"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: signed-out-suspended
+    timeout: 120000
+- assertVisible: This account is suspended, so you were signed out.
+- takeScreenshot: screenshots/j8-suspended

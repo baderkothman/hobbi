@@ -29,6 +29,7 @@ export const en = {
     passwordRequired: 'Enter your password.',
     expired: 'Your session ended. Sign in again to continue.',
     signedOut: 'You signed out.',
+    suspended: 'This account is suspended, so you were signed out.',
   },
   settings: {
     title: 'Settings',
@@ -118,6 +119,7 @@ export const ar: Messages = {
     passwordRequired: 'أدخل كلمة المرور.',
     expired: 'انتهت جلستك. سجّل الدخول مرة أخرى للمتابعة.',
     signedOut: 'سجّلت الخروج.',
+    suspended: 'تم تعليق هذا الحساب، لذا سُجّل خروجك.',
   },
   settings: {
     title: 'الإعدادات',

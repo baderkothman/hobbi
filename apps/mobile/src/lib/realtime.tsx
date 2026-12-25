@@ -50,6 +50,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     const offs = [
       client.on('session.revoked', ({ reason }) => {
         if (reason === 'token_expired') refreshThenConnect();
+        // J8: a suspension signs the app out at once, with a neutral notice on the welcome screen.
+        else if (reason === 'suspended') end('suspended');
         else void queryClient.invalidateQueries({ queryKey: meKey });
       }),
       client.on('unread.counts', (data) => {

@@ -15,6 +15,7 @@ Real API, no mocks. Prerequisites:
 | `rtl-language.yaml` | Arabic UI; in Expo Go the layout direction can't flip (G-13), so a restart notice shows |
 | `arabic-dates.yaml` | FD-07 / G-16: Arabic relative times through the Intl polyfill, with Western digits |
 | `gallery.yaml` | X03; asserts the glass implementation (`-e GLASS=liquid-glass` on iOS 26, `-e GLASS=blur` on Android 12+) |
+| `j8/run.mjs` | J8 account lifecycle: E28 deletion into A09 and "Keep my account"; then a suspension through the admin API while the app is signed in, which signs it out with a neutral notice. |
 | `j7/run.mjs` | J7 safety: report a post (E27), block from E16 into E26, report the blocked person's message from the read-only thread, unblock; the club hides and escalates in C16; the admin's removal goes through the API and the author is notified. |
 | `j5/run.mjs` | J5 community and messaging: follow and request to join, approval in C14, like and comment, post with a photo in review, live messaging with the thread open (the club replies through the API meanwhile), and a club reply from its inbox. |
 | `j6/run.mjs` | J6 moderation and appeal: the admin rejects an explorer's post image (API; admin is web-only), the explorer opens the notification into E29 and appeals, the admin approves the appeal (API), and E29 shows Approved. |

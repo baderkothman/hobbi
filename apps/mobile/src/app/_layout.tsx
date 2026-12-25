@@ -4,10 +4,10 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } f
 import { NotoSansArabic_400Regular, NotoSansArabic_500Medium, NotoSansArabic_600SemiBold, NotoSansArabic_700Bold } from '@expo-google-fonts/noto-sans-arabic';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nProvider } from '@/lib/i18n';
@@ -77,11 +77,19 @@ function Gate() {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
 
-  if (!ready) return null;
   const signedIn = status === 'signedIn' && !!account;
   const pending = signedIn && account.status === 'pending_deletion';
   const admin = signedIn && !pending && account.accountType === 'admin';
   const member = signedIn && !pending && !admin;
+  // Leaving the deletion grace period (A09 "Keep my account", J8), the guard removes the current
+  // screen and the protected stack is left with nothing to show: go to the role's home explicitly.
+  const wasPending = useRef(pending);
+  useEffect(() => {
+    if (wasPending.current && member) router.replace('/');
+    wasPending.current = pending;
+  }, [pending, member]);
+
+  if (!ready) return null;
 
   return (
     <>

@@ -1,0 +1,50 @@
+# J8 (native), deletion: E28 with the password, the restricted session (A09), then "Keep my account".
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- tapOn: Settings
+- extendedWaitUntil:
+    visible: Sessions, password and sign-out
+    timeout: 30000
+- tapOn: Sessions, password and sign-out
+- extendedWaitUntil:
+    visible: Where you're signed in
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: delete-password
+    direction: DOWN
+- tapOn:
+    id: delete-password
+- inputText: ${PASSWORD}
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: delete-account
+    direction: DOWN
+- tapOn:
+    id: delete-account
+- extendedWaitUntil:
+    visible: Delete your account?
+    timeout: 10000
+- tapOn:
+    text: (?i)delete
+- extendedWaitUntil:
+    visible:
+      id: pending-deletion-title
+    timeout: 30000
+- assertVisible: Your account is scheduled for deletion
+- takeScreenshot: screenshots/j8-pending-deletion
+- tapOn:
+    id: keep-account
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 30000
+- takeScreenshot: screenshots/j8-kept

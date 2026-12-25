@@ -19,7 +19,7 @@ export default function PendingDeletion() {
   return (
     <Screen scroll={false} edges={['top', 'bottom']} contentStyle={{ justifyContent: 'center', alignItems: 'center' }}>
       <ArchArt />
-      <Text size="2xl" weight="bold" accessibilityRole="header" style={{ textAlign: 'center' }}>
+      <Text size="2xl" weight="bold" accessibilityRole="header" style={{ textAlign: 'center' }} testID="pending-deletion-title">
         {m.pendingDeletion.title}
       </Text>
       {scheduled ? (
@@ -29,7 +29,7 @@ export default function PendingDeletion() {
       ) : null}
       {keep.isError ? <Notice tone="danger" text={errorMessage(keep.error)} /> : null}
       <View style={{ alignSelf: 'stretch', gap: 10 }}>
-        <Button title={m.pendingDeletion.keep} loading={keep.isPending} onPress={() => keep.mutate()} />
+        <Button title={m.pendingDeletion.keep} loading={keep.isPending} onPress={() => keep.mutate()} testID="keep-account" />
         <Button variant="ghost" title={m.common.signOut} onPress={() => void signOut()} />
       </View>
     </Screen>

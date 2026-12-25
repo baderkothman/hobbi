@@ -62,7 +62,7 @@ export function createQueryClient(onUnauthenticated: () => void): QueryClient {
 }
 
 type Status = 'restoring' | 'signedOut' | 'signedIn';
-type EndReason = 'expired' | 'signedOut' | null;
+type EndReason = 'expired' | 'signedOut' | 'suspended' | null;
 
 export interface RegisterInput {
   accountType: 'explorer' | 'club';
@@ -93,6 +93,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const end = useCallback(
     (reason: EndReason) => {
       accessToken = null;
+      // A suspension revoked every token: forget the stored one too, so no refresh is attempted.
+      if (reason === 'suspended') void store.clear().catch(() => undefined);
       queryClient.clear();
       setEndReason(reason);
       setStatus('signedOut');

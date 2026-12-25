@@ -26,7 +26,7 @@ export default function Welcome() {
         </Text>
         <Text size="l">{m.welcome.lead}</Text>
         {rtl !== I18nManager.isRTL ? <Notice text={m.settings.restartNeeded} /> : null}
-        {endReason === 'expired' ? <Notice text={m.signIn.expired} /> : endReason === 'signedOut' ? <Notice text={m.signIn.signedOut} /> : null}
+        {endReason === 'expired' ? <Notice text={m.signIn.expired} /> : endReason === 'signedOut' ? <Notice text={m.signIn.signedOut} /> : endReason === 'suspended' ? <View testID="signed-out-suspended"><Notice text={m.signIn.suspended} /></View> : null}
         <View style={{ gap: 10, marginTop: 8 }}>
           <Button testID="welcome-sign-in" title={m.welcome.signIn} onPress={() => router.push('/(auth)/sign-in')} />
           <Button testID="welcome-register" variant="secondary" title={m.register.create} onPress={() => router.push('/(auth)/register')} />

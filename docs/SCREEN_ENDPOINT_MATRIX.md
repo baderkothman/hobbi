@@ -8,7 +8,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 **Phase 3 (2026-12-24):** the screens marked **Built** below are done.
 
-**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. **J2 (waitlist offer):** E10 and E20 are built on web and native. **J3 (club onboarding):** A03 and the club setup screens are built on web and native; J3 runs end to end on both. Native uses the account's first club (C02, the switcher, is not built). **J4 (session day):** C10–C12 are built on web and native. **J5 (community and messaging):** E06, E11–E13, E16 (minimal), E18, E19, C14 and C18 on web and native; stories (E14), people search (E15), connections (E17), broadcast (C13) and community management (C15–C17) are not built; block and report belong to J7. **J6 (moderation and appeal):** AD09 and AD10 on web (admin is web-only, FD-03), E29 on web and native. **J7 (safety):** E27 report, block on E16, E26 and C16 on web and native; AD11 and AD12 on web. `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
+**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. **J2 (waitlist offer):** E10 and E20 are built on web and native. **J3 (club onboarding):** A03 and the club setup screens are built on web and native; J3 runs end to end on both. Native uses the account's first club (C02, the switcher, is not built). **J4 (session day):** C10–C12 are built on web and native. **J5 (community and messaging):** E06, E11–E13, E16 (minimal), E18, E19, C14 and C18 on web and native; stories (E14), people search (E15), connections (E17), broadcast (C13) and community management (C15–C17) are not built; block and report belong to J7. **J6 (moderation and appeal):** AD09 and AD10 on web (admin is web-only, FD-03), E29 on web and native. **J8 (account lifecycle):** E28 on web and native; A09 and the suspension sign-out verified on both. **J7 (safety):** E27 report, block on E16, E26 and C16 on web and native; AD11 and AD12 on web. `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
 
 **Coverage:**
 
@@ -29,8 +29,8 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | A05 Reset password | Password reset | `auth.resetPassword` | n/a | Planned ⚠ G-09 (native) |
 | A06 Interests | Interests onboarding | `discovery.listCategories`, `accounts.replaceInterests` | n/a | Planned |
 | A07 Accept invitation | Manager invitations | `clubs.acceptManagerInvitation` | n/a | Planned ⚠ G-09 (native) |
-| A08 Session expired | Session handling | `auth.refreshToken` (native, single-flight) | `session.revoked` | **Built W N** (W dialog; N returns to welcome with notice) |
-| A09 Pending deletion | Restricted session | `accounts.getMe`, `accounts.cancelDeletion`, `auth.logout` | n/a | **Built W N** (not yet exercised end to end) |
+| A08 Session expired | Session handling | `auth.refreshToken` (native, single-flight) | `session.revoked` | **Built W N** (W dialog; N returns to welcome with notice). A `session.revoked` that is not an expiry signs out with its reason (W: the sign-in notice; N: a suspension notice), verified in J8 |
+| A09 Pending deletion | Restricted session | `accounts.getMe`, `accounts.cancelDeletion`, `auth.logout` | n/a | **Built W N**, exercised end to end in J8 (request, restricted routing, keep) |
 
 ## 2. Explorer
 
@@ -63,7 +63,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | E25 Security | Sessions, password, sign out | `auth.listSessions`, `auth.revokeSession`, `auth.revokeOtherSessions`, `auth.changePassword`, `auth.logout` | `session.revoked` | **Built W**; **N** without change password |
 | E26 Blocked people | Blocking | `safety.listBlocks`, `safety.unblockPerson` | n/a | **Built W N** |
 | E27 Report | Reporting | `safety.createReport` | n/a | **Built W N**: for people, posts, comments, messages, clubs and activities (N: a modal screen); reasons, details required for "other" |
-| E28 Delete account | Account deletion | `accounts.requestDeletion`, `accounts.cancelDeletion` | `session.revoked` | Planned |
+| E28 Delete account | Account deletion | `accounts.requestDeletion`, `accounts.cancelDeletion` | `session.revoked` | **Built W N**: a card on E25; password, confirmation, then A09; refusals (wrong password, `OWNS_CLUBS`) shown inline |
 | E29 Media status | Moderation state, appeals | `media.get`, `media.createAppeal`, `media.delete` | `notification.created` (`moderation.decided`) | **Built W N**: status, one appeal, appeal state, delete; reached from the `moderation.decided` notification (no list of own uploads, G-02) |
 | E30 Push permission | Push devices | `notifications.registerPushDevice`, `notifications.unregisterPushDevice` | n/a | Blocked: Q-11 and a development build |
 
