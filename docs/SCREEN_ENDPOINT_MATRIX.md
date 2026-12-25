@@ -8,7 +8,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 **Phase 3 (2026-12-24):** the screens marked **Built** below are done.
 
-**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. **J2 (waitlist offer):** E10 and E20 are built on web and native. **J3 (club onboarding):** A03 and the club setup screens are built on web and native; J3 runs end to end on both. Native uses the account's first club (C02, the switcher, is not built). **J4 (session day):** C10–C12 are built on web and native. **J5 (community and messaging):** E06, E11–E13, E16 (minimal), E18, E19, C14 and C18 on web and native; stories (E14), people search (E15), connections (E17), broadcast (C13) and community management (C15–C17) are not built; block and report belong to J7. **J6 (moderation and appeal):** AD09 and AD10 on web (admin is web-only, FD-03), E29 on web and native. **J8 (account lifecycle):** E28 on web and native; A09 and the suspension sign-out verified on both. **J7 (safety):** E27 report, block on E16, E26 and C16 on web and native; AD11 and AD12 on web. `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
+**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. **J2 (waitlist offer):** E10 and E20 are built on web and native. **J3 (club onboarding):** A03 and the club setup screens are built on web and native; J3 runs end to end on both. Native uses the account's first club (C02, the switcher, is not built). **J4 (session day):** C10–C12 are built on web and native. **J5 (community and messaging):** E06, E11–E13, E16 (minimal), E18, E19, C14 and C18 on web and native; stories (E14), people search (E15), connections (E17), broadcast (C13) and community management (C15–C17) are not built; block and report belong to J7. **J6 (moderation and appeal):** AD09 and AD10 on web (admin is web-only, FD-03), E29 on web and native. **J8 (account lifecycle):** E28 on web and native; A09 and the suspension sign-out verified on both. **J7 (safety):** E27 report, block on E16, E26 and C16 on web and native; AD11 and AD12 on web. **Admin console (2026-12-26):** AD01–AD06 and AD13–AD15 on web (FD-03). `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
 
 **Coverage:**
 
@@ -102,21 +102,21 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 | Screen | Feature | Operations | Status |
 |---|---|---|---|
-| AD01 Dashboard | Platform dashboard and statistics | `admin.getDashboard`, `admin.getPlatformStats` | Planned |
-| AD02 Users | User management | `admin.listUsers` | Planned |
-| AD03 User detail | Suspension and restoration | `admin.getUser`, `admin.suspendUser`, `admin.restoreUser` | Planned |
-| AD04 Clubs | Club management | `admin.listClubs` | Planned |
-| AD05 Club detail | Club suspension, subscription | `admin.getClub`, `admin.suspendClub`, `admin.restoreClub`, `subscriptions.setStatus` | Planned |
-| AD06 Activities | Activity management, unpublish | `admin.listActivities`, `admin.unpublishActivity` | Planned ⚠ G-01 |
+| AD01 Dashboard | Platform dashboard and statistics | `admin.getDashboard`, `admin.getPlatformStats` | **Built W** (queues open their lists; totals; daily counts in UTC, last 30 days by default) |
+| AD02 Users | User management | `admin.listUsers` | **Built W** (search, account type, status) |
+| AD03 User detail | Suspension and restoration | `admin.getUser`, `admin.suspendUser`, `admin.restoreUser` | **Built W** (suspend and restore with a reason of at least 3 characters; club roles; audit log link) |
+| AD04 Clubs | Club management | `admin.listClubs` | **Built W** (search, status, verification) |
+| AD05 Club detail | Club suspension, subscription | `admin.getClub`, `admin.suspendClub`, `admin.restoreClub`, `subscriptions.setStatus` | **Built W** (suspend, restore, subscription set by hand with a note; links to its activities, campaigns and audit log). The current period end is not shown, because `AdminClubView` doesn't carry it |
+| AD06 Activities | Activity management, unpublish | `admin.listActivities`, `admin.unpublishActivity` | **Built W** (status, search, locked-only, per club; unpublish with a reason) ⚠ G-01 interim: summary only, link to activity reports |
 | AD07 Verification queue | Club verification | `admin.listVerificationRequests` | **Built W** |
 | AD08 Verification review | Document review, decisions | `admin.getVerificationRequest`, `admin.approveVerification`, `admin.rejectVerification`, `admin.requestVerificationInfo` | **Built W** |
 | AD09 Moderation queue | Media moderation, appeals | `admin.listModerationCases` | **Built W**: new uploads or appeals, by status, oldest first |
 | AD10 Moderation case | Approve, reject, escalate | `admin.getModerationCase`, `admin.approveModerationCase`, `admin.rejectModerationCase`, `admin.escalateModerationCase` | **Built W**: preview, appeal statement, approve, reject with reason, escalate with note |
 | AD11 Reports | Safety reports | `admin.listReports` | **Built W**: the queue (escalated plus open reports outside any club), by status and target type |
 | AD12 Report detail | Resolution, content removal | `admin.getReport`, `admin.dismissReport`, `admin.removeReportedContent` | **Built W**: reporter (admin only), the target as it is now, dismiss with a note, remove (or suspend a person or club) with a reason and an optional author suspension |
-| AD13 Campaign monitoring | Campaign monitoring | `admin.listCampaigns` | Planned |
-| AD14 Subscription monitoring | Subscription monitoring | `subscriptions.listAll` | Planned |
-| AD15 Audit log | Audit logs | `admin.listAuditLogs` | Planned |
+| AD13 Campaign monitoring | Campaign monitoring | `admin.listCampaigns` | **Built W** (status, per club; read-only) |
+| AD14 Subscription monitoring | Subscription monitoring | `subscriptions.listAll` | **Built W** (status; each row opens AD05) |
+| AD15 Audit log | Audit logs | `admin.listAuditLogs` | **Built W** (filters: action, target type, target id, actor; metadata on demand) |
 
 ## 5. Cross-cutting
 

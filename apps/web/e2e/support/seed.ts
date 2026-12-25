@@ -25,7 +25,10 @@ async function ok<T>(res: Awaited<ReturnType<APIRequestContext['get']>>, label: 
 
 export async function newAccount(accountType: 'club' | 'explorer', name: string): Promise<Account> {
   const email = `web-e2e-${accountType}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
-  const api = await request.newContext({ baseURL: API, extraHTTPHeaders: headers });
+  // Explicitly empty: inside a test, `request.newContext` inherits the test's `use` options, so a spec
+  // that runs as a signed-in role would register with that role's cookie, and the API's session-fixation
+  // defence would then end the role's session.
+  const api = await request.newContext({ baseURL: API, extraHTTPHeaders: headers, storageState: { cookies: [], origins: [] } });
   await ok(await api.post('/v1/auth/register', { data: { accountType, email, password: password(), displayName: name, dateOfBirth: '1990-05-01', client: 'web' } }), 'register');
   await ok(await api.post('/v1/auth/login', { data: { email, password: password(), client: 'web' } }), 'login');
   return { email, name, api };

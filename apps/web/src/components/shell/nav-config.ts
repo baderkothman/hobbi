@@ -97,7 +97,7 @@ export const clubNav: NavGroup[] = [
 ];
 
 export const adminNav: NavGroup[] = [
-  { label: 'overview', items: [{ label: 'overview', icon: LayoutGridIcon, path: '/admin', screen: 'AD01', ready: false }] },
+  { label: 'overview', items: [{ label: 'overview', icon: LayoutGridIcon, path: '/admin', screen: 'AD01', ready: true }] },
   {
     label: 'queues',
     items: [
@@ -109,17 +109,17 @@ export const adminNav: NavGroup[] = [
   {
     label: 'directory',
     items: [
-      { label: 'users', icon: UsersIcon, path: '/admin/users', screen: 'AD02', ready: false },
-      { label: 'clubs', icon: LayoutGridIcon, path: '/admin/clubs', screen: 'AD04', ready: false },
-      { label: 'activities', icon: ClipboardListIcon, path: '/admin/activities', screen: 'AD06', ready: false },
+      { label: 'users', icon: UsersIcon, path: '/admin/users', screen: 'AD02', ready: true },
+      { label: 'clubs', icon: LayoutGridIcon, path: '/admin/clubs', screen: 'AD04', ready: true },
+      { label: 'activities', icon: ClipboardListIcon, path: '/admin/activities', screen: 'AD06', ready: true },
     ],
   },
   {
     label: 'monitoring',
     items: [
-      { label: 'campaigns', icon: MegaphoneIcon, path: '/admin/campaigns', screen: 'AD13', ready: false },
-      { label: 'subscriptions', icon: ScrollTextIcon, path: '/admin/subscriptions', screen: 'AD14', ready: false },
-      { label: 'auditLog', icon: ClockIcon, path: '/admin/audit-logs', screen: 'AD15', ready: false },
+      { label: 'campaigns', icon: MegaphoneIcon, path: '/admin/campaigns', screen: 'AD13', ready: true },
+      { label: 'subscriptions', icon: ScrollTextIcon, path: '/admin/subscriptions', screen: 'AD14', ready: true },
+      { label: 'auditLog', icon: ClockIcon, path: '/admin/audit-logs', screen: 'AD15', ready: true },
     ],
   },
 ];

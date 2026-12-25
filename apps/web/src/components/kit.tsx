@@ -135,6 +135,7 @@ export function ConfirmButton({
   confirmLabel,
   reasonLabel,
   reasonRequired,
+  reasonMinLength = 0,
   onConfirm,
   pending,
   variant = 'destructive',
@@ -145,6 +146,8 @@ export function ConfirmButton({
   confirmLabel: string;
   reasonLabel?: string;
   reasonRequired?: boolean;
+  /** Disables the confirm button until the reason has this many characters (e.g. the API's 3 for admin actions). */
+  reasonMinLength?: number;
   onConfirm: (reason: string) => void;
   pending?: boolean;
   variant?: 'destructive' | 'default';
@@ -170,7 +173,7 @@ export function ConfirmButton({
           <AlertDialogCancel>{m.common.cancel}</AlertDialogCancel>
           <AlertDialogAction
             className={variant === 'destructive' ? 'bg-coral-soft text-coral-ink hover:bg-coral-soft' : undefined}
-            disabled={pending || (reasonRequired && reason.trim().length === 0)}
+            disabled={pending || (reasonRequired && reason.trim().length === 0) || reason.trim().length < reasonMinLength}
             onClick={() => onConfirm(reason.trim())}
           >
             {confirmLabel}
