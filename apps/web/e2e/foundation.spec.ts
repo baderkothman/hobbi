@@ -88,7 +88,7 @@ test.describe('sign-in (A02)', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/en\/settings\/security$/);
     await expect(page.getByRole('heading', { name: 'Sign-in and security' })).toBeVisible();
-    await page.getByRole('button', { name: 'Account' }).click();
+    await page.getByRole('button', { name: 'Account', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/en\/sign-in\?reason=logout$/);
     await expect(page.getByText('You signed out.')).toBeVisible();

@@ -617,4 +617,13 @@ export const featuresAr: Shape<typeof featuresEn> = {
     suspended: 'تم التعليق',
     dismissed: 'تم رفض البلاغ',
   },
+  deleteAccount: {
+    title: 'حذف الحساب',
+    body: 'يُحذف حسابك بعد مهلة 14 يومًا. حتى ذلك الحين يمكنك تسجيل الدخول فقط لإلغاء الحذف، ثم تُزال بياناتك الشخصية.',
+    password: 'كلمة المرور الحالية',
+    submit: 'احذف حسابي',
+    confirmTitle: 'هل تحذف حسابك؟',
+    confirmBody: 'يتم تسجيل خروجك من كل الأجهزة الأخرى الآن. لديك 14 يومًا لتغيير رأيك.',
+    passwordRequired: 'أدخل كلمة المرور للتأكيد.',
+  },
 };

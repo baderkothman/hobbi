@@ -3,9 +3,12 @@
 import { createRealtime, type IoFactory, type RealtimeClient, type RealtimeEvents } from '@hobbi/api-client';
 import { addMessage, conversationKey, messagesKey } from '@/features/messaging/message-cache';
 import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { io } from 'socket.io-client';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSessionState } from '@/components/providers';
 import { meKey } from './api';
+import { useI18n } from './i18n-context';
 import { apiBaseUrl } from './env';
 
 export const unreadKey = ['hobbi', 'realtime', 'unread'] as const;
@@ -27,6 +30,18 @@ const RealtimeContext = createContext<RealtimeValue>({ client: null, connected: 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [value, setValue] = useState<RealtimeValue>({ client: null, connected: false });
+  const router = useRouter();
+  const { locale } = useI18n();
+  const { markSignedOut } = useSessionState();
+  // The socket lives as long as the provider; the sign-out path reads the latest router and locale.
+  const endSession = useRef<(reason: string) => void>(() => undefined);
+  useEffect(() => {
+    endSession.current = (reason) => {
+      markSignedOut();
+      queryClient.clear();
+      router.replace(`/${locale}/sign-in?reason=${reason}`);
+    };
+  }, [markSignedOut, queryClient, router, locale]);
 
   useEffect(() => {
     const client = createRealtime({
@@ -37,8 +52,13 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       onUnauthorized: () => void queryClient.invalidateQueries({ queryKey: meKey }),
     });
     const offs = [
-      // A revoked or rotated session: re-check the account; a 401 then opens the expired dialog.
-      client.on('session.revoked', () => void queryClient.invalidateQueries({ queryKey: meKey })),
+      // The server ended this sign-in (J8): suspension, a password change or reset elsewhere, a revoke
+      // from another device, or a sign-out in another tab. Sign out here too, with a neutral notice
+      // naming why. Only an expired token keeps the page and opens the expired dialog (drafts stay).
+      client.on('session.revoked', ({ reason }) => {
+        if (reason === 'token_expired') void queryClient.invalidateQueries({ queryKey: meKey });
+        else endSession.current(reason);
+      }),
       client.on('unread.counts', (data) => {
         if ('notifications' in data) queryClient.setQueryData(unreadKey, data);
         else queryClient.setQueryData(clubUnreadKey(data.clubId), data.conversations);

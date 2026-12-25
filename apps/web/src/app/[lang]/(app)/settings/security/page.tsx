@@ -3,6 +3,7 @@
 import { ApiError, apiKey, unwrap } from '@hobbi/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LaptopIcon, LogOutIcon, SmartphoneIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { ErrorState } from '@/components/states';
@@ -24,16 +25,17 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
-import { api } from '@/lib/api';
+import { api, meKey, useMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 import { useSignOut } from '@/lib/session';
 
 const sessionsKey = apiKey('/v1/auth/sessions');
 
-/** E25: sessions, revoke, revoke others, change password, sign out. */
+/** E25: sessions, revoke, revoke others, change password, sign out; E28: delete the account. */
 export default function SecurityPage() {
   const { m } = useI18n();
   const signOut = useSignOut();
+  const me = useMe();
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 md:p-8">
       <h1 className="text-3xl font-semibold">{m.security.title}</h1>
@@ -45,7 +47,76 @@ export default function SecurityPage() {
           {m.common.signOut}
         </Button>
       </div>
+      {me.data && me.data.accountType !== 'admin' ? <DeleteAccount /> : null}
     </div>
+  );
+}
+
+/**
+ * E28: the current password, a confirmation, then the grace period's restricted session (A09).
+ * Refusals (wrong password, `OWNS_CLUBS`, already requested) come back as localized API errors.
+ */
+function DeleteAccount() {
+  const { m, locale, errorMessage } = useI18n();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const id = useId();
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const request = useMutation({
+    mutationFn: () => unwrap(api().POST('/v1/me/deletion', { body: { password } })),
+    onSuccess: async () => {
+      setPassword('');
+      await queryClient.invalidateQueries({ queryKey: meKey });
+      router.replace(`/${locale}/account/pending-deletion`);
+    },
+    onError: (e) => setError(errorMessage(e)),
+  });
+  return (
+    <Card className="border-destructive/40">
+      <CardHeader>
+        <CardTitle>{m.deleteAccount.title}</CardTitle>
+        <CardDescription>{m.deleteAccount.body}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Field data-invalid={error ? true : undefined}>
+          <FieldLabel htmlFor={`${id}-password`}>{m.deleteAccount.password}</FieldLabel>
+          <Input
+            id={`${id}-password`}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => (setPassword(e.target.value), setError(null))}
+            aria-invalid={error ? true : undefined}
+            className="h-11"
+            data-testid="delete-password"
+          />
+          {error ? <FieldError data-testid="delete-error">{error}</FieldError> : null}
+        </Field>
+      </CardContent>
+      <CardFooter className="mt-4">
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="destructive" disabled={!password || request.isPending} data-testid="delete-account">
+              {request.isPending ? <Spinner data-icon="inline-start" /> : null}
+              {m.deleteAccount.submit}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent className="glass glass-thick">
+            <AlertDialogHeader>
+              <AlertDialogTitle>{m.deleteAccount.confirmTitle}</AlertDialogTitle>
+              <AlertDialogDescription>{m.deleteAccount.confirmBody}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{m.common.cancel}</AlertDialogCancel>
+              <AlertDialogAction className="bg-coral-soft text-coral-ink hover:bg-coral-soft" onClick={() => request.mutate()} data-testid="delete-account-confirm">
+                {m.deleteAccount.submit}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </CardFooter>
+    </Card>
   );
 }
 

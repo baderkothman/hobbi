@@ -613,4 +613,13 @@ export const featuresEn = {
     suspended: 'Suspended',
     dismissed: 'Report dismissed',
   },
+  deleteAccount: {
+    title: 'Delete account',
+    body: 'Your account is deleted after a 14-day grace period. Until then you can sign in only to cancel the deletion. After that, your personal details are removed.',
+    password: 'Current password',
+    submit: 'Delete my account',
+    confirmTitle: 'Delete your account?',
+    confirmBody: 'You are signed out of every other device now. You have 14 days to change your mind.',
+    passwordRequired: 'Enter your password to confirm.',
+  },
 };
