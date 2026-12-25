@@ -31,7 +31,8 @@ export function AppGate({ children }: { children: ReactNode }) {
   }, [me.data, markSignedIn]);
 
   useEffect(() => {
-    if (unauthenticated && !expired) router.replace(`/${locale}/sign-in?next=${encodeURIComponent(pathname)}`);
+    // Keep the query (an invitation link's token, A07) so sign-in returns to the same link.
+    if (unauthenticated && !expired) router.replace(`/${locale}/sign-in?next=${encodeURIComponent(pathname + window.location.search)}`);
     else if (pendingDeletion) router.replace(`/${locale}/account/pending-deletion`);
   }, [unauthenticated, expired, pendingDeletion, router, locale, pathname]);
 

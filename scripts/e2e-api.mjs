@@ -4,12 +4,15 @@
 // - the test storage bucket;
 // - port 3012, jobs enabled (notifications, reminders) and raised rate limits, because the
 //   suites sign in and register far more often than people do;
-// - the e2e admin account, created if missing (password from E2E_PASSWORD).
+// - the e2e admin account, created if missing (password from E2E_PASSWORD);
+// - a local mail outbox: mail is logged at debug level, and every password-reset or club-invitation
+//   link in it is appended to `.e2e/outbox.jsonl` (gitignored), so the suites can follow the links
+//   (A05, A07) as a person would from their inbox. Tokens are for the isolated e2e database only.
 // It reuses apps/api/.env for everything else and never prints a secret.
 //
 // Usage: E2E_PASSWORD=… node scripts/e2e-api.mjs   (requires `pnpm --filter api build`)
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,6 +70,8 @@ const overrides = {
   BROADCAST_RATE_LIMIT_PER_HOUR: '1000',
   ANNOUNCEMENT_RATE_LIMIT_PER_HOUR: '1000',
   REPORT_RATE_LIMIT_PER_HOUR: '1000',
+  MAIL_TRANSPORT: 'log',
+  LOG_LEVEL: 'debug',
 };
 const childEnv = { ...process.env, ...env, ...overrides };
 
@@ -81,6 +86,17 @@ const created = spawnSync('node', ['dist/cli/create-admin.js', '--email', 'web-e
 });
 console.log(created.status === 0 ? 'e2e admin ready' : 'e2e admin already exists (or could not be created; see the API log)');
 
-const server = spawn('node', ['dist/main.js'], { cwd: api, env: childEnv, stdio: 'inherit' });
+const outboxDir = resolve(root, '.e2e');
+mkdirSync(outboxDir, { recursive: true });
+const outbox = resolve(outboxDir, 'outbox.jsonl');
+const LINK = /https?:\/\/[^\s"'<>]+\/(reset-password|club-invitations\/accept)\?token=[A-Za-z0-9._~-]+/g;
+const server = spawn('node', ['dist/main.js'], { cwd: api, env: childEnv, stdio: ['inherit', 'pipe', 'inherit'] });
+server.stdout.on('data', (chunk) => {
+  process.stdout.write(chunk);
+  for (const match of chunk.toString().matchAll(LINK)) {
+    const kind = match[1] === 'reset-password' ? 'password-reset' : 'club-invitation';
+    appendFileSync(outbox, `${JSON.stringify({ kind, url: match[0], at: new Date().toISOString() })}\n`);
+  }
+});
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill(signal));
 server.on('exit', (code) => process.exit(code ?? 0));

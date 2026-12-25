@@ -103,6 +103,9 @@ export function SignInForm() {
             className="h-11"
           />
           {fieldErrors.password ? <FieldError>{fieldErrors.password}</FieldError> : null}
+          <Link href={`/${locale}/forgot-password`} className="self-end text-sm font-medium underline-offset-4 hover:underline" data-testid="sign-in-forgot">
+            {m.recovery.forgotLink}
+          </Link>
         </Field>
       </FieldGroup>
       <Button type="submit" size="lg" disabled={login.isPending} className="w-full">
