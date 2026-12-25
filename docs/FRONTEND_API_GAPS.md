@@ -148,6 +148,15 @@ Status: **Reviewed 2026-12-24.** G-07 is approved as an additive API change (FD-
 | **Effect** | A real club sees the refusal and no way forward. |
 | **Question for you** | What should that state say or link to: a contact address, a support page, or "Hobbi will contact you"? Nothing is added until you decide; no contact or billing flow is invented. |
 
+### G-23: club report items carry no content preview (Low; found in Phase 4)
+
+| | |
+|---|---|
+| **Affected screens** | C16 |
+| **Evidence** | `ClubReportView` has the target's type and id, the reason, the reporter's details and the status, but not the content or (for a comment) its post. The admin view has `target` (`label`, `body`, `status`); the club view has nothing like it. |
+| **Effect** | C16 links reported posts to E12. For a reported comment or story, staff decide from the reporter's details alone and must find the content themselves. |
+| **Proposal** | Additive: a `target` summary on `ClubReportView` (body, author display name, and `postId` for comments), never the reporter. Needs your approval as a backend change (the FD-13 pattern). |
+
 ### G-15: native realtime is refused over WebSocket (High; found in Phase 3) — ✅ resolved 2026-12-24
 
 **Resolved:** the gateway origin-checks only cookie handshakes (`test/realtime.e2e-spec.ts`). Native switched back to WebSocket with polling as the fallback.

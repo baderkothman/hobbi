@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
+import { ReportButton } from '@/features/safety/report-dialog';
 import { useI18n } from '@/lib/i18n-context';
 import { addMessage, conversationKey, messagesKey } from './message-cache';
 
@@ -101,6 +102,7 @@ export function Thread({ conversationId, backHref }: { conversationId: string; b
         {fmt.date(msg.createdAt)}
         {i === seenIndex ? <span data-testid="message-seen"> · {m.messages.seen}</span> : null}
       </span>
+      {!msg.mine && !msg.removed && msg.kind !== 'system' ? <ReportButton targetType="message" targetId={msg.id} size="icon" testId="message-report" /> : null}
     </li>
   );
 

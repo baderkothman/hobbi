@@ -10,7 +10,8 @@ import { AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { PostCard } from '@/features/community/post-card';
-import { api } from '@/lib/api';
+import { ReportButton } from '@/features/safety/report-dialog';
+import { api, useMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
 /** E12: the post, oldest-first comments, adding one, and deleting what `viewer` allows. */
@@ -19,6 +20,7 @@ export default function PostDetail() {
   const { m, locale, errorMessage } = useI18n();
   const fmt = useFormat();
   const router = useRouter();
+  const me = useMe();
   const queryClient = useQueryClient();
   const params = { path: { postId } };
   const post = useQuery({ queryKey: apiKey('/v1/posts/{postId}', params), queryFn: () => unwrap(api().GET('/v1/posts/{postId}', { params })) });
@@ -72,6 +74,7 @@ export default function PostDetail() {
         {(p) => (
           <>
             <PostCard post={p} link={false} />
+            {!p.viewer.canEdit ? <ReportButton targetType="post" targetId={p.id} size="sm" testId="post-report" /> : null}
             {p.viewer.canDelete ? (
               <ConfirmButton
                 trigger={
@@ -105,11 +108,14 @@ export default function PostDetail() {
                 <div className="flex items-center gap-2 text-sm">
                   <bdi className="font-semibold">{c.club?.name ?? c.author?.displayName}</bdi>
                   <span className="text-muted-foreground">· {fmt.date(c.createdAt)}</span>
-                  {c.viewer.canDelete ? (
-                    <Button variant="ghost" size="sm" className="ms-auto" onClick={() => removeComment.mutate(c.id)}>
-                      {m.community.deleteComment}
-                    </Button>
-                  ) : null}
+                  <span className="ms-auto flex gap-1">
+                    {c.author && c.author.id !== me.data?.id ? <ReportButton targetType="comment" targetId={c.id} size="icon" testId="comment-report" /> : null}
+                    {c.viewer.canDelete ? (
+                      <Button variant="ghost" size="sm" onClick={() => removeComment.mutate(c.id)}>
+                        {m.community.deleteComment}
+                      </Button>
+                    ) : null}
+                  </span>
                 </div>
                 <p className="whitespace-pre-line" dir="auto">
                   {c.body}

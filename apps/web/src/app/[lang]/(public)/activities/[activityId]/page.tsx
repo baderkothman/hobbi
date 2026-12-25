@@ -17,6 +17,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useActivity, useSessions } from '@/features/club/hooks';
+import { ReportButton } from '@/features/safety/report-dialog';
 import { api, useMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
@@ -206,6 +207,11 @@ export default function ActivityPage() {
                 {a.description}
               </p>
             </section>
+          ) : null}
+          {isExplorer ? (
+            <div>
+              <ReportButton targetType="activity" targetId={a.id} size="sm" testId="activity-report" />
+            </div>
           ) : null}
         </div>
         <aside className="glass glass-regular flex h-fit flex-col gap-3 rounded-[var(--hb-radius-l)] p-4 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+var(--hb-bottom-bar,0px))] max-lg:z-[var(--hb-z-nav)] lg:sticky lg:top-20">

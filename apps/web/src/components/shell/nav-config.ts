@@ -70,7 +70,7 @@ export const clubNav: NavGroup[] = [
       { label: 'inbox', icon: InboxIcon, path: '/club/{clubId}/messages', screen: 'C18', ready: true, permission: 'messaging' },
       { label: 'members', icon: UsersIcon, path: '/club/{clubId}/members', screen: 'C14', ready: true, permission: 'community.moderate' },
       { label: 'posts', icon: ImageIcon, path: '/club/{clubId}/community', screen: 'C15', ready: false, permission: 'community.moderate' },
-      { label: 'reports', icon: FlagIcon, path: '/club/{clubId}/reports', screen: 'C16', ready: false, permission: 'community.moderate' },
+      { label: 'reports', icon: FlagIcon, path: '/club/{clubId}/reports', screen: 'C16', ready: true, permission: 'community.moderate' },
       { label: 'reviews', icon: StarIcon, path: '/club/{clubId}/reviews', screen: 'C21', ready: false },
     ],
   },
@@ -103,7 +103,7 @@ export const adminNav: NavGroup[] = [
     items: [
       { label: 'verification', icon: ShieldCheckIcon, path: '/admin/verification', screen: 'AD07', ready: true },
       { label: 'moderation', icon: ImageIcon, path: '/admin/moderation', screen: 'AD09', ready: true },
-      { label: 'reports', icon: FlagIcon, path: '/admin/reports', screen: 'AD11', ready: false },
+      { label: 'reports', icon: FlagIcon, path: '/admin/reports', screen: 'AD11', ready: true },
     ],
   },
   {

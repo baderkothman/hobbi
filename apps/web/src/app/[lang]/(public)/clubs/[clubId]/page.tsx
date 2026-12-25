@@ -14,6 +14,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Composer } from '@/features/community/composer';
 import { PostCard } from '@/features/community/post-card';
 import { useOpenConversation } from '@/features/messaging/use-open-conversation';
+import { ReportButton } from '@/features/safety/report-dialog';
 import { api, useMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
@@ -149,6 +150,7 @@ export default function ClubProfile() {
           <MessageCircleIcon data-icon="inline-start" aria-hidden />
           {m.clubProfile.message}
         </Button>
+        <ReportButton targetType="club" targetId={clubId} testId="club-report" />
         {explorer?.muted ? <span className="text-sm text-muted-foreground">{m.clubProfile.muted}</span> : null}
       </div>
     );

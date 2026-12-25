@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRightIcon, ShieldCheckIcon } from 'lucide-react';
+import { BanIcon, ChevronRightIcon, ShieldCheckIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -100,6 +100,18 @@ export default function SettingsPage() {
       >
         <ShieldCheckIcon className="size-5 text-accent-text" aria-hidden />
         <span className="flex-1 font-medium">{m.settings.securityLink}</span>
+        <ChevronRightIcon className="size-5 rtl:-scale-x-100" aria-hidden />
+      </Link>
+      <Link
+        href={`/${locale}/settings/blocked`}
+        className="flex min-h-14 items-center gap-3 rounded-[var(--hb-radius-l)] border border-border bg-card px-4 transition-colors hover:bg-muted"
+        data-testid="settings-blocked"
+      >
+        <BanIcon className="size-5 text-accent-text" aria-hidden />
+        <span className="flex flex-1 flex-col">
+          <span className="font-medium">{m.safety.manageBlocked}</span>
+          <span className="text-sm text-muted-foreground">{m.safety.manageBlockedHint}</span>
+        </span>
         <ChevronRightIcon className="size-5 rtl:-scale-x-100" aria-hidden />
       </Link>
       {devGalleryEnabled ? (

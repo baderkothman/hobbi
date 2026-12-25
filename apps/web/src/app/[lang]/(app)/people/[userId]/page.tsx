@@ -2,22 +2,26 @@
 
 import { apiKey, unwrap } from '@hobbi/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckIcon, MessageCircleIcon } from 'lucide-react';
-import { useParams } from 'next/navigation';
+import { BanIcon, CheckIcon, MessageCircleIcon } from 'lucide-react';
+import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Page, PageHeader, QueryView, useFormat } from '@/components/kit';
+import { ConfirmButton, Page, PageHeader, QueryView, useFormat } from '@/components/kit';
+import { AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useOpenConversation } from '@/features/messaging/use-open-conversation';
+import { ReportButton } from '@/features/safety/report-dialog';
 import { api, useMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
 /**
- * E16 (minimal for J5): name, bio, counts, follow and message. Block and report arrive with J7;
- * connections (E17) and posts later. Club accounts never follow people.
+ * E16: name, bio, counts, follow, message, block and report. Connections (E17) and posts later.
+ * Club accounts never follow or block people, but can report them. A blocked person answers 404
+ * (BR-SAF-1), so after blocking the page moves to E26 instead of refetching.
  */
 export default function Person() {
   const { userId } = useParams<{ userId: string }>();
-  const { m, f, errorMessage } = useI18n();
+  const { m, f, locale, errorMessage } = useI18n();
+  const router = useRouter();
   const fmt = useFormat();
   const me = useMe();
   const queryClient = useQueryClient();
@@ -26,6 +30,16 @@ export default function Person() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: apiKey('/v1/users/{userId}', params) });
   const follow = useMutation({ mutationFn: () => unwrap(api().PUT('/v1/users/{userId}/follow', { params })), onSuccess: refresh, onError: (e) => toast.error(errorMessage(e)) });
   const unfollow = useMutation({ mutationFn: () => unwrap(api().DELETE('/v1/users/{userId}/follow', { params })), onSuccess: refresh, onError: (e) => toast.error(errorMessage(e)) });
+  const block = useMutation({
+    mutationFn: () => unwrap(api().PUT('/v1/users/{userId}/block', { params })),
+    onSuccess: async () => {
+      toast.success(f(m.safety.blocked, { name: person.data?.displayName ?? '' }));
+      queryClient.removeQueries({ queryKey: apiKey('/v1/users/{userId}', params) });
+      await queryClient.invalidateQueries({ queryKey: apiKey('/v1/me/blocks') });
+      router.push(`/${locale}/settings/blocked`);
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   const open = useOpenConversation();
   const isExplorer = me.data?.accountType === 'explorer';
   return (
@@ -63,6 +77,28 @@ export default function Person() {
                   <MessageCircleIcon data-icon="inline-start" aria-hidden />
                   {m.person.message}
                 </Button>
+              </div>
+            ) : null}
+            {!p.viewer.self && me.data ? (
+              <div className="flex flex-wrap gap-2">
+                <ReportButton targetType="user" targetId={userId} testId="person-report" />
+                {isExplorer ? (
+                  <ConfirmButton
+                    trigger={
+                      <AlertDialogTrigger asChild>
+                        <Button variant="ghost" className="text-destructive" data-testid="person-block">
+                          <BanIcon data-icon="inline-start" aria-hidden />
+                          {m.safety.block}
+                        </Button>
+                      </AlertDialogTrigger>
+                    }
+                    title={f(m.safety.blockTitle, { name: p.displayName })}
+                    body={m.safety.blockBody}
+                    confirmLabel={m.safety.block}
+                    pending={block.isPending}
+                    onConfirm={() => block.mutate()}
+                  />
+                ) : null}
               </div>
             ) : null}
           </>
