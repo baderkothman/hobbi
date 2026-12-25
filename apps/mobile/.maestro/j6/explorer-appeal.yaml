@@ -1,0 +1,56 @@
+# J6: the `moderation.decided` notification opens E29, which shows Rejected; the explorer appeals once.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: notifications-count
+    timeout: 60000
+# Android: Expo Go's floating button covers the bell (see j2/explorer-accept.yaml); use the deep link.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: notifications-bell
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - openLink: ${APP_URL}/--/notifications
+- extendedWaitUntil:
+    visible:
+      id: notification-moderation.decided
+    timeout: 20000
+- tapOn:
+    id: notification-moderation.decided
+- extendedWaitUntil:
+    visible:
+      id: media-status
+    timeout: 20000
+- assertVisible:
+    id: media-status
+    text: Rejected
+- takeScreenshot: screenshots/j6-rejected
+- tapOn:
+    id: appeal-statement
+- inputText: It is my own pottery from the session.
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: appeal-send
+    direction: DOWN
+- tapOn:
+    id: appeal-send
+- tapOn:
+    text: OK
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: appeal-open
+    timeout: 20000
+- assertNotVisible:
+    id: appeal-form
+- takeScreenshot: screenshots/j6-appealed

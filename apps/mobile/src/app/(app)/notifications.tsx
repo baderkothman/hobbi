@@ -15,6 +15,7 @@ function open(target: NotificationTarget) {
   if (target.kind === 'booking') router.push({ pathname: '/booking/[bookingId]', params: { bookingId: target.bookingId } });
   else if (target.kind === 'activity') router.push({ pathname: '/activity/[activityId]', params: { activityId: target.activityId } });
   else if (target.kind === 'offer') router.push({ pathname: '/waitlist/[entryId]', params: target.sessionId ? { entryId: target.entryId, session: target.sessionId } : { entryId: target.entryId } });
+  else if (target.kind === 'media') router.push({ pathname: '/media/[mediaId]', params: { mediaId: target.mediaId } });
   // `verification` has no native screen yet (C04 is web-only so far): the notification only marks as read.
 }
 

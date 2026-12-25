@@ -16,6 +16,7 @@ Real API, no mocks. Prerequisites:
 | `arabic-dates.yaml` | FD-07 / G-16: Arabic relative times through the Intl polyfill, with Western digits |
 | `gallery.yaml` | X03; asserts the glass implementation (`-e GLASS=liquid-glass` on iOS 26, `-e GLASS=blur` on Android 12+) |
 | `j5/run.mjs` | J5 community and messaging: follow and request to join, approval in C14, like and comment, post with a photo in review, live messaging with the thread open (the club replies through the API meanwhile), and a club reply from its inbox. |
+| `j6/run.mjs` | J6 moderation and appeal: the admin rejects an explorer's post image (API; admin is web-only), the explorer opens the notification into E29 and appeals, the admin approves the appeal (API), and E29 shows Approved. |
 | `j4/run.mjs` | J4 session day: the club filters requests by session from the roster, rejects (the seat goes to the waitlist), approves, announces, removes a waitlist entry and cancels with a reason. Explorers act through the API. |
 | `j3/run.mjs` | J3 club onboarding: register (A03 in the app on Android, API on iOS), create the club, verify with a photo upload and an information request, build location, activity and session, publish once verified and subscribed. Seeds a photo with `addMedia` (`assets/verification-document.png`). Android also needs `adb reverse tcp:9000 tcp:9000` for the local MinIO upload URLs. |
 | `j2/run.mjs` | J2 waitlist offer: join, accept from the notification, decline, expired. Same setup as J1. Both scripts share `lib/e2e.mjs` (API seeding and the two guarded SQL helpers). |

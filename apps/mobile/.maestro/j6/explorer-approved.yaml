@@ -1,0 +1,18 @@
+# J6: after the admin approves the appeal, E29 shows Approved.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: notifications-count
+    timeout: 60000
+- openLink: ${APP_URL}/--/media/${MEDIA_ID}
+- extendedWaitUntil:
+    visible:
+      id: media-status
+    timeout: 20000
+- assertVisible:
+    id: media-status
+    text: Approved
+- takeScreenshot: screenshots/j6-approved

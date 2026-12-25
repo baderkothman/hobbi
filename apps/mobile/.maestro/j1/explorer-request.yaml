@@ -28,8 +28,11 @@ appId: ${APP_ID}
 - inputText: First time, bringing my own shoes.
 - hideKeyboard:
     optional: true
+# No tap retry: the sheet swaps to "Request sent" as soon as the API answers, and a retry check that
+# looks for the vanished button fails the step after the request has already gone through.
 - tapOn:
     id: send-booking
+    retryTapIfNoChange: false
 - extendedWaitUntil:
     visible:
       id: booking-sent

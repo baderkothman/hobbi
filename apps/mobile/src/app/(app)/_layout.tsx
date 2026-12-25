@@ -35,6 +35,7 @@ export default function AppLayout() {
         <Stack.Screen name="club/members" options={{ title: m.members.title, headerLargeTitle: false }} />
         <Stack.Screen name="notifications" options={{ title: m.notifications.title, headerLargeTitle: false }} />
         <Stack.Screen name="waitlist/[entryId]" options={{ title: m.offer.title, headerLargeTitle: false }} />
+        <Stack.Screen name="media/[mediaId]" options={{ title: m.mediaStatus.title, headerLargeTitle: false }} />
         <Stack.Screen name="security" options={{ title: m.security.title, headerLargeTitle: false }} />
       </Stack>
     </RealtimeProvider>
