@@ -145,32 +145,34 @@ export default function AdminClub() {
   );
 }
 
-/** `datetime-local` works in local time; the API takes UTC instants. */
-const toLocalInput = (iso: string | null | undefined) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-};
 
 function SubscriptionForm({ club, onSaved }: { club: Club; onSaved: (c: Club) => void }) {
   const { m, catalog, errorMessage } = useI18n();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<S['SubscriptionStatus']>(club.subscriptionStatus ?? 'inactive');
-  const [periodEnd, setPeriodEnd] = useState('');
-  const [cancelAtPeriodEnd, setCancelAtPeriodEnd] = useState(false);
+  // `AdminClubView` doesn't carry the period end or the cancel flag, so they start untouched
+  // (`undefined`) and are sent only when changed: the API keeps a field that is left out.
+  const [periodEnd, setPeriodEnd] = useState<string | undefined>(undefined);
+  const [cancelAtPeriodEnd, setCancelAtPeriodEnd] = useState<boolean | undefined>(undefined);
   const [note, setNote] = useState('');
   const save = useMutation({
     mutationFn: () =>
       unwrap(
         api().PUT('/v1/admin/clubs/{clubId}/subscription', {
           params: { path: { clubId: club.id } },
-          body: { status, note: note.trim(), cancelAtPeriodEnd, currentPeriodEnd: periodEnd ? new Date(periodEnd).toISOString() : null },
+          body: {
+            status,
+            note: note.trim(),
+            ...(cancelAtPeriodEnd !== undefined ? { cancelAtPeriodEnd } : {}),
+            ...(periodEnd !== undefined ? { currentPeriodEnd: periodEnd ? new Date(periodEnd).toISOString() : null } : {}),
+          },
         }),
       ),
     onSuccess: async (sub) => {
       onSaved({ ...club, subscriptionStatus: sub.status });
       setNote('');
-      setPeriodEnd(toLocalInput(sub.currentPeriodEnd));
+      setPeriodEnd(undefined);
+      setCancelAtPeriodEnd(undefined);
       toast.success(m.admin.subscriptionSaved);
       await queryClient.invalidateQueries({ queryKey: apiKey('/v1/admin/subscriptions') });
     },
@@ -204,11 +206,11 @@ function SubscriptionForm({ club, onSaved }: { club: Club; onSaved: (c: Club) =>
           </Field>
           <Field className="w-60">
             <FieldLabel htmlFor="sub-end">{m.admin.periodEnd}</FieldLabel>
-            <Input id="sub-end" type="datetime-local" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} />
+            <Input id="sub-end" type="datetime-local" value={periodEnd ?? ''} onChange={(e) => setPeriodEnd(e.target.value)} data-testid="admin-sub-end" />
           </Field>
         </div>
         <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={cancelAtPeriodEnd} onCheckedChange={(v) => setCancelAtPeriodEnd(v === true)} />
+          <Checkbox checked={cancelAtPeriodEnd ?? false} onCheckedChange={(v) => setCancelAtPeriodEnd(v === true)} />
           {m.admin.cancelAtPeriodEnd}
         </label>
         <Field>

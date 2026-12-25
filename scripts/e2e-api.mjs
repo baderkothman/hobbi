@@ -91,11 +91,17 @@ mkdirSync(outboxDir, { recursive: true });
 const outbox = resolve(outboxDir, 'outbox.jsonl');
 const LINK = /https?:\/\/[^\s"'<>]+\/(reset-password|club-invitations\/accept)\?token=[A-Za-z0-9._~-]+/g;
 const server = spawn('node', ['dist/main.js'], { cwd: api, env: childEnv, stdio: ['inherit', 'pipe', 'inherit'] });
+// Match whole lines: a link can be split across two output chunks.
+let pending = '';
 server.stdout.on('data', (chunk) => {
   process.stdout.write(chunk);
-  for (const match of chunk.toString().matchAll(LINK)) {
-    const kind = match[1] === 'reset-password' ? 'password-reset' : 'club-invitation';
-    appendFileSync(outbox, `${JSON.stringify({ kind, url: match[0], at: new Date().toISOString() })}\n`);
+  const lines = (pending + chunk.toString()).split('\n');
+  pending = lines.pop() ?? '';
+  for (const line of lines) {
+    for (const match of line.matchAll(LINK)) {
+      const kind = match[1] === 'reset-password' ? 'password-reset' : 'club-invitation';
+      appendFileSync(outbox, `${JSON.stringify({ kind, url: match[0], at: new Date().toISOString() })}\n`);
+    }
   }
 });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill(signal));

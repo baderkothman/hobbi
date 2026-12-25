@@ -100,7 +100,10 @@ test.describe('Admin console', () => {
     await expect(page.getByTestId('admin-campaign')).toHaveCount(1);
     await expect(page.getByTestId('admin-campaign')).toContainText('AD13 test');
 
-    // Subscription, recorded by hand with a note of at least 3 characters (Q-07).
+    // Subscription, recorded by hand with a note of at least 3 characters (Q-07). Give it a period end first.
+    await admin.put(`/v1/admin/clubs/${club.clubId}/subscription`, { data: { status: 'active', currentPeriodEnd: '2027-06-30T00:00:00Z', note: 'Paid for six months.' } }).then((r) => expect(r.ok()).toBe(true));
+    const periodEndBefore = (await get<{ currentPeriodEnd: string | null }>(club.owner.api, `/v1/clubs/${club.clubId}/subscription`)).currentPeriodEnd;
+    expect(periodEndBefore).toBeTruthy();
     await page.goto(`/en/admin/clubs/${club.clubId}`);
     const sub = page.getByTestId('admin-club-subscription');
     await sub.getByTestId('admin-sub-status').click();
@@ -110,8 +113,11 @@ test.describe('Admin console', () => {
     await sub.getByTestId('admin-sub-note').fill('Bank transfer bounced.');
     await sub.getByTestId('admin-sub-save').click();
     await expect(page.getByText('Subscription saved')).toBeVisible();
-    const subs = await get<{ data: { club: { id: string }; status: string }[] }>(admin, '/v1/admin/subscriptions?status=past_due&limit=100');
-    expect(subs.data.find((s) => s.club.id === club.clubId)?.status).toBe('past_due');
+    const subs = await get<{ data: { club: { id: string }; status: string; currentPeriodEnd: string | null }[] }>(admin, '/v1/admin/subscriptions?status=past_due&limit=100');
+    const saved = subs.data.find((s) => s.club.id === club.clubId);
+    expect(saved?.status).toBe('past_due');
+    // A status-only change keeps the recorded period end (fields left out are kept).
+    expect(saved?.currentPeriodEnd).toBe(periodEndBefore);
     await page.goto('/en/admin/subscriptions?status=past_due');
     await expect(page.getByTestId('admin-subscription').filter({ hasText: clubName })).toBeVisible();
 
