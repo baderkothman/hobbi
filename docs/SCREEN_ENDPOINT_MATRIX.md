@@ -8,7 +8,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 **Phase 3 (2026-12-24):** the screens marked **Built** below are done.
 
-**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. **J2 (waitlist offer):** E10 and E20 are built on web and native. **J3 (club onboarding):** A03 and the club setup screens are built on web and native; J3 runs end to end on both. Native uses the account's first club (C02, the switcher, is not built). **J4 (session day):** C10–C12 are built on web and native. **J5 (community and messaging):** E06, E11–E13, E16 (minimal), E18, E19, C14 and C18 on web and native; stories (E14), people search (E15), connections (E17), broadcast (C13) and community management (C15–C17) are not built; block and report belong to J7. **J6 (moderation and appeal):** AD09 and AD10 on web (admin is web-only, FD-03), E29 on web and native. **J8 (account lifecycle):** E28 on web and native; A09 and the suspension sign-out verified on both. **J7 (safety):** E27 report, block on E16, E26 and C16 on web and native; AD11 and AD12 on web. **Admin console (2026-12-26):** AD01–AD06 and AD13–AD15 on web (FD-03). `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
+**Phase 4, J1 web slice (2026-12-24):** the screens of journey J1 (discover → request → approve → ticket → check-in → review) are **Built W** or **Partial W** on the web; on native, the explorer half of J1 plus C10 and C11 are built (club setup is web-only so far); see FRONTEND_TEST_RESULTS for what was verified. **J2 (waitlist offer):** E10 and E20 are built on web and native. **J3 (club onboarding):** A03 and the club setup screens are built on web and native; J3 runs end to end on both. Native uses the account's first club (C02, the switcher, is not built). **J4 (session day):** C10–C12 are built on web and native. **J5 (community and messaging):** E06, E11–E13, E16 (minimal), E18, E19, C14 and C18 on web and native; stories (E14), people search (E15), connections (E17), broadcast (C13) and community management (C15–C17) are not built; block and report belong to J7. **J6 (moderation and appeal):** AD09 and AD10 on web (admin is web-only, FD-03), E29 on web and native. **J8 (account lifecycle):** E28 on web and native; A09 and the suspension sign-out verified on both. **J7 (safety):** E27 report, block on E16, E26 and C16 on web and native; AD11 and AD12 on web. **Admin console (2026-12-26):** AD01–AD06 and AD13–AD15 on web (FD-03). **Club management, web (2026-12-26):** C02, C05, C21, C24, C25, C26. `/{lang}` opens Discover. After sign-in, `/home` sends explorers to Discover, admins to the verification queue, and club accounts to their remembered or first club (or `/club/new`). `W` = web, `N` = native.
 
 **Coverage:**
 
@@ -72,10 +72,10 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | Screen | Feature | Operations | Realtime | Status |
 |---|---|---|---|---|
 | C01 Register club | Club registration | `clubs.register` | n/a | **Built W N** (native: name only; details later in C05) |
-| C02 My clubs | Club switcher | `clubs.listMine` | n/a | Planned |
+| C02 My clubs | Club switcher | `clubs.listMine` | n/a | **Built W** (the sidebar switcher, shown with more than one club, now opens the chosen club; native still uses the first club) |
 | C03 Dashboard | Club dashboard | `clubs.getDashboard`, `analytics.getClubOverview`, `bookings.listForClub` (pending, first page) | `notification.created` (`booking.requested`) | **Partial W N**: verification and subscription badges, setup checklist; no analytics overview yet ⚠ G-04 |
 | C04 Verification | Verification submission and status | `verification.getStatus`, `verification.submit`, `verification.respondToInfoRequest`, `media.initiateUpload`, `media.completeUpload` | `notification.created` (`verification.decided`) | **Built W N** (native: photo or PDF upload, needs-info answer) |
-| C05 Profile editor | Profile, contact details, logo, cover | `discovery.getClub`, `clubs.updateProfile`, `media.initiateUpload`, `media.completeUpload`, `media.get` | n/a | Planned |
+| C05 Profile editor | Profile, contact details, logo, cover | `discovery.getClub`, `clubs.updateProfile`, `media.initiateUpload`, `media.completeUpload`, `media.get` | n/a | **Built W** (name, description, contacts, website, logo and cover; empty fields clear) |
 | C06 Locations | Locations | `clubs.listLocations`, `clubs.createLocation`, `clubs.updateLocation`, `clubs.archiveLocation` | n/a | **Partial W N**: list, create, archive; no edit (`clubs.updateLocation`); coordinates typed ⚠ G-17 |
 | C07 Activities | Activity management | `activities.listForClub` | n/a | **Built W N** |
 | C08 Activity editor | Create and edit drafts | `activities.create`, `activities.update`, `activities.deleteDraft`, `discovery.getActivity`, `discovery.listCategories`, `clubs.listLocations`, `media.initiateUpload`, `media.completeUpload` | n/a | **Built W N** (native: no cover image yet) |
@@ -91,12 +91,12 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | C18 Club inbox | Club messaging | `messaging.listConversations` (`asClubId`), `messaging.getUnreadCount`, plus every E19 operation | `message.created`, `unread.counts` (club inbox) | **Built W N** (sent as the club; native uses the first club) |
 | C19 Campaigns | Campaign history | `campaigns.listForClub`, `campaigns.get` | n/a | Planned |
 | C20 Campaign composer | Create, schedule, send, cancel | `campaigns.create`, `campaigns.update`, `campaigns.deleteDraft`, `campaigns.send`, `campaigns.cancelScheduled` | n/a | Planned |
-| C21 Reviews | Reviews and replies | `reviews.listForClub`, `reviews.upsertReply` | n/a | Planned |
+| C21 Reviews | Reviews and replies | `reviews.listForClub`, `reviews.upsertReply` | n/a | **Built W** (rating summary and distribution; one editable reply with `community.moderate`) |
 | C22 Analytics | Club analytics | `analytics.getClubOverview`, `analytics.getBookingStats`, `analytics.getActivityStats`, `analytics.getParticipantStats`, `analytics.getFollowerStats` | n/a | Planned |
 | C23 Exports | CSV exports | `exports.exportBookings`, `exports.exportParticipants`, `exports.exportFollowers` | n/a | Planned |
-| C24 Team | Managers, invitations, permissions | `clubs.listManagers`, `clubs.updateManagerPermissions`, `clubs.removeManager`, `clubs.inviteManager`, `clubs.listManagerInvitations`, `clubs.revokeManagerInvitation` | n/a | Planned |
-| C25 Subscription | Subscription status | `subscriptions.get` | n/a | Planned |
-| C26 Settings | Club settings | `clubs.getSettings`, `clubs.updateSettings` | n/a | Planned |
+| C24 Team | Managers, invitations, permissions | `clubs.listManagers`, `clubs.updateManagerPermissions`, `clubs.removeManager`, `clubs.inviteManager`, `clubs.listManagerInvitations`, `clubs.revokeManagerInvitation` | n/a | **Built W** (permissions replaced as a set, remove, invite by email, revoke; acceptance is A07) |
+| C25 Subscription | Subscription status | `subscriptions.get` | n/a | **Built W** (read-only; the Hobbi team records changes, Q-07) |
+| C26 Settings | Club settings | `clubs.getSettings`, `clubs.updateSettings` | n/a | **Built W** (membership mode, saved on change) |
 
 ## 4. Admin (web)
 

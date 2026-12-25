@@ -4,7 +4,7 @@ import { unwrap, apiKey, type components } from '@hobbi/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { MenuIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useParams, usePathname } from 'next/navigation';
+import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { LogoMark, Wordmark } from '@/components/brand/logo';
@@ -170,6 +170,7 @@ export function ClubShell({ me, children }: { me: Me; children: ReactNode }) {
   const { m, locale } = useI18n();
   const clubs = useQuery({ queryKey: apiKey('/v1/me/clubs'), queryFn: () => unwrap(api().GET('/v1/me/clubs')) });
   const pathname = usePathname();
+  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   useEffect(() => {
     try {
@@ -201,7 +202,10 @@ export function ClubShell({ me, children }: { me: Me; children: ReactNode }) {
                 } catch {
                   /* storage unavailable */
                 }
+                // C02: the club in the URL wins over the remembered one, so switching opens the other club.
+                router.push(`/${locale}/club/${e.target.value}`);
               }}
+              data-testid="club-switcher"
             >
               {list.map((c) => (
                 <option key={c.id} value={c.id}>

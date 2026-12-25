@@ -71,7 +71,7 @@ export const clubNav: NavGroup[] = [
       { label: 'members', icon: UsersIcon, path: '/club/{clubId}/members', screen: 'C14', ready: true, permission: 'community.moderate' },
       { label: 'posts', icon: ImageIcon, path: '/club/{clubId}/community', screen: 'C15', ready: false, permission: 'community.moderate' },
       { label: 'reports', icon: FlagIcon, path: '/club/{clubId}/reports', screen: 'C16', ready: true, permission: 'community.moderate' },
-      { label: 'reviews', icon: StarIcon, path: '/club/{clubId}/reviews', screen: 'C21', ready: false },
+      { label: 'reviews', icon: StarIcon, path: '/club/{clubId}/reviews', screen: 'C21', ready: true },
     ],
   },
   {
@@ -86,12 +86,12 @@ export const clubNav: NavGroup[] = [
   {
     label: 'groupClub',
     items: [
-      { label: 'clubProfile', icon: FileTextIcon, path: '/club/{clubId}/profile', screen: 'C05', ready: false, permission: 'club.profile' },
+      { label: 'clubProfile', icon: FileTextIcon, path: '/club/{clubId}/profile', screen: 'C05', ready: true, permission: 'club.profile' },
       { label: 'locations', icon: MapPinIcon, path: '/club/{clubId}/locations', screen: 'C06', ready: true, permission: 'club.profile' },
-      { label: 'team', icon: UsersIcon, path: '/club/{clubId}/team', screen: 'C24', ready: false, permission: 'owner' },
+      { label: 'team', icon: UsersIcon, path: '/club/{clubId}/team', screen: 'C24', ready: true, permission: 'owner' },
       { label: 'verification', icon: ShieldCheckIcon, path: '/club/{clubId}/verification', screen: 'C04', ready: true, permission: 'owner' },
-      { label: 'subscription', icon: ScrollTextIcon, path: '/club/{clubId}/subscription', screen: 'C25', ready: false, permission: 'owner' },
-      { label: 'clubSettings', icon: SettingsIcon, path: '/club/{clubId}/settings', screen: 'C26', ready: false, permission: 'club.profile' },
+      { label: 'subscription', icon: ScrollTextIcon, path: '/club/{clubId}/subscription', screen: 'C25', ready: true, permission: 'owner' },
+      { label: 'clubSettings', icon: SettingsIcon, path: '/club/{clubId}/settings', screen: 'C26', ready: true, permission: 'club.profile' },
     ],
   },
 ];
