@@ -20,9 +20,9 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 | Screen | Feature | Operations | Realtime | Status |
 |---|---|---|---|---|
-| P01 Public home | Browse categories and activities | `discovery.listCategories`, `discovery.searchActivities` | n/a | **Partial W**: visitors get Discover (E01) at `/{lang}/discover`, rendered in the browser; the server-rendered home for sharing and SEO is not built |
-| P02 Public activity | Public activity details | `discovery.getActivity`, `discovery.listActivitySessions`, `reviews.listForClub` | n/a | **Partial W**: visitors get E03 at `/{lang}/activities/{id}`, rendered in the browser; server rendering for sharing and SEO is not built |
-| P03 Public club | Public club details | `discovery.getClub`, `activities.listForClub`, `clubs.listLocations`, `reviews.listForClub` | n/a | **Partial W**: visitors get E06 at `/{lang}/clubs/{id}`, rendered in the browser; server rendering for sharing and SEO is not built |
+| P01 Public home | Browse categories and activities | `discovery.listCategories`, `discovery.searchActivities` | n/a | **Built W** (server-rendered per request at `/{lang}` from anonymous data, FD-02: hero, categories, upcoming activities with free seats; canonical and language alternates; renders without the lists if the API is down; signed-in accounts go to `/home`) |
+| P02 Public activity | Public activity details | `discovery.getActivity`, `discovery.listActivitySessions`, `reviews.listForClub` | n/a | **Built W** (the activity is fetched anonymously on the server, seeded into E03's query as stale data, and refetched in the browser for signed-in viewers; title, description, Open Graph, canonical and language alternates) |
+| P03 Public club | Public club details | `discovery.getClub`, `activities.listForClub`, `clubs.listLocations`, `reviews.listForClub` | n/a | **Built W** (as P02, for E06's club query) |
 | A02 Sign in | Login | `auth.login`, `accounts.getMe` | connect after sign-in | **Built W N** (Phase 3) |
 | A03 Register | Account registration (18+) | `auth.register` | n/a | **Built W N** (Phase 4 J3; 18+ checked by the form for feedback and by the API; on iOS the native form is not automated, see FRONTEND_TEST_RESULTS) |
 | A04 Forgot password | Password reset request | `auth.requestPasswordReset` | n/a | **Built W N** (linked from sign-in; the same answer for any email, BR-ACC-6); N: from sign-in; the link opens the web page (G-09) |

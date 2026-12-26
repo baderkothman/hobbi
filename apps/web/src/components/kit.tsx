@@ -385,7 +385,13 @@ export function ActivityCard({ activity, href }: { activity: S['ActivitySummary'
           <bdi className="truncate">{activity.club.name}</bdi>
           {activity.club.verified ? <VerifiedMark /> : null}
         </span>
-        {session ? <span className="text-sm">{f.sessionTime(session.startsAt, session.timezone)}</span> : null}
+        {/* Intl output can differ between the server (Node) and the browser (e.g. Safari's AM/PM spacing) on
+            server-rendered pages (P01); the browser's own formatting replaces it after hydration. */}
+        {session ? (
+          <span className="text-sm" suppressHydrationWarning>
+            {f.sessionTime(session.startsAt, session.timezone)}
+          </span>
+        ) : null}
         {activity.location ? (
           <span className="flex items-center gap-1 text-sm text-muted-foreground">
             <MapPinIcon className="size-3.5" aria-hidden />
@@ -393,8 +399,12 @@ export function ActivityCard({ activity, href }: { activity: S['ActivitySummary'
           </span>
         ) : null}
         <span className="text-sm">
-          {f.money(activity.price)}
-          {session ? <span className={cn('ms-2 font-semibold', (session.availableSeats ?? 99) <= 3 && 'text-coral-ink')}>{f.seats(session.availableSeats)}</span> : null}
+          <span suppressHydrationWarning>{f.money(activity.price)}</span>
+          {session ? (
+            <span className={cn('ms-2 font-semibold', (session.availableSeats ?? 99) <= 3 && 'text-coral-ink')} suppressHydrationWarning>
+              {f.seats(session.availableSeats)}
+            </span>
+          ) : null}
         </span>
       </div>
     </Link>

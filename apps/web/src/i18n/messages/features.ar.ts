@@ -1050,4 +1050,12 @@ export const featuresAr: Shape<typeof featuresEn> = {
     accepted: 'انضممت إلى {club}',
     inviteWrongAccount: 'الدعوات لحسابات الأندية. سجّل الدخول بحساب النادي الذي يستخدم البريد المدعو.',
   },
+  publicHome: {
+    categories: 'تصفّح حسب الفئة',
+    upcoming: 'قريبًا',
+    seeAll: 'عرض كل الأنشطة',
+    findClubs: 'اعثر على أندية',
+    unavailable: 'تعذّر تحميل الأنشطة الآن.',
+    description: 'اعثر على أنشطة هوايات قريبة منك تديرها أندية موثّقة. اطلب مكانًا ويؤكده النادي.',
+  },
 };

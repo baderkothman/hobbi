@@ -1046,4 +1046,12 @@ export const featuresEn = {
     accepted: 'You joined {club}',
     inviteWrongAccount: 'Invitations are for club accounts. Sign in with the club account that uses the invited email.',
   },
+  publicHome: {
+    categories: 'Browse by category',
+    upcoming: 'Coming up soon',
+    seeAll: 'See all activities',
+    findClubs: 'Find clubs',
+    unavailable: 'Activities could not be loaded right now.',
+    description: 'Find hobby activities near you, run by verified clubs. Request a spot and the club confirms it.',
+  },
 };
