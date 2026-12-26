@@ -25,8 +25,11 @@ const TYPES: Type[] = ['announcement', 'promotion', 'activity_reminder'];
 const AUDIENCES: Audience[] = ['followers', 'members', 'past_participants', 'session_participants'];
 const NONE = 'none';
 
-/** Promotions go to followers only; reminders and session audiences need a session (BR-CMP-2). */
-const audiencesFor = (type: Type): Audience[] => (type === 'promotion' ? ['followers'] : AUDIENCES);
+/**
+ * The contract's rule (campaignShapeIssue, Q-16/Q-56): promotions go to followers only; a reminder goes
+ * to the participants of one session; announcements may use any audience.
+ */
+const audiencesFor = (type: Type): Audience[] => (type === 'promotion' ? ['followers'] : type === 'activity_reminder' ? ['session_participants'] : AUDIENCES);
 const needsSession = (type: Type, audience: Audience) => type === 'activity_reminder' || audience === 'session_participants';
 
 /** `datetime-local` value in local time, a few minutes ahead. */
@@ -175,7 +178,7 @@ export function CampaignEditor({ clubId, campaign }: { clubId: string; campaign?
             onValueChange={(v) => {
               const next = v as Type;
               setType(next);
-              if (!audiencesFor(next).includes(audience)) setAudience('followers');
+              if (!audiencesFor(next).includes(audience)) setAudience(audiencesFor(next)[0]!);
             }}
           >
             <SelectTrigger id="cmp-type" className="min-h-10" data-testid="campaign-type">

@@ -1,0 +1,29 @@
+# C23 on Android: the bookings CSV saved through the system folder picker (Storage Access Framework).
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible: Dashboard
+    timeout: 60000
+- tapOn: Dashboard
+- scrollUntilVisible:
+    element:
+      id: dashboard-exports
+    centerElement: true
+- tapOn:
+    id: dashboard-exports
+- tapOn:
+    id: export-bookings
+- extendedWaitUntil:
+    visible: "(?i)use this folder"
+    timeout: 20000
+- takeScreenshot: screenshots/club-c23-picker
+- tapOn: "(?i)use this folder"
+- tapOn:
+    text: "(?i)allow"
+    optional: true
+- extendedWaitUntil:
+    visible: Saved to the folder you chose
+    timeout: 20000
+- takeScreenshot: screenshots/club-c23-saved

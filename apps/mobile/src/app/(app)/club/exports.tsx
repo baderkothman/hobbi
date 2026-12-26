@@ -1,4 +1,4 @@
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { useState } from 'react';
 import { Alert, Platform, Share } from 'react-native';
 import { Button, Screen, Text } from '@/components/ui';
@@ -8,11 +8,13 @@ import { useI18n } from '@/lib/i18n';
 import { api, getAccessToken } from '@/lib/session';
 
 type Kind = 'bookings' | 'participants' | 'followers';
+const DOCUMENTS = 'content://com.android.externalstorage.documents/document/primary%3ADocuments';
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
 /**
- * C23 on native: the CSV exports through the share sheet, with React Native's own Share (no extra
- * dependency): on iOS as a file, on Android as text. Bookings and participants cover the last 30 days.
+ * C23 on native, without an extra dependency: on iOS the CSV file goes through the share sheet
+ * (React Native's Share); on Android the person picks a folder and the file is saved there
+ * (expo-file-system's directory picker). Bookings and participants cover the last 30 days.
  */
 export default function Exports() {
   const { m, catalog, errorMessage } = useI18n();
@@ -36,7 +38,13 @@ export default function Exports() {
         file.write(csv);
         await Share.share({ url: file.uri });
       } else {
-        await Share.share({ title: `${kind}.csv`, message: csv });
+        // Android: the person picks a folder (Storage Access Framework) and the file is saved there.
+        // Opens in Documents: Android refuses the storage root ("Can't use this folder").
+        const folder = await Directory.pickDirectoryAsync(DOCUMENTS).catch(() => null);
+        if (!folder) return;
+        const file = folder.createFile(`hobbi-${kind}-${day(0)}.csv`, 'text/csv');
+        file.write(csv);
+        Alert.alert(m.clubManage.exportSaved, file.name);
       }
     } catch (e) {
       Alert.alert(e instanceof Error && e.message ? e.message : errorMessage(e));

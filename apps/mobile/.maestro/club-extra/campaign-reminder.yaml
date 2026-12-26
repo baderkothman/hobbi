@@ -1,0 +1,59 @@
+# C20 on native: an activity reminder for one chosen session, saved as a draft.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible: Dashboard
+    timeout: 60000
+- tapOn: Dashboard
+- scrollUntilVisible:
+    element:
+      id: dashboard-campaigns
+    centerElement: true
+- tapOn:
+    id: dashboard-campaigns
+- extendedWaitUntil:
+    visible:
+      id: campaign-new
+    timeout: 20000
+- tapOn:
+    id: campaign-new
+- tapOn: Activity reminder
+- extendedWaitUntil:
+    visible:
+      id: campaign-activity
+    timeout: 20000
+- tapOn:
+    id: campaign-activity
+- extendedWaitUntil:
+    visible:
+      id: campaign-session
+    timeout: 20000
+- tapOn:
+    id: campaign-session
+- scrollUntilVisible:
+    element:
+      id: campaign-title
+    centerElement: true
+- tapOn:
+    id: campaign-title
+- inputText: See you tomorrow
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: campaign-body
+- inputText: Doors open at 18:00.
+- pressKey: Enter
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: campaign-save
+    centerElement: true
+- tapOn:
+    id: campaign-save
+- extendedWaitUntil:
+    visible:
+      id: campaign-send
+    timeout: 20000
+- takeScreenshot: screenshots/club-c20-reminder
