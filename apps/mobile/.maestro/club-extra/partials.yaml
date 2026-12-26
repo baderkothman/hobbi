@@ -1,0 +1,56 @@
+# C03 overview, C06 edit a location, C09 edit a session's capacity (native).
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible: Dashboard
+    timeout: 60000
+- tapOn: Dashboard
+- extendedWaitUntil:
+    visible:
+      id: club-overview
+    timeout: 30000
+- openLink: ${APP_URL}/--/club/locations
+- extendedWaitUntil:
+    visible:
+      id: location-edit
+    timeout: 20000
+- tapOn:
+    id: location-edit
+- tapOn:
+    id: loc-name
+- eraseText: 80
+- inputText: North wall
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: location-save
+- tapOn:
+    id: location-save
+- extendedWaitUntil:
+    visible: ".*North wall.*"
+    timeout: 20000
+- openLink: ${APP_URL}/--/club/activity/${ACTIVITY_ID}/schedule
+- extendedWaitUntil:
+    visible:
+      id: session-edit
+    timeout: 20000
+- tapOn:
+    id: session-edit
+- tapOn:
+    id: session-edit-capacity
+- eraseText: 5
+- inputText: "9"
+- pressKey: Enter
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: session-edit-save
+- tapOn:
+    id: session-edit-save
+- extendedWaitUntil:
+    visible: Session updated
+    timeout: 20000
+- tapOn: OK

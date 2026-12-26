@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/status-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
 import { can, useClub, useClubActivities, useClubBookings, useDashboard } from '@/features/club/hooks';
+import { ClubOverview } from '@/features/club/overview';
 import { useI18n } from '@/lib/i18n-context';
 
 /**
@@ -55,6 +56,7 @@ export default function ClubDashboardPage() {
                   </>
                 ) : null}
               </div>
+              {can(club.data, 'analytics.view') ? <ClubOverview clubId={clubId} /> : null}
               <div className="grid gap-4 md:grid-cols-2">
                 {!steps.every((s) => s.done) ? (
                   <Card data-testid="club-setup">

@@ -46,6 +46,7 @@ export const featuresAr: Shape<typeof featuresEn> = {
     created: 'تم تسجيل النادي',
   },
   clubHome: {
+    last30: 'آخر 30 يومًا',
     title: 'لوحة التحكم',
     setup: 'استعد للنشر',
     stepVerify: 'وثّق ناديك',
@@ -88,6 +89,8 @@ export const featuresAr: Shape<typeof featuresEn> = {
     needOneDoc: 'أضف مستندًا واحدًا على الأقل.',
   },
   locations: {
+    edit: 'تعديل',
+    updated: 'تم تحديث الموقع',
     title: 'المواقع',
     lead: 'الأماكن التي تُقام فيها أنشطتك.',
     add: 'إضافة موقع',
@@ -142,6 +145,13 @@ export const featuresAr: Shape<typeof featuresEn> = {
     toSchedule: 'المتابعة إلى الجدول',
   },
   schedule: {
+    editSeries: 'تعديل السلسلة الأسبوعية',
+    editSeriesBody: 'تتبع الجلسات القادمة غير المحجوزة وغير المعدّلة يدويًا القاعدة الجديدة؛ تحتفظ الجلسات المحجوزة أو المعدّلة يدويًا بوقتها.',
+    seriesUpdated: 'تم تحديث السلسلة',
+    editSession: 'تعديل',
+    editSessionBody: 'الأوقات بتوقيت مكان النشاط ({tz}). يُبلَّغ من حجزوا إذا تغيّر الوقت.',
+    sessionUpdated: 'تم تحديث الجلسة',
+    capacityHeld: '{n} مقعد محجوز بالفعل؛ لا يمكن أن تقل السعة عن ذلك.',
     title: 'الجدول والنشر',
     sessions: 'الجلسات القادمة',
     noSessions: 'لا توجد جلسات بعد',

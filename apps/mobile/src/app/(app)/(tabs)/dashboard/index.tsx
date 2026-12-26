@@ -1,10 +1,15 @@
+import { apiKey, unwrap } from '@hobbi/api-client';
+import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Chip, Empty, QueryState } from '@/components/kit';
 import { Button, Card, Notice, Screen, StatusBadge, Text } from '@/components/ui';
 import { useClubActivities, useDashboard, useMyClub } from '@/features/club';
 import { useSelectClub } from '@/features/club-picker';
+import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
+import { api } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
 
 /**
@@ -54,6 +59,7 @@ export default function Dashboard() {
               <Text size="xl" weight="semibold" testID="dashboard-club-name">
                 {d.club.name}
               </Text>
+              {club.viewer?.role === 'owner' || club.viewer?.permissions.includes('analytics.view') ? <Overview clubId={club.id} /> : null}
               {mine.clubs.length > 1 ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityLabel={m.clubManage.switchClub}>
                   {mine.clubs.map((c) => (
@@ -126,6 +132,44 @@ export default function Dashboard() {
         }}
       </QueryState>
     </Screen>
+  );
+}
+
+const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+
+/** C03: the last 30 days at a glance (G-04 interim: totals from `analytics.getClubOverview`). */
+function Overview({ clubId }: { clubId: string }) {
+  const { m } = useI18n();
+  const fmt = useFormat();
+  const [range] = useState(() => ({ from: day(-29), to: day(0) }));
+  const params = { path: { clubId }, query: range };
+  const overview = useQuery({ queryKey: apiKey('/v1/clubs/{clubId}/analytics/overview', params), queryFn: () => unwrap(api.GET('/v1/clubs/{clubId}/analytics/overview', { params })) });
+  if (!overview.data) return null;
+  const o = overview.data;
+  const pct = (r: number | null | undefined) => (r == null ? '–' : `${Math.round(r * 100)}%`);
+  return (
+    <View style={{ gap: 8 }} testID="club-overview">
+      <Text weight="semibold">{m.clubManage.last30}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {(
+          [
+            [m.clubManage.requested, fmt.number(o.bookings.requested), 'overview-requested'],
+            [m.clubManage.fillRate, pct(o.sessions.fillRate), 'overview-fill'],
+            [m.clubManage.participants, fmt.number(o.participants.unique), 'overview-participants'],
+            [m.clubManage.followers, fmt.number(o.followers.total), 'overview-followers'],
+          ] as const
+        ).map(([label, value, id]) => (
+          <Card key={id} style={{ width: '47%', gap: 2 }} testID={id}>
+            <Text size="s" tone="muted">
+              {label}
+            </Text>
+            <Text size="xl" weight="semibold">
+              {value}
+            </Text>
+          </Card>
+        ))}
+      </View>
+    </View>
   );
 }
 

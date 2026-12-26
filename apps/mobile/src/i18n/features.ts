@@ -293,6 +293,7 @@ export const featuresEn = {
     needOneDoc: 'Add at least one document.',
   },
   locations: {
+    edit: 'Edit',
     title: 'Locations',
     lead: 'Venues where your activities take place.',
     add: 'Add location',
@@ -347,6 +348,9 @@ export const featuresEn = {
     toSchedule: 'Continue to schedule',
   },
   schedule: {
+    editSession: 'Edit',
+    editSessionBody: 'Times are in the venue’s time zone ({tz}). People who booked are notified if the time changes.',
+    sessionUpdated: 'Session updated',
     title: 'Schedule and publish',
     sessions: 'Upcoming sessions',
     noSessions: 'No sessions yet',
@@ -655,6 +659,7 @@ export const featuresEn = {
   },
   clubManage: {
     switchClub: 'Your clubs',
+    last30: 'Last 30 days',
     profile: 'Club profile',
     name: 'Club name',
     description: 'About the club',
@@ -1068,6 +1073,7 @@ export const featuresAr: typeof featuresEn = {
     needOneDoc: 'أضف مستندًا واحدًا على الأقل.',
   },
   locations: {
+    edit: 'تعديل',
     title: 'المواقع',
     lead: 'الأماكن التي تُقام فيها أنشطتك.',
     add: 'إضافة موقع',
@@ -1122,6 +1128,9 @@ export const featuresAr: typeof featuresEn = {
     toSchedule: 'المتابعة إلى الجدول',
   },
   schedule: {
+    editSession: 'تعديل',
+    editSessionBody: 'الأوقات بتوقيت مكان النشاط ({tz}). يُبلَّغ من حجزوا إذا تغيّر الوقت.',
+    sessionUpdated: 'تم تحديث الجلسة',
     title: 'الجدول والنشر',
     sessions: 'الجلسات القادمة',
     noSessions: 'لا توجد جلسات بعد',
@@ -1430,6 +1439,7 @@ export const featuresAr: typeof featuresEn = {
   },
   clubManage: {
     switchClub: 'أنديتك',
+    last30: 'آخر 30 يومًا',
     profile: 'ملف النادي',
     name: 'اسم النادي',
     description: 'عن النادي',

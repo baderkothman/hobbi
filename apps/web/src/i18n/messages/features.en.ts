@@ -42,6 +42,7 @@ export const featuresEn = {
     created: 'Club registered',
   },
   clubHome: {
+    last30: 'Last 30 days',
     title: 'Dashboard',
     setup: 'Get ready to publish',
     stepVerify: 'Verify your club',
@@ -84,6 +85,8 @@ export const featuresEn = {
     needOneDoc: 'Add at least one document.',
   },
   locations: {
+    edit: 'Edit',
+    updated: 'Location updated',
     title: 'Locations',
     lead: 'Venues where your activities take place.',
     add: 'Add location',
@@ -138,6 +141,13 @@ export const featuresEn = {
     toSchedule: 'Continue to schedule',
   },
   schedule: {
+    editSeries: 'Edit weekly series',
+    editSeriesBody: 'Future sessions without bookings or changes by hand follow the new rule; booked or hand-edited sessions keep their time.',
+    seriesUpdated: 'Series updated',
+    editSession: 'Edit',
+    editSessionBody: 'Times are in the venue’s time zone ({tz}). People who booked are notified if the time changes.',
+    sessionUpdated: 'Session updated',
+    capacityHeld: '{n} seats are already held; capacity can’t go below that.',
     title: 'Schedule and publish',
     sessions: 'Upcoming sessions',
     noSessions: 'No sessions yet',

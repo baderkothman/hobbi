@@ -6,41 +6,46 @@ import { Empty, QueryState } from '@/components/kit';
 import { Button, Card, Notice, Screen, Text, TextField } from '@/components/ui';
 import { useLocations, useMyClub } from '@/features/club';
 import { useI18n } from '@/lib/i18n';
+import { currentPoint } from '@/lib/location';
 import { api } from '@/lib/session';
 
 const EMPTY = { name: '', addressLine1: '', city: '', postalCode: '', countryCode: '', lat: '', lng: '' };
 type Key = keyof typeof EMPTY;
 
-/** C06 on native: list, add and archive venues. Coordinates are typed (no geocoding yet, G-17). */
+/**
+ * C06 on native: list, add, edit and archive venues. Coordinates are typed or taken from the device
+ * ("Use my current position"); there is no geocoding yet (G-17).
+ */
 export default function Locations() {
   const { m, errorMessage } = useI18n();
   const queryClient = useQueryClient();
   const clubId = useMyClub().club?.id;
   const locations = useLocations(clubId);
   const [open, setOpen] = useState(false);
+  // The location being edited, or null when adding.
+  const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const refresh = () =>
     Promise.all([queryClient.invalidateQueries({ queryKey: apiKey('/v1/clubs/{clubId}/locations') }), queryClient.invalidateQueries({ queryKey: apiKey('/v1/clubs/{clubId}/dashboard') })]);
 
   const create = useMutation({
-    mutationFn: () =>
-      unwrap(
-        api.POST('/v1/clubs/{clubId}/locations', {
-          params: { path: { clubId: clubId! } },
-          body: {
-            name: form.name.trim(),
-            addressLine1: form.addressLine1.trim(),
-            city: form.city.trim(),
-            ...(form.postalCode.trim() ? { postalCode: form.postalCode.trim() } : {}),
-            countryCode: form.countryCode.trim().toUpperCase(),
-            location: { lat: Number(form.lat), lng: Number(form.lng) },
-          },
-        }),
-      ),
+    mutationFn: () => {
+      const body = {
+        name: form.name.trim(),
+        addressLine1: form.addressLine1.trim(),
+        city: form.city.trim(),
+        countryCode: form.countryCode.trim().toUpperCase(),
+        location: { lat: Number(form.lat), lng: Number(form.lng) },
+      };
+      return editing
+        ? unwrap(api.PATCH('/v1/clubs/{clubId}/locations/{locationId}', { params: { path: { clubId: clubId!, locationId: editing } }, body: { ...body, postalCode: form.postalCode.trim() || null } }))
+        : unwrap(api.POST('/v1/clubs/{clubId}/locations', { params: { path: { clubId: clubId! } }, body: { ...body, ...(form.postalCode.trim() ? { postalCode: form.postalCode.trim() } : {}) } }));
+    },
     onSuccess: async () => {
       setForm(EMPTY);
       setOpen(false);
+      setEditing(null);
       await refresh();
     },
     onError: (e) => {
@@ -94,6 +99,17 @@ export default function Locations() {
                   <Text weight="semibold">{l.name}</Text>
                   <Text size="s">{`${l.addressLine1}, ${l.city}`}</Text>
                   <Button
+                    variant="secondary"
+                    title={m.locations.edit}
+                    testID="location-edit"
+                    onPress={() => {
+                      setEditing(l.id);
+                      setErrors({});
+                      setForm({ name: l.name, addressLine1: l.addressLine1, city: l.city, postalCode: l.postalCode ?? '', countryCode: l.countryCode, lat: String(l.location.lat), lng: String(l.location.lng) });
+                      setOpen(true);
+                    }}
+                  />
+                  <Button
                     variant="ghost"
                     title={m.locations.archive}
                     onPress={() =>
@@ -112,7 +128,7 @@ export default function Locations() {
       {open ? (
         <Card>
           <Text weight="semibold" size="l">
-            {m.locations.add}
+            {editing ? m.locations.edit : m.locations.add}
           </Text>
           {field('name', m.locations.name)}
           {field('addressLine1', m.locations.address1)}
@@ -122,11 +138,36 @@ export default function Locations() {
           {field('lat', m.locations.lat, { ltr: true, numeric: true })}
           {field('lng', m.locations.lng, { ltr: true, numeric: true })}
           <Notice text={m.locations.coordsHint} />
+          <Button
+            variant="secondary"
+            title={m.locations.useCurrent}
+            testID="location-use-current"
+            onPress={async () => {
+              const point = await currentPoint(6);
+              if (point) setForm((f) => ({ ...f, lat: String(point.lat), lng: String(point.lng) }));
+              else Alert.alert(m.discover.locationUnavailable);
+            }}
+          />
           <Button title={m.native.save} loading={create.isPending} onPress={save} testID="location-save" />
-          <Button variant="ghost" title={m.common.cancel} onPress={() => setOpen(false)} />
+          <Button
+            variant="ghost"
+            title={m.common.cancel}
+            onPress={() => {
+              setOpen(false);
+              setEditing(null);
+            }}
+          />
         </Card>
       ) : (
-        <Button title={m.locations.add} onPress={() => setOpen(true)} testID="location-add" />
+        <Button
+          title={m.locations.add}
+          onPress={() => {
+            setEditing(null);
+            setForm(EMPTY);
+            setOpen(true);
+          }}
+          testID="location-add"
+        />
       )}
     </Screen>
   );

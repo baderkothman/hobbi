@@ -18,12 +18,13 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useActivity, useSeries, useSessions } from '@/features/club/hooks';
+import { SeriesEdit, SessionEdit } from '@/features/club/session-edit';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
 const DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
 
-/** C09: one-off sessions and weekly series, cancellations, publish and unpublish. */
+/** C09: one-off sessions and weekly series (add, edit, end), cancellations, publish and unpublish. */
 export default function SchedulePage() {
   const { clubId, activityId } = useParams<{ clubId: string; activityId: string }>();
   const { m, locale, errorMessage } = useI18n();
@@ -197,6 +198,7 @@ export default function SchedulePage() {
                       {s.seriesId ? <RepeatIcon className="ms-2 inline size-3.5" aria-label={m.schedule.series} /> : null}
                     </span>
                   </div>
+                  <SessionEdit session={s} onSaved={refresh} />
                   <Link href={`/${locale}/club/${clubId}/sessions/${s.id}`} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
                     <ClipboardListIcon data-icon="inline-start" aria-hidden />
                     {m.schedule.roster}
@@ -298,9 +300,12 @@ export default function SchedulePage() {
                     <span>
                       {s.byWeekday.map((d) => m.schedule.days[DAYS[d - 1] ?? 'MO']).join(', ')} · {s.localStartTime}
                     </span>
-                    <Button variant="ghost" size="sm" onClick={() => endSeries.mutate(s.id)}>
-                      {m.schedule.endSeries}
-                    </Button>
+                    <span className="flex gap-1">
+                      <SeriesEdit series={s} onSaved={refresh} />
+                      <Button variant="ghost" size="sm" onClick={() => endSeries.mutate(s.id)}>
+                        {m.schedule.endSeries}
+                      </Button>
+                    </span>
                   </div>
                 ))}
             </CardContent>

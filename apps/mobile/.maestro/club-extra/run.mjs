@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Native C20 reminders for one session, and (Android only) the C23 CSV saved through the folder picker.
+// Native C20 reminders for one session, (Android only) the C23 CSV saved through the folder picker, and
+// C03 overview, C06 location edit and C09 session edit.
 // Usage (from apps/mobile): E2E_PASSWORD=… node .maestro/club-extra/run.mjs --device <id> --app-id <bundle id>
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,4 +18,18 @@ if (!reminder || reminder.type !== 'activity_reminder' || reminder.sessionId !==
   process.exit(1);
 }
 if (opts.APP_ID === 'host.exp.exponent') maestro('export-android.yaml', { EMAIL: ownerEmail });
+
+// C03, C06, C09: overview, a location renamed, a session's capacity raised.
+const { activity } = await (async () => ({ activity: (await owner.get(`/v1/clubs/${club.id}/activities?status=published`)).data[0] }))();
+maestro('partials.yaml', { EMAIL: ownerEmail, ACTIVITY_ID: activity.id });
+const locations = (await owner.get(`/v1/clubs/${club.id}/locations`)).data;
+if (!locations.some((l) => l.name === 'North wall')) {
+  console.error('✖ location not renamed');
+  process.exit(1);
+}
+const sessions = (await owner.get(`/v1/activities/${activity.id}/sessions?limit=50`)).data;
+if (!sessions.some((x) => x.capacity === 9)) {
+  console.error(`✖ session capacity not saved: ${JSON.stringify(sessions.map((x) => x.capacity))}`);
+  process.exit(1);
+}
 console.log('\n✔ Club extras passed on', opts.DEVICE);

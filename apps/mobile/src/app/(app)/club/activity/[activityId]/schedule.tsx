@@ -1,5 +1,5 @@
-import { ApiError, apiKey, flattenPages, nextCursor, unwrap } from '@hobbi/api-client';
-import { deviceTimeZone, zonedToUtc } from '@hobbi/i18n';
+import { ApiError, apiKey, flattenPages, nextCursor, unwrap, type components } from '@hobbi/api-client';
+import { deviceTimeZone, utcToZonedLocal, zonedToUtc } from '@hobbi/i18n';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -16,6 +16,43 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** The wall-clock reading of a picker Date as `YYYY-MM-DDTHH:mm` (pickers work in the device zone). */
 const wall = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const ymd = (d: Date) => wall(d).slice(0, 10);
+/** A picker Date that shows the venue's wall-clock time for `iso` (the reverse of `wall` + `zonedToUtc`). */
+const pickerDate = (iso: string, tz: string) => {
+  const [date, time] = utcToZonedLocal(iso, tz).split('T') as [string, string];
+  const [y, mo, d] = date.split('-').map(Number) as [number, number, number];
+  const [h, mi] = time.split(':').map(Number) as [number, number];
+  return new Date(y, mo - 1, d, h, mi);
+};
+
+/** C09: edit one future session's time (in its venue zone) and capacity; capacity can't drop below seats held. */
+function SessionEditor({ session, onDone }: { session: components['schemas']['ActivitySessionView']; onDone: () => Promise<unknown> }) {
+  const { m, errorMessage } = useI18n();
+  const [start, setStart] = useState(() => pickerDate(session.startsAt, session.timezone));
+  const [end, setEnd] = useState(() => pickerDate(session.endsAt, session.timezone));
+  const [capacity, setCapacity] = useState(String(session.capacity));
+  const save = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.PATCH('/v1/sessions/{sessionId}', {
+          params: { path: { sessionId: session.id } },
+          body: { startsAt: zonedToUtc(wall(start), session.timezone), endsAt: zonedToUtc(wall(end), session.timezone), capacity: Number(capacity) },
+        }),
+      ),
+    onSuccess: onDone,
+    onError: (e) => Alert.alert(errorMessage(e)),
+  });
+  return (
+    <View style={{ gap: 8 }} testID="session-editor">
+      <Text size="s" tone="muted">
+        {m.schedule.editSessionBody.replace('{tz}', session.timezone)}
+      </Text>
+      <DateTimeField label={m.schedule.startsAt} value={start} onChange={setStart} />
+      <DateTimeField label={m.schedule.endsAt} value={end} onChange={setEnd} />
+      <TextField label={m.schedule.capacity} value={capacity} onChangeText={setCapacity} keyboardType="numbers-and-punctuation" returnKeyType="done" submitBehavior="blurAndSubmit" testID="session-edit-capacity" />
+      <Button title={m.native.save} loading={save.isPending} disabled={Number(capacity) < 1} onPress={() => save.mutate()} testID="session-edit-save" />
+    </View>
+  );
+}
 const at = (daysAhead: number, h: number, min: number) => {
   const d = new Date();
   d.setDate(d.getDate() + daysAhead);
@@ -53,6 +90,7 @@ export default function Schedule() {
   const [from, setFrom] = useState(() => at(1, 0, 0));
   const [until, setUntil] = useState(() => at(29, 0, 0));
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [editingSession, setEditingSession] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [publishError, setPublishError] = useState<ApiError | null>(null);
 
@@ -175,8 +213,19 @@ export default function Schedule() {
             {s.capacity != null ? <Text size="s">{f(m.schedule.held, { taken: fmt.number(s.capacity - (s.availableSeats ?? 0)), capacity: fmt.number(s.capacity) })}</Text> : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button variant="ghost" title={m.schedule.roster} onPress={() => router.push({ pathname: '/session/[sessionId]', params: { sessionId: s.id } })} />
+              <Button variant="ghost" title={m.schedule.editSession} onPress={() => setEditingSession(editingSession === s.id ? null : s.id)} testID="session-edit" />
               <Button variant="ghost" title={m.schedule.cancelSession} onPress={() => setCancelling(cancelling === s.id ? null : s.id)} />
             </View>
+            {editingSession === s.id ? (
+              <SessionEditor
+                session={s}
+                onDone={async () => {
+                  setEditingSession(null);
+                  Alert.alert(m.schedule.sessionUpdated);
+                  await refresh();
+                }}
+              />
+            ) : null}
             {cancelling === s.id ? (
               <View style={{ gap: 8 }}>
                 <Text size="s">{m.schedule.cancelBody}</Text>
