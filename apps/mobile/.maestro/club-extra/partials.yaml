@@ -54,3 +54,23 @@ appId: ${APP_ID}
     visible: Session updated
     timeout: 20000
 - tapOn: OK
+# C09 series: edit the weekly series (Tuesday → Tuesday and Thursday), then end it.
+- scrollUntilVisible:
+    element:
+      id: series-edit
+- tapOn:
+    id: series-edit
+- scrollUntilVisible:
+    element:
+      id: series-edit-day-TH
+- tapOn:
+    id: series-edit-day-TH
+- scrollUntilVisible:
+    element:
+      id: series-edit-save
+- tapOn:
+    id: series-edit-save
+- extendedWaitUntil:
+    visible: Schedule updated
+    timeout: 20000
+- tapOn: OK

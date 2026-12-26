@@ -350,6 +350,9 @@ export const featuresEn = {
     toSchedule: 'Continue to schedule',
   },
   schedule: {
+    seriesUpdated: 'Schedule updated',
+    editSeriesBody: 'Future sessions without bookings or changes by hand follow the new rule; booked or hand-edited sessions keep their time.',
+    endSeriesTitle: 'End this weekly schedule?',
     editSession: 'Edit',
     editSessionBody: 'Times are in the venue’s time zone ({tz}). People who booked are notified if the time changes.',
     sessionUpdated: 'Session updated',
@@ -1134,6 +1137,9 @@ export const featuresAr: typeof featuresEn = {
     toSchedule: 'المتابعة إلى الجدول',
   },
   schedule: {
+    seriesUpdated: 'تم تحديث الجدول',
+    editSeriesBody: 'تتبع الجلسات القادمة غير المحجوزة وغير المعدّلة يدويًا القاعدة الجديدة؛ تحتفظ الجلسات المحجوزة أو المعدّلة يدويًا بوقتها.',
+    endSeriesTitle: 'هل تنهي هذا الجدول الأسبوعي؟',
     editSession: 'تعديل',
     editSessionBody: 'الأوقات بتوقيت مكان النشاط ({tz}). يُبلَّغ من حجزوا إذا تغيّر الوقت.',
     sessionUpdated: 'تم تحديث الجلسة',

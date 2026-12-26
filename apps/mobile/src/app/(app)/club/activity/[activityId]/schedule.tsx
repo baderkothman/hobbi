@@ -24,6 +24,58 @@ const pickerDate = (iso: string, tz: string) => {
   return new Date(y, mo - 1, d, h, mi);
 };
 
+/** C09: one active weekly series: its days and time, edited inline (days, start time) or ended. */
+function SeriesRow({ series, onChanged }: { series: components['schemas']['SeriesView']; onChanged: () => Promise<unknown> }) {
+  const { m, errorMessage } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const [days, setDays] = useState<number[]>(series.byWeekday);
+  const [time, setTime] = useState(series.localStartTime.slice(0, 5));
+  const onError = (e: unknown) => Alert.alert(errorMessage(e));
+  const save = useMutation({
+    mutationFn: () => unwrap(api.PATCH('/v1/series/{seriesId}', { params: { path: { seriesId: series.id } }, body: { byWeekday: [...days].sort((a, b) => a - b), localStartTime: time } })),
+    onSuccess: async () => {
+      setEditing(false);
+      Alert.alert(m.schedule.seriesUpdated);
+      await onChanged();
+    },
+    onError,
+  });
+  const end = useMutation({ mutationFn: () => unwrap(api.POST('/v1/series/{seriesId}/end', { params: { path: { seriesId: series.id } } })), onSuccess: onChanged, onError });
+  return (
+    <View style={{ gap: 8 }} testID="series-row">
+      <Text weight="medium">{`${series.byWeekday.map((d) => m.schedule.days[DAYS[d - 1] ?? 'MO']).join(', ')} · ${series.localStartTime.slice(0, 5)}`}</Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button variant="ghost" title={m.schedule.editSession} onPress={() => setEditing((v) => !v)} testID="series-edit" />
+        <Button
+          variant="ghost"
+          title={m.schedule.endSeries}
+          onPress={() =>
+            Alert.alert(m.schedule.endSeriesTitle, m.schedule.editSeriesBody, [
+              { text: m.common.cancel, style: 'cancel' },
+              { text: m.schedule.endSeries, style: 'destructive', onPress: () => end.mutate() },
+            ])
+          }
+          testID="series-end"
+        />
+      </View>
+      {editing ? (
+        <View style={{ gap: 8 }}>
+          <Text size="s" tone="muted">
+            {m.schedule.editSeriesBody}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {DAYS.map((d, i) => (
+              <Chip key={d} label={m.schedule.days[d]} active={days.includes(i + 1)} onPress={() => setDays((all) => (all.includes(i + 1) ? all.filter((x) => x !== i + 1) : [...all, i + 1]))} testID={`series-edit-day-${d}`} />
+            ))}
+          </View>
+          <TextField label={m.schedule.startTime} value={time} onChangeText={setTime} ltr keyboardType="numbers-and-punctuation" returnKeyType="done" submitBehavior="blurAndSubmit" placeholder="18:30" />
+          <Button title={m.native.save} loading={save.isPending} disabled={days.length === 0 || !/^\d{2}:\d{2}$/.test(time)} onPress={() => save.mutate()} testID="series-edit-save" />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** C09: edit one future session's time (in its venue zone) and capacity; capacity can't drop below seats held. */
 function SessionEditor({ session, onDone }: { session: components['schemas']['ActivitySessionView']; onDone: () => Promise<unknown> }) {
   const { m, errorMessage } = useI18n();
@@ -61,7 +113,7 @@ const at = (daysAhead: number, h: number, min: number) => {
 };
 
 /**
- * C09 on native: one-off sessions and weekly series, cancellation with a reason, publish and
+ * C09 on native: one-off sessions (add, edit) and weekly series (add, edit, end), cancellation with a reason, publish and
  * unpublish. Times are read as wall-clock times in the chosen venue time zone (default: this
  * device's), so a club abroad still schedules correctly. Sensible defaults (tomorrow evening, a
  * four-week series) mean adding a session needs no picker interaction.
@@ -97,6 +149,7 @@ export default function Schedule() {
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: apiKey('/v1/activities/{activityId}/sessions') }),
+      queryClient.invalidateQueries({ queryKey: apiKey('/v1/activities/{activityId}/series') }),
       queryClient.invalidateQueries({ queryKey: apiKey('/v1/activities/{activityId}') }),
       queryClient.invalidateQueries({ queryKey: apiKey('/v1/clubs/{clubId}/activities') }),
       queryClient.invalidateQueries({ queryKey: apiKey('/v1/clubs/{clubId}/dashboard') }),
@@ -110,6 +163,10 @@ export default function Schedule() {
       await refresh();
     },
     onError,
+  });
+  const seriesList = useQuery({
+    queryKey: apiKey('/v1/activities/{activityId}/series', params),
+    queryFn: () => unwrap(api.GET('/v1/activities/{activityId}/series', { params })),
   });
   const addSeries = useMutation({
     mutationFn: () =>
@@ -264,10 +321,15 @@ export default function Schedule() {
           ))}
         </View>
         <DateTimeField label={m.schedule.startTime} value={time} onChange={setTime} mode="time" />
-        <TextField label={m.schedule.duration} value={duration} onChangeText={setDuration} ltr keyboardType="number-pad" />
+        <TextField label={m.schedule.duration} value={duration} onChangeText={setDuration} ltr keyboardType="numbers-and-punctuation" returnKeyType="done" submitBehavior="blurAndSubmit" />
         <DateTimeField label={m.schedule.startsOn} value={from} onChange={setFrom} mode="date" />
         <DateTimeField label={m.schedule.endsOn} value={until} onChange={setUntil} mode="date" />
         <Button variant="secondary" title={m.schedule.addSeries} loading={addSeries.isPending} disabled={days.length === 0 || !(Number(duration) > 0)} onPress={() => addSeries.mutate()} testID="series-add" />
+        {(seriesList.data?.data ?? [])
+          .filter((x) => x.status === 'active')
+          .map((x) => (
+            <SeriesRow key={x.id} series={x} onChanged={refresh} />
+          ))}
       </Card>
     </Screen>
   );
