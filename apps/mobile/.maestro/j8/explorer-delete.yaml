@@ -7,7 +7,7 @@ appId: ${APP_ID}
     visible:
       id: discover-q
     timeout: 60000
-- tapOn: Settings
+- runFlow: ../explorer-settings-subflow.yaml
 - extendedWaitUntil:
     visible: Sessions, password and sign-out
     timeout: 30000

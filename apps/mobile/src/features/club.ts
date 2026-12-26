@@ -1,11 +1,14 @@
 import { apiKey, nextCursor, unwrap } from '@hobbi/api-client';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/session';
+import { useSelectedClubId } from './club-picker';
 
-/** The account's club: the first one (the switcher, C02, isn't built on native yet). */
+/** The account's club: the one this device last chose (C02), else the first. `clubs` lists them all. */
 export function useMyClub() {
   const clubs = useQuery({ queryKey: apiKey('/v1/me/clubs'), queryFn: () => unwrap(api.GET('/v1/me/clubs')) });
-  return { ...clubs, club: clubs.data?.data[0] };
+  const selected = useSelectedClubId();
+  const list = clubs.data?.data ?? [];
+  return { ...clubs, clubs: list, club: list.find((c) => c.id === selected.data) ?? list[0] };
 }
 
 export function useDashboard(clubId: string | undefined) {

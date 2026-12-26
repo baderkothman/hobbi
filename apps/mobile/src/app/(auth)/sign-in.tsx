@@ -7,6 +7,7 @@ import { KeyboardAvoidingView, Platform, type TextInput } from 'react-native';
 import { Button, Notice, Screen, Text, TextField } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
+import { router } from 'expo-router';
 
 type InputRef = ComponentRef<typeof TextInput>;
 
@@ -74,6 +75,7 @@ export default function SignIn() {
           onSubmitEditing={submit}
         />
         <Button testID="sign-in-submit" title={login.isPending ? m.signIn.submitting : m.signIn.submit} loading={login.isPending} onPress={submit} />
+        <Button variant="ghost" title={m.recovery.forgotLink} onPress={() => router.push('/(auth)/forgot-password')} testID="sign-in-forgot" />
       </Screen>
     </KeyboardAvoidingView>
   );

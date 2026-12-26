@@ -1,0 +1,95 @@
+# E15, E17 and E05 on native: find a person from the feed, their followers, your own friends and
+# followed clubs, then a club from Discover.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+# E15
+- tapOn: Community
+- extendedWaitUntil:
+    visible:
+      id: find-people
+    timeout: 20000
+- tapOn:
+    id: find-people
+- tapOn:
+    id: people-search
+- inputText: ${FRIEND}
+- hideKeyboard:
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: person-result
+    timeout: 20000
+- tapOn:
+    id: person-result
+# E17: the friend's followers include me
+- extendedWaitUntil:
+    visible:
+      id: person-connections
+    timeout: 20000
+- tapOn:
+    id: person-connections
+- extendedWaitUntil:
+    visible: ".*${NAME}.*"
+    timeout: 20000
+- assertNotVisible:
+    id: connections-friends
+# My own connections (the tab bar is hidden on pushed screens; a link opens them): friends, and the club I follow
+- openLink: ${APP_URL}/--/connections/${MY_ID}
+- extendedWaitUntil:
+    visible:
+      id: connections-friends
+    timeout: 20000
+- tapOn:
+    id: connections-friends
+- extendedWaitUntil:
+    visible: ".*${FRIEND}.*"
+    timeout: 20000
+- tapOn:
+    id: connections-following
+- tapOn:
+    id: following-club
+- extendedWaitUntil:
+    visible: ".*${CLUB_NAME}.*"
+    timeout: 20000
+- takeScreenshot: screenshots/profile-e17
+# E05, from Discover
+- openLink: ${APP_URL}/--/discover
+- extendedWaitUntil:
+    visible:
+      id: discover-clubs
+    timeout: 20000
+# Discover keeps its scroll position; back to the top so the link is not under the header.
+- scrollUntilVisible:
+    element:
+      id: discover-q
+    direction: UP
+- waitForAnimationToEnd
+- tapOn:
+    id: discover-clubs
+- extendedWaitUntil:
+    visible:
+      id: clubs-search
+    timeout: 20000
+- tapOn:
+    id: clubs-search
+- inputText: ${CLUB_NAME}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: clubs-verified
+- extendedWaitUntil:
+    visible: ".*${CLUB_NAME}.*"
+    timeout: 20000
+- takeScreenshot: screenshots/profile-e05
+- tapOn:
+    id: club-result
+- extendedWaitUntil:
+    visible: ".*${CLUB_NAME}.*"
+    timeout: 20000
+- waitForAnimationToEnd

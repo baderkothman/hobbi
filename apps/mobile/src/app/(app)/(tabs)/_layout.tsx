@@ -6,8 +6,9 @@ import { useTheme } from '@/lib/theme';
 
 /**
  * Role tabs with the platform tab bar (Liquid Glass on iOS 26, Material 3 on Android). Explorers:
- * Discover, Community, Bookings, Messages, Settings. Clubs: Dashboard, Activities, Requests, Inbox,
- * Settings. Five each, so iOS adds no "More" tab. Hidden tabs can't be navigated to.
+ * Discover, Community, Bookings, Messages, Profile (last, UX law 12; Settings opens from it). Clubs:
+ * Dashboard, Activities, Requests, Inbox, Settings. Five each, so iOS adds no "More" tab. Hidden tabs
+ * can't be navigated to.
  */
 export default function TabsLayout() {
   const { m } = useI18n();
@@ -51,7 +52,11 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>{m.tabs.inbox}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="bubble.left.and.bubble.right" md="chat" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="settings">
+      <NativeTabs.Trigger name="profile" hidden={club}>
+        <NativeTabs.Trigger.Label>{m.tabs.profile}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="person.crop.circle" md="account_circle" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="settings" hidden={!club}>
         <NativeTabs.Trigger.Label>{m.tabs.settings}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="gearshape" md="settings" />
       </NativeTabs.Trigger>

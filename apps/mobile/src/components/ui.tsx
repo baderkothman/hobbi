@@ -71,7 +71,7 @@ export function Text({
 export function Screen({ children, scroll = true, edges = ['bottom'], contentStyle }: { children: ReactNode; scroll?: boolean; edges?: Edge[]; contentStyle?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   const body = scroll ? (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[{ padding: 16, gap: 16 }, contentStyle]}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[{ padding: 16, gap: 16 }, contentStyle]}>
       {children}
     </ScrollView>
   ) : (

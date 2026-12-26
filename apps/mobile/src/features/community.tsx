@@ -119,7 +119,8 @@ export function PostCard({ post, link = true }: { post: Post; link?: boolean }) 
 type Visibility = 'public' | 'followers' | 'members';
 
 /** E13 on native: text, who can see it, one photo uploaded privately (in review until approved). */
-export function Composer({ community, visible, onClose }: { community?: { id: string; name: string }; visible: boolean; onClose: () => void }) {
+/** `actAs`: staff with `community.moderate` post as the club in its own community (C15), with club media. */
+export function Composer({ community, actAs, visible, onClose }: { community?: { id: string; name: string }; actAs?: boolean; visible: boolean; onClose: () => void }) {
   const { m, f, errorMessage } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -130,7 +131,7 @@ export function Composer({ community, visible, onClose }: { community?: { id: st
   const [uploading, setUploading] = useState(false);
   const publish = useMutation({
     mutationFn: () =>
-      unwrap(api.POST('/v1/posts', { body: { body: body.trim(), visibility, ...(community ? { communityClubId: community.id } : {}), mediaIds: media ? [media.id] : [] } })),
+      unwrap(api.POST('/v1/posts', { body: { body: body.trim(), visibility, ...(community ? { communityClubId: community.id } : {}), ...(community && actAs ? { actingClubId: community.id } : {}), mediaIds: media ? [media.id] : [] } })),
     onSuccess: async () => {
       setBody('');
       setMedia(null);
@@ -143,7 +144,7 @@ export function Composer({ community, visible, onClose }: { community?: { id: st
       const picked = await pickFile('photo', 'post');
       if (!picked) return;
       setUploading(true);
-      setMedia(await uploadPicked(picked, 'post'));
+      setMedia(await uploadPicked(picked, 'post', actAs && community ? community.id : undefined));
     } catch (e) {
       Alert.alert(errorMessage(e));
     } finally {

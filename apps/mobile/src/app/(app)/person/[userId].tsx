@@ -1,7 +1,7 @@
 import { apiKey, unwrap } from '@hobbi/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { QueryState } from '@/components/kit';
 import { Button, Screen, Text } from '@/components/ui';
 import { useOpenConversation } from '@/features/messaging';
@@ -44,9 +44,11 @@ export default function Person() {
             <Text size="2xl" weight="semibold" accessibilityRole="header">
               {p.displayName}
             </Text>
-            <Text size="s" tone="muted">
-              {`${f(m.person.followers, { n: fmt.number(p.followerCount) })} · ${f(m.person.following, { n: fmt.number(p.followingCount) })}${p.viewer.followsYou ? ` · ${m.person.followsYou}` : ''}`}
-            </Text>
+            <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/connections/[userId]', params: { userId } })} testID="person-connections">
+              <Text size="s" tone="accent">
+                {`${f(m.person.followers, { n: fmt.number(p.followerCount) })} · ${f(m.person.following, { n: fmt.number(p.followingCount) })}${p.viewer.followsYou ? ` · ${m.person.followsYou}` : ''}`}
+              </Text>
+            </Pressable>
             {p.bio ? <Text>{p.bio}</Text> : null}
             {me.data?.accountType === 'explorer' && !p.viewer.self ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>

@@ -8,7 +8,7 @@ appId: ${APP_ID}
     visible:
       id: discover-q
     timeout: 60000
-- tapOn: Settings
+- runFlow: ../explorer-settings-subflow.yaml
 - scrollUntilVisible:
     element:
       id: realtime-status

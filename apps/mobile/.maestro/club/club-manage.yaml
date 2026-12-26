@@ -1,0 +1,125 @@
+# C05, C26, C25, C24, C21 on native: the owner edits the profile, switches the membership mode,
+# sees the subscription, invites a manager and replies to a seeded review.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+# Club accounts land on Requests; the dashboard is the first tab.
+- extendedWaitUntil:
+    visible: Dashboard
+    timeout: 60000
+- tapOn: Dashboard
+- extendedWaitUntil:
+    visible:
+      id: dashboard-club-name
+    timeout: 30000
+# C05
+- scrollUntilVisible:
+    element:
+      id: dashboard-profile
+    centerElement: true
+- tapOn:
+    id: dashboard-profile
+- extendedWaitUntil:
+    visible:
+      id: club-profile-description
+    timeout: 20000
+- tapOn:
+    id: club-profile-description
+- inputText: Bouldering every evening.
+- pressKey: Enter
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: club-profile-save
+- tapOn:
+    id: club-profile-save
+- extendedWaitUntil:
+    visible: Saved
+    timeout: 20000
+- tapOn: OK
+- runFlow: back.yaml
+# C26
+- scrollUntilVisible:
+    element:
+      id: dashboard-settings
+    centerElement: true
+- tapOn:
+    id: dashboard-settings
+- extendedWaitUntil:
+    visible:
+      id: club-mode-body
+    timeout: 20000
+- tapOn: Open
+- extendedWaitUntil:
+    visible: Anyone can join at once.
+    timeout: 20000
+- runFlow: back.yaml
+# C25
+- scrollUntilVisible:
+    element:
+      id: dashboard-subscription
+    centerElement: true
+- tapOn:
+    id: dashboard-subscription
+- extendedWaitUntil:
+    visible:
+      id: club-subscription
+    timeout: 20000
+- assertVisible: ".*Active.*"
+- runFlow: back.yaml
+# C24
+- scrollUntilVisible:
+    element:
+      id: dashboard-team
+    centerElement: true
+- tapOn:
+    id: dashboard-team
+- extendedWaitUntil:
+    visible:
+      id: team-member
+    timeout: 20000
+- tapOn:
+    id: team-invite-email
+- inputText: ${INVITE_EMAIL}
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: team-invite-send
+- tapOn:
+    id: team-invite-send
+- extendedWaitUntil:
+    visible: Invitation sent
+    timeout: 20000
+- tapOn: OK
+- scrollUntilVisible:
+    element:
+      id: team-invitation
+- assertVisible: ".*Pending.*"
+- runFlow: back.yaml
+# C21
+- scrollUntilVisible:
+    element:
+      id: dashboard-reviews
+    centerElement: true
+- tapOn:
+    id: dashboard-reviews
+- extendedWaitUntil:
+    visible:
+      id: club-review
+    timeout: 20000
+- tapOn:
+    id: club-review-reply-open
+- tapOn:
+    id: club-review-reply-body
+- inputText: Thanks for coming!
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: club-review-reply-send
+- extendedWaitUntil:
+    visible:
+      id: club-review-reply
+    timeout: 20000
+- takeScreenshot: screenshots/club-c21

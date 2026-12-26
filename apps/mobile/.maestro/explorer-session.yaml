@@ -30,12 +30,12 @@ env:
 - tapOn:
     text: Not Now
     optional: true
-# Explorers land on Discover (their first tab), then open Settings from the tab bar.
+# Explorers land on Discover (their first tab), then open Settings from their Profile tab.
 - extendedWaitUntil:
     visible:
       id: discover-q
     timeout: 30000
-- tapOn: Settings
+- runFlow: explorer-settings-subflow.yaml
 - extendedWaitUntil:
     visible: Appearance
     timeout: 30000

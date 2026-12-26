@@ -16,6 +16,8 @@ Real API, no mocks. Prerequisites:
 | `arabic-dates.yaml` | FD-07 / G-16: Arabic relative times through the Intl polyfill, with Western digits |
 | `gallery.yaml` | X03; asserts the glass implementation (`-e GLASS=liquid-glass` on iOS 26, `-e GLASS=blur` on Android 12+) |
 | `j8/run.mjs` | J8 account lifecycle: E28 deletion into A09 and "Keep my account"; then a suspension through the admin API while the app is signed in, which signs it out with a neutral notice. |
+| `profile/run.mjs` | The explorer's own screens: Profile tab (E22), edit profile (E23), interests (A06), my reviews (E21), people search (E15), connections (E17), club search (E05), stories (E14) and forgot password (A04, checked through the e2e mail outbox). |
+| `club/run.mjs` | Club management from the dashboard: profile (C05), settings (C26), subscription (C25), team invitation (C24), review reply (C21), community pin (C15), message participants (C13), audience (C17), analytics (C22) and a campaign sent (C19/C20). |
 | `j7/run.mjs` | J7 safety: report a post (E27), block from E16 into E26, report the blocked person's message from the read-only thread, unblock; the club hides and escalates in C16; the admin's removal goes through the API and the author is notified. |
 | `j5/run.mjs` | J5 community and messaging: follow and request to join, approval in C14, like and comment, post with a photo in review, live messaging with the thread open (the club replies through the API meanwhile), and a club reply from its inbox. |
 | `j6/run.mjs` | J6 moderation and appeal: the admin rejects an explorer's post image (API; admin is web-only), the explorer opens the notification into E29 and appeals, the admin approves the appeal (API), and E29 shows Approved. |
@@ -39,6 +41,6 @@ E2E_PASSWORD=… node .maestro/j1/run.mjs --device <udid> --app-id host.exp.Expo
 E2E_PASSWORD=… node .maestro/j1/run.mjs --device emulator-5554 --app-id host.exp.exponent
 ```
 
-Sign-in lands on the role's first tab (Discover for explorers, Requests for clubs); Settings is a tab. The app language persists across runs; if a flow fails while the app is in Arabic, the next flows start in Arabic, so rerun `arabic-dates` (which switches back) or switch to English first.
+Sign-in lands on the role's first tab (Discover for explorers, Requests for clubs). Explorers reach Settings from their Profile tab (`explorer-settings-subflow.yaml`); for clubs, Settings is a tab. The app language persists across runs; if a flow fails while the app is in Arabic, the next flows start in Arabic, so rerun `arabic-dates` (which switches back) or switch to English first.
 
 With a development build, set `APP_ID` to the app id `com.hobbi.app` (FD-08) and `APP_URL` to `hobbi://`.

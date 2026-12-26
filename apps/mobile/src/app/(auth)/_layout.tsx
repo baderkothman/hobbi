@@ -11,6 +11,7 @@ export default function AuthLayout() {
       {/* A visible back control (UX law 3); the title stays in the screen body. */}
       <Stack.Screen name="sign-in" options={{ title: '', headerTransparent: true, headerBackTitle: m.common.appName }} />
       <Stack.Screen name="register" options={{ title: '', headerTransparent: true, headerBackTitle: m.common.appName }} />
+      <Stack.Screen name="forgot-password" options={{ title: '', headerTransparent: true, headerBackTitle: m.signIn.submit }} />
     </Stack>
   );
 }

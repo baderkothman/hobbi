@@ -1,8 +1,9 @@
 import { router, type Href } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { Empty, QueryState } from '@/components/kit';
+import { Chip, Empty, QueryState } from '@/components/kit';
 import { Button, Card, Notice, Screen, StatusBadge, Text } from '@/components/ui';
 import { useClubActivities, useDashboard, useMyClub } from '@/features/club';
+import { useSelectClub } from '@/features/club-picker';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
@@ -16,6 +17,7 @@ export default function Dashboard() {
   const { colors } = useTheme();
   const mine = useMyClub();
   const club = mine.club;
+  const selectClub = useSelectClub();
   const dashboard = useDashboard(club?.id);
   const published = useClubActivities(club?.id, 'published');
   const drafts = useClubActivities(club?.id, 'draft');
@@ -52,6 +54,13 @@ export default function Dashboard() {
               <Text size="xl" weight="semibold" testID="dashboard-club-name">
                 {d.club.name}
               </Text>
+              {mine.clubs.length > 1 ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityLabel={m.clubManage.switchClub}>
+                  {mine.clubs.map((c) => (
+                    <Chip key={c.id} label={c.name} active={c.id === club.id} onPress={() => void selectClub(c.id)} testID="club-switch" />
+                  ))}
+                </View>
+              ) : null}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                 <Text size="s" tone="muted">
                   {m.clubHome.verification}
@@ -95,6 +104,23 @@ export default function Dashboard() {
               <Button variant="secondary" title={m.members.title} onPress={() => router.push('/club/members')} testID="dashboard-members" />
               <Button variant="secondary" title={m.safety.clubReportsTitle} onPress={() => router.push('/club/reports')} testID="dashboard-reports" />
               <Button variant="secondary" title={m.locations.title} onPress={() => router.push('/club/locations')} />
+              {(
+                [
+                  [m.clubManage.community, '/club/community', 'dashboard-community'],
+                  [m.clubManage.broadcast, '/club/broadcast', 'dashboard-broadcast'],
+                  [m.clubManage.reviews, '/club/reviews', 'dashboard-reviews'],
+                  [m.clubManage.campaigns, '/club/campaigns', 'dashboard-campaigns'],
+                  [m.clubManage.audience, '/club/audience', 'dashboard-audience'],
+                  [m.clubManage.analytics, '/club/analytics', 'dashboard-analytics'],
+                  [m.clubManage.exports, '/club/exports', 'dashboard-exports'],
+                  [m.clubManage.profile, '/club/profile', 'dashboard-profile'],
+                  [m.clubManage.team, '/club/team', 'dashboard-team'],
+                  [m.clubManage.subscription, '/club/subscription', 'dashboard-subscription'],
+                  [m.clubManage.settings, '/club/settings', 'dashboard-settings'],
+                ] as const
+              ).map(([title, href, id]) => (
+                <Button key={id} variant="secondary" title={title} onPress={() => router.push(href)} testID={id} />
+              ))}
             </>
           );
         }}

@@ -1,0 +1,122 @@
+# C15, C13, C17, C22, C19/C20 on native: pin a member's post, message participants, audience,
+# analytics, then a campaign drafted and sent.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+# Club accounts land on Requests; the dashboard is the first tab.
+- extendedWaitUntil:
+    visible: Dashboard
+    timeout: 60000
+- tapOn: Dashboard
+- extendedWaitUntil:
+    visible:
+      id: dashboard-club-name
+    timeout: 30000
+# C15
+- scrollUntilVisible:
+    element:
+      id: dashboard-community
+    centerElement: true
+- tapOn:
+    id: dashboard-community
+- extendedWaitUntil:
+    visible:
+      id: club-post-pin
+    timeout: 20000
+- tapOn:
+    id: club-post-pin
+- extendedWaitUntil:
+    visible: Pinned
+    timeout: 20000
+- runFlow: back.yaml
+# C13
+- scrollUntilVisible:
+    element:
+      id: dashboard-broadcast
+    centerElement: true
+- tapOn:
+    id: dashboard-broadcast
+- extendedWaitUntil:
+    visible:
+      id: broadcast-activity
+    timeout: 20000
+- tapOn:
+    id: broadcast-activity
+- tapOn:
+    id: broadcast-body
+- inputText: Bring your own chalk.
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: broadcast-send
+- extendedWaitUntil:
+    visible: Sent to 1 participants
+    timeout: 20000
+- tapOn: OK
+- runFlow: back.yaml
+# C17
+- scrollUntilVisible:
+    element:
+      id: dashboard-audience
+    centerElement: true
+- tapOn:
+    id: dashboard-audience
+- extendedWaitUntil:
+    visible:
+      id: audience-follower
+    timeout: 20000
+- runFlow: back.yaml
+# C22
+- scrollUntilVisible:
+    element:
+      id: dashboard-analytics
+    centerElement: true
+- tapOn:
+    id: dashboard-analytics
+- extendedWaitUntil:
+    visible:
+      id: analytics-requested
+    timeout: 20000
+- takeScreenshot: screenshots/club-c22
+- runFlow: back.yaml
+# C19/C20
+- scrollUntilVisible:
+    element:
+      id: dashboard-campaigns
+    centerElement: true
+- tapOn:
+    id: dashboard-campaigns
+- extendedWaitUntil:
+    visible:
+      id: campaign-new
+    timeout: 20000
+- tapOn:
+    id: campaign-new
+- tapOn:
+    id: campaign-title
+- inputText: Open day
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: campaign-body
+- inputText: Free taster on Saturday.
+- pressKey: Enter
+- waitForAnimationToEnd
+- tapOn:
+    id: campaign-save
+- extendedWaitUntil:
+    visible:
+      id: campaign-send
+    timeout: 20000
+- tapOn:
+    id: campaign-send
+- extendedWaitUntil:
+    visible: Send this campaign now?
+    timeout: 10000
+- tapOn: Send
+- extendedWaitUntil:
+    visible:
+      id: campaign-readonly
+    timeout: 20000
+- takeScreenshot: screenshots/club-c20

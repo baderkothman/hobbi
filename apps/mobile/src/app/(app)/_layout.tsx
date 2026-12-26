@@ -40,6 +40,24 @@ export default function AppLayout() {
         <Stack.Screen name="report" options={{ title: m.safety.report, headerLargeTitle: false, presentation: 'modal' }} />
         <Stack.Screen name="blocked" options={{ title: m.safety.blockedTitle, headerLargeTitle: false }} />
         <Stack.Screen name="club/reports" options={{ title: m.safety.clubReportsTitle, headerLargeTitle: false }} />
+        <Stack.Screen name="club/profile" options={{ title: m.clubManage.profile, headerLargeTitle: false }} />
+        <Stack.Screen name="club/settings" options={{ title: m.clubManage.settings, headerLargeTitle: false }} />
+        <Stack.Screen name="club/subscription" options={{ title: m.clubManage.subscription, headerLargeTitle: false }} />
+        <Stack.Screen name="club/reviews" options={{ title: m.clubManage.reviews, headerLargeTitle: false }} />
+        <Stack.Screen name="club/team" options={{ title: m.clubManage.team, headerLargeTitle: false }} />
+        <Stack.Screen name="club/audience" options={{ title: m.clubManage.audience, headerLargeTitle: false }} />
+        <Stack.Screen name="club/analytics" options={{ title: m.clubManage.analytics, headerLargeTitle: false }} />
+        <Stack.Screen name="club/exports" options={{ title: m.clubManage.exports, headerLargeTitle: false }} />
+        <Stack.Screen name="club/community" options={{ title: m.clubManage.community, headerLargeTitle: false }} />
+        <Stack.Screen name="club/broadcast" options={{ title: m.clubManage.broadcast, headerLargeTitle: false }} />
+        <Stack.Screen name="club/campaigns" options={{ title: m.clubManage.campaigns, headerLargeTitle: false }} />
+        <Stack.Screen name="club/campaign/[campaignId]" options={{ title: m.clubManage.campaigns, headerLargeTitle: false }} />
+        <Stack.Screen name="me/edit" options={{ title: m.explore.editTitle, headerLargeTitle: false }} />
+        <Stack.Screen name="me/reviews" options={{ title: m.explore.reviewsTitle, headerLargeTitle: false }} />
+        <Stack.Screen name="interests" options={{ title: m.explore.interestsTitle, headerLargeTitle: false }} />
+        <Stack.Screen name="people" options={{ title: m.explore.peopleTitle, headerLargeTitle: false }} />
+        <Stack.Screen name="connections/[userId]" options={{ title: m.explore.connections, headerLargeTitle: false }} />
+        <Stack.Screen name="clubs/index" options={{ title: m.explore.clubsTitle, headerLargeTitle: false }} />
       </Stack>
     </RealtimeProvider>
   );

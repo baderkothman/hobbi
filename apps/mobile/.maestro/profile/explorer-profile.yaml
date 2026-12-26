@@ -1,0 +1,90 @@
+# E22, E23, A06 and E21 on native: the Profile tab, editing the profile, interests, and my reviews
+# (a review with the club's reply is seeded by the script).
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- tapOn: Profile
+- extendedWaitUntil:
+    visible:
+      id: me-name
+    timeout: 30000
+- assertVisible: ${NAME}
+- takeScreenshot: screenshots/profile-e22
+# E23
+- tapOn:
+    id: me-edit
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 20000
+- tapOn:
+    id: profile-name
+- eraseText: 60
+- inputText: ${NEW_NAME}
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: profile-city
+- tapOn:
+    id: profile-city
+- inputText: Budapest
+- hideKeyboard:
+    optional: true
+# The bio wraps over several lines; its return key ("Done") closes the keyboard.
+- scrollUntilVisible:
+    element:
+      id: profile-bio
+    direction: UP
+- tapOn:
+    id: profile-bio
+- inputText: Weekend climber.
+- pressKey: Enter
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: profile-save
+- tapOn:
+    id: profile-save
+- extendedWaitUntil:
+    visible: ${NEW_NAME}
+    timeout: 20000
+- assertVisible: Weekend climber.
+# A06
+- scrollUntilVisible:
+    element:
+      id: me-edit-interests
+- tapOn:
+    id: me-edit-interests
+- extendedWaitUntil:
+    visible:
+      id: interest-music
+    timeout: 20000
+- tapOn:
+    id: interest-music
+- assertVisible: 1 of 20 selected
+- tapOn:
+    id: interests-save
+- extendedWaitUntil:
+    visible:
+      id: me-interests
+    timeout: 20000
+- assertVisible: Music
+# E21
+- scrollUntilVisible:
+    element:
+      id: me-reviews
+- tapOn:
+    id: me-reviews
+- extendedWaitUntil:
+    visible:
+      id: my-review
+    timeout: 20000
+- assertVisible: Lovely evening.
+- assertVisible: Thanks for coming!
+- takeScreenshot: screenshots/profile-e21

@@ -7,6 +7,7 @@ import { ActivityCard, Chip, Empty, LoadMore } from '@/components/kit';
 import { Button, Notice, Screen, Text, TextField } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
 import { api } from '@/lib/session';
+import { router } from 'expo-router';
 
 type When = 'any' | 'today' | 'weekend' | 'week';
 
@@ -93,6 +94,7 @@ export default function Discover() {
         </View>
         <Button title={m.discover.search} onPress={() => setQ(text.trim())} testID="discover-search" style={{ paddingHorizontal: 16 }} />
       </View>
+      <Button variant="ghost" title={m.explore.findClubs} onPress={() => router.push('/clubs')} testID="discover-clubs" style={{ alignSelf: 'flex-start' }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityLabel={m.discover.all}>
         <Chip label={m.discover.all} active={!categoryId} onPress={() => setCategoryId(null)} />
         {(categories.data?.data ?? []).map((c) => (

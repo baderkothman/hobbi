@@ -1,0 +1,75 @@
+# E14 on native: share a story with a photo from the feed, open it in the viewer, pause, delete it.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- addMedia:
+    - ../assets/verification-document.png
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- tapOn: Community
+- extendedWaitUntil:
+    visible:
+      id: story-add
+    timeout: 20000
+- tapOn:
+    id: story-add
+- tapOn:
+    id: story-pick
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: 'Photo, .*'
+          index: 0
+          optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: 'Photo taken on .*'
+          index: 0
+- extendedWaitUntil:
+    visible:
+      id: story-photo-ready
+    timeout: 30000
+- tapOn:
+    id: story-caption-input
+- inputText: Morning at the crag
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: story-publish
+- extendedWaitUntil:
+    visible: Story shared for 24 hours
+    timeout: 20000
+- tapOn: OK
+- extendedWaitUntil:
+    visible:
+      id: story-ring-mine
+    timeout: 20000
+- tapOn:
+    id: story-ring-mine
+- extendedWaitUntil:
+    visible:
+      id: story-pause
+    timeout: 10000
+- tapOn:
+    id: story-pause
+- assertVisible: Morning at the crag
+- takeScreenshot: screenshots/profile-e14
+- tapOn:
+    id: story-delete
+- extendedWaitUntil:
+    visible: Delete this story?
+    timeout: 10000
+- tapOn: Delete
+- extendedWaitUntil:
+    notVisible:
+      id: story-ring-mine
+    timeout: 20000

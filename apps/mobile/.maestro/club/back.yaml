@@ -1,0 +1,19 @@
+# One step back to the club dashboard: the iOS header back button (accessible name "Back"), Android
+# system back; then the Dashboard tab again, since club tabs can return to Requests (their first route).
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Back
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: Dashboard
+    timeout: 20000
+- tapOn: Dashboard
+- waitForAnimationToEnd

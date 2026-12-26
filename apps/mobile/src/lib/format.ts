@@ -29,7 +29,7 @@ export function useFormat() {
       /** A session time in the venue's own time zone. */
       sessionTime: (iso: string, timeZone: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) =>
         zoned(iso, timeZone, opts),
-      date: (iso: string) => new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)),
+      date: (iso: string, opts: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }) => new Intl.DateTimeFormat(tag, opts).format(new Date(iso)),
       seats: (n: number | null | undefined) =>
         n == null ? '' : n === 0 ? m.ui.full : n === 1 ? m.ui.oneSeatLeft : f(m.ui.seatsLeft, { n: new Intl.NumberFormat(tag).format(n) }),
       number: (n: number) => new Intl.NumberFormat(tag).format(n),

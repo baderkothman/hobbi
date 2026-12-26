@@ -1,0 +1,10 @@
+# Explorers reach Settings from their Profile tab (five tabs at most, so iOS adds no "More" tab).
+appId: ${APP_ID}
+---
+- tapOn: Profile
+- extendedWaitUntil:
+    visible:
+      id: me-settings
+    timeout: 30000
+- tapOn:
+    id: me-settings
