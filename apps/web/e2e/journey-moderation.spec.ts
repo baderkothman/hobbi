@@ -23,12 +23,16 @@ async function uploadImage(account: Account): Promise<string> {
 /** Opens a case from the AD09 queue, paging with "Load more" because the shared e2e database keeps older cases. */
 async function openFromQueue(admin: Page, caseId: string) {
   const link = admin.locator(`a[href$="/admin/moderation/${caseId}"]`);
-  for (let i = 0; i < 20 && !(await link.isVisible()); i++) {
+  // The queue grows with every run (stories, avatars and post images all land in it); page until the case
+  // is listed. A click can race the list re-rendering after the previous page, so a detached button is retried.
+  for (let i = 0; i < 60 && !(await link.isVisible()); i++) {
     const more = admin.getByRole('button', { name: /load more/i });
-    if (await more.isVisible()) await more.click();
+    if (await more.isVisible()) await more.click({ timeout: 5_000 }).catch(() => undefined);
     else await admin.waitForTimeout(500);
   }
-  await link.click();
+  // AD09 lists it; open it by its link's URL, since "Load more" can still be reflowing the list.
+  await expect(link).toBeVisible();
+  await admin.goto((await link.getAttribute('href'))!);
   await admin.waitForURL(new RegExp(`/admin/moderation/${caseId}$`));
 }
 
