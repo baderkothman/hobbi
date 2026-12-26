@@ -8,13 +8,15 @@ import { Button, Notice, Screen, Text, TextField } from '@/components/ui';
 import { Avatar } from '@/features/social';
 import { useI18n } from '@/lib/i18n';
 import { api, useMe } from '@/lib/session';
+import { currentPoint } from '@/lib/location';
 import { pickFile, uploadPicked } from '@/lib/upload';
 
 type Me = components['schemas']['MeResponse'];
 
 /**
  * E23 on native: name, username, bio, phone, city and the avatar. Empty optional fields are cleared
- * (`null`); a new avatar shows publicly once approved (BR-MED-3). No map location picker yet.
+ * (`null`); a new avatar shows publicly once approved (BR-MED-3). Location comes from the device
+ * ("Use my current location", ~100 m) or is removed; no map picker.
  */
 export default function EditProfile() {
   const me = useMe();
@@ -60,6 +62,20 @@ function ProfileForm({ me }: { me: Me }) {
     onSuccess: onSaved,
     onError: (e) => Alert.alert(errorMessage(e)),
   });
+  // Rounded to ~100 m: enough for "near me" suggestions, without storing an exact address.
+  const location = useMutation({
+    mutationFn: (point: { lat: number; lng: number } | null) => unwrap(api.PATCH('/v1/me', { body: { location: point } })),
+    onSuccess: onSaved,
+    onError: (e) => Alert.alert(errorMessage(e)),
+  });
+  const [locating, setLocating] = useState(false);
+  async function setFromDevice() {
+    setLocating(true);
+    const point = await currentPoint(3);
+    setLocating(false);
+    if (point) location.mutate(point);
+    else Alert.alert(m.discover.locationUnavailable);
+  }
   async function choosePhoto() {
     const picked = await pickFile('photo', 'avatar');
     if (!picked) return;
@@ -88,6 +104,16 @@ function ProfileForm({ me }: { me: Me }) {
           <Notice text={m.explore.avatarInReview} />
         </View>
       ) : null}
+      <View style={{ gap: 6 }} testID="profile-location">
+        <Text weight="medium">{m.explore.location}</Text>
+        <Text size="s" tone="muted" testID="profile-location-state">
+          {me.location ? m.explore.locationSet : m.explore.locationNone}
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button variant="secondary" title={locating ? m.discover.locating : m.explore.useLocation} loading={location.isPending} onPress={() => void setFromDevice()} style={{ flex: 1 }} testID="profile-location-use" />
+          {me.location ? <Button variant="ghost" title={m.explore.clearLocation} onPress={() => location.mutate(null)} testID="profile-location-clear" /> : null}
+        </View>
+      </View>
       {save.error ? <Notice tone="danger" text={errorMessage(save.error)} /> : null}
       <TextField label={m.explore.displayName} value={form.displayName} onChangeText={set('displayName')} maxLength={60} testID="profile-name" />
       <TextField label={m.explore.username} value={form.username} onChangeText={set('username')} maxLength={30} autoCapitalize="none" autoCorrect={false} ltr testID="profile-username" />

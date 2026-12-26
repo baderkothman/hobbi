@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { apiKey, flattenPages, nextCursor, unwrap } from '@hobbi/api-client';
+import { toast } from 'sonner';
 import { categoryName } from '@hobbi/i18n';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { SearchIcon } from 'lucide-react';
@@ -58,6 +59,10 @@ export default function DiscoverPage() {
   const when = (['today', 'weekend', 'week'].includes(params.get('when') ?? '') ? params.get('when') : 'any') as When;
   const free = params.get('free') === '1';
   const available = params.get('available') === '1';
+  // "Near me": coordinates rounded to ~1 km so a shared link doesn't pinpoint anyone (G-17 interim).
+  const nearParam = params.get('near')?.split(',').map(Number);
+  const near = nearParam && nearParam.length === 2 && nearParam.every((n) => Number.isFinite(n)) ? { lat: nearParam[0]!, lng: nearParam[1]! } : null;
+  const [locating, setLocating] = useState(false);
   const [text, setText] = useState(q);
   const [shownQ, setShownQ] = useState(q);
   if (q !== shownQ) {
@@ -65,7 +70,7 @@ export default function DiscoverPage() {
     setShownQ(q);
     setText(q);
   }
-  const [more, setMore] = useState(free || available);
+  const [more, setMore] = useState(free || available || !!near);
 
   const setParam = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
@@ -82,6 +87,7 @@ export default function DiscoverPage() {
     ...range(when),
     ...(free ? { free: 'true' } : {}),
     ...(available ? { hasAvailability: 'true' } : {}),
+    ...(near ? { lat: near.lat, lng: near.lng, radiusKm: 25 } : {}),
   };
   const results = useInfiniteQuery({
     queryKey: apiKey('/v1/activities', { query }),
@@ -95,7 +101,23 @@ export default function DiscoverPage() {
     queryFn: () => unwrap(api().GET('/v1/activities/recommended', { params: { query: { limit: 6 } } })),
     enabled: isExplorer,
   });
-  const filtered = Boolean(q || categoryId || when !== 'any' || free || available);
+  const filtered = Boolean(q || categoryId || when !== 'any' || free || available || near);
+  const toggleNear = () => {
+    if (near) return setParam({ near: null });
+    if (!navigator.geolocation) return toast.error(m.discover.locationUnavailable);
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setLocating(false);
+        setParam({ near: `${p.coords.latitude.toFixed(2)},${p.coords.longitude.toFixed(2)}` });
+      },
+      () => {
+        setLocating(false);
+        toast.error(m.discover.locationUnavailable);
+      },
+      { maximumAge: 300_000, timeout: 15_000 },
+    );
+  };
   const list = flattenPages(results.data?.pages);
 
   const chip = (active: boolean, label: string, onClick: () => void, style?: React.CSSProperties) => (
@@ -157,6 +179,7 @@ export default function DiscoverPage() {
         <div className="flex flex-wrap gap-2">
           {chip(free, m.discover.freeOnly, () => setParam({ free: free ? null : '1' }))}
           {chip(available, m.discover.available, () => setParam({ available: available ? null : '1' }))}
+          {chip(!!near, locating ? m.discover.locating : m.discover.near, toggleNear)}
         </div>
       ) : null}
 

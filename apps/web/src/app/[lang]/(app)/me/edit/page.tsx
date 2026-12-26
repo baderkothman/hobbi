@@ -19,7 +19,7 @@ type Me = components['schemas']['MeResponse'];
 /**
  * E23: display name, username, bio, phone, city and avatar. Empty optional fields are cleared
  * (`null`). The avatar shows publicly once approved; until then only you see it (BR-MED-3).
- * Map location is not edited here yet (no map picker).
+ * Location comes from the browser ("Use my current location", rounded to ~100 m) or is removed; no map picker.
  */
 export default function EditProfile() {
   const { m, locale } = useI18n();
@@ -71,6 +71,31 @@ function ProfileForm({ me }: { me: Me }) {
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
+  // Rounded to ~100 m: enough for "near me" suggestions, without storing an exact address.
+  const location = useMutation({
+    mutationFn: (point: { lat: number; lng: number } | null) => unwrap(api().PATCH('/v1/me', { body: { location: point } })),
+    onSuccess: (u) => {
+      onSaved(u);
+      toast.success(m.explore.saved);
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const [locating, setLocating] = useState(false);
+  const setFromDevice = () => {
+    if (!navigator.geolocation) return toast.error(m.discover.locationUnavailable);
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setLocating(false);
+        location.mutate({ lat: Math.round(p.coords.latitude * 1000) / 1000, lng: Math.round(p.coords.longitude * 1000) / 1000 });
+      },
+      () => {
+        setLocating(false);
+        toast.error(m.discover.locationUnavailable);
+      },
+      { maximumAge: 300_000, timeout: 15_000 },
+    );
+  };
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -81,6 +106,20 @@ function ProfileForm({ me }: { me: Me }) {
           </Button>
         ) : null}
       </div>
+      <section className="flex flex-col gap-2" data-testid="profile-location">
+        <span className="text-sm font-medium">{m.explore.location}</span>
+        <p className="text-sm text-muted-foreground">{me.location ? m.explore.locationSet : m.explore.locationNone}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" disabled={avatar.isPending || locating} onClick={setFromDevice} data-testid="profile-location-use">
+            {locating ? m.discover.locating : m.explore.useLocation}
+          </Button>
+          {me.location ? (
+            <Button variant="ghost" size="sm" disabled={avatar.isPending} onClick={() => location.mutate(null)} data-testid="profile-location-clear">
+              {m.explore.clearLocation}
+            </Button>
+          ) : null}
+        </div>
+      </section>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {

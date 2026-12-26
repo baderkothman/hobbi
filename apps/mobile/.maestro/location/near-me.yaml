@@ -1,0 +1,52 @@
+# E02 "Near me" and E23 location on native with the device's position (expo-location), near the
+# seeded venue in Budapest. The system permission prompt is accepted.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- setLocation:
+    latitude: 47.4979
+    longitude: 19.0402
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- tapOn:
+    id: discover-q
+- inputText: ${TITLE}
+- tapOn:
+    id: discover-search
+- hideKeyboard:
+    optional: true
+- tapOn: More filters
+- tapOn:
+    id: discover-near
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Allow While Using App"
+          optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "(?i)while using the app"
+          optional: true
+- extendedWaitUntil:
+    visible: ".*${TITLE}.*"
+    timeout: 30000
+- takeScreenshot: screenshots/location-e02
+# E23
+- openLink: ${APP_URL}/--/me/edit
+- extendedWaitUntil:
+    visible:
+      id: profile-location-use
+    timeout: 20000
+- tapOn:
+    id: profile-location-use
+- extendedWaitUntil:
+    visible: ".*Set to your approximate location.*"
+    timeout: 20000

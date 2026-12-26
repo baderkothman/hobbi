@@ -37,7 +37,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | Screen | Feature | Operations | Realtime | Status |
 |---|---|---|---|---|
 | E01 Discover | Recommendations, categories | `discovery.listRecommendedActivities`, `discovery.listCategories`, `discovery.searchActivities` | n/a | **Built W N** (Phase 4 J1) |
-| E02 Search | Search, location and advanced filters | `discovery.searchActivities`, `discovery.listCategories` | n/a | **Partial W N**: text, category, date, free, availability; no location filter ⚠ G-17 |
+| E02 Search | Search, location and advanced filters | `discovery.searchActivities`, `discovery.listCategories` | n/a | **Built W N**: text, category, date, free, availability, and "Near me" (browser or device position, rounded to about 1 km, 25 km radius); a typed place still needs geocoding ⚠ G-17 |
 | E03 Activity detail | Activity and club information | `discovery.getActivity`, `discovery.listActivitySessions`, `reviews.listForClub` | n/a | **Built W N**: activity, sessions, and the club's latest reviews with its reply (all in the club's Reviews tab) |
 | E04 Request booking | Booking requests, waitlist join | `bookings.create`, `waitlists.join` | n/a | **Built W N** (Idempotency-Key; waitlist on a full session) |
 | E05 Club search | Club discovery | `discovery.searchClubs` | n/a | **Built W N** (`/clubs`: name, category, verified only; open to visitors; linked from Discover); N: from Discover (name, category chips, verified only) |
@@ -58,7 +58,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | E20 Notifications | Notifications and reminders | `notifications.list`, `notifications.markRead`, `notifications.markAllRead`, `notifications.delete` | `notification.created`, `unread.counts` | **Built W N** (titles localized by type; deep links to E08, E10, E03; header bell with the realtime unread count). Push stays blocked (Q-11). |
 | E21 My reviews | Review history | `reviews.listMine` | n/a | **Built W N** (with the club's reply); N: from Profile |
 | E22 My profile | Own profile | `accounts.getMe`, `community.listPersonPosts` | n/a | **Built W N** (the Profile item; counts, interests, posts, links to E17, E21, E23, A06); N: the explorer's last tab; Settings (E24) opens from it, since five tabs is the iOS limit |
-| E23 Edit profile | Profile and avatar | `accounts.updateMe`, `media.initiateUpload`, `media.completeUpload`, `media.get` | n/a | **Built W N** (name, username, bio, phone, city, avatar; no map location picker yet); N: the bio's return key closes the keyboard |
+| E23 Edit profile | Profile and avatar | `accounts.updateMe`, `media.initiateUpload`, `media.completeUpload`, `media.get` | n/a | **Built W N** (name, username, bio, phone, city, avatar; location from \"Use my current location\" (rounded to about 100 m) or removed; no map picker); N: the bio's return key closes the keyboard; location as on web (expo-location) |
 | E24 Settings | Preferences, interests | `accounts.replaceInterests`, `discovery.listCategories` | n/a | **Partly built W N**: language, appearance, transparency; interests in Phase 4 ⚠ G-06 |
 | E25 Security | Sessions, password, sign out | `auth.listSessions`, `auth.revokeSession`, `auth.revokeOtherSessions`, `auth.changePassword`, `auth.logout` | `session.revoked` | **Built W**; **N** without change password |
 | E26 Blocked people | Blocking | `safety.listBlocks`, `safety.unblockPerson` | n/a | **Built W N** |

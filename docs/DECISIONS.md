@@ -1077,5 +1077,6 @@ You approved every recommendation in [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITE
   - **Module-rule exception, documented here:** `ClubsService` reads `club_follows` (social) and `club_memberships` (community) for this relation, read-only.
   - Those modules depend on clubs, so their services can't be injected without a cycle. Writes stay in their modules.
 - **FD-08:** app id `com.hobbi.app` for the iOS bundle identifier and the Android package.
+- **FD-09 addendum (2026-12-26):** `expo-location` (~58.0.24, installed with `npx expo install`) is approved for "Use my current location" on native: E02 "Near me" and the E23 profile location. Foreground permission only, asked when the person taps the action; positions are rounded (about 1 km for searches, about 100 m for the profile).
 - **G-16:** the `@formatjs` Intl polyfills are approved for native.
 - `cn` and `tw-animate-css` are kept (added by `shadcn init`).
