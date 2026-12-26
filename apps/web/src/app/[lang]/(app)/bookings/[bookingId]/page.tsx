@@ -18,6 +18,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
+import { SessionAnnouncements } from '@/features/session-announcements';
 
 /**
  * E08: what happens next, the ticket once approved, and a review after the session ends. The API
@@ -108,6 +109,7 @@ export default function BookingPage() {
                 </div>
               ) : null}
 
+              <SessionAnnouncements sessionId={b.session.id} />
               <section aria-labelledby="timeline" className="flex flex-col gap-2">
                 <h2 id="timeline" className="text-lg font-semibold">
                   {m.booking.timeline}

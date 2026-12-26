@@ -2,17 +2,21 @@ import { ApiError, apiKey, flattenPages, unwrap } from '@hobbi/api-client';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Platform, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { QueryState } from '@/components/kit';
 import { Button, Card, Notice, Screen, StatusBadge, Text, TextField } from '@/components/ui';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { api } from '@/lib/session';
+import { SessionAnnouncements } from '@/features/announcements';
+import { apiBaseUrl } from '@/lib/env';
+import { saveTextFile } from '@/lib/save-file';
+import { api, getAccessToken } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
 
 /**
- * E08 on native: what happens next, the ticket once approved, cancel, and a review after the session
+ * E08 on native: what happens next, the ticket and a calendar file once approved, the club's
+ * announcements for the session, cancel, and a review after the session
  * ends. "Add to calendar" stays on the web for now (no sharing module in the app; see the test docs).
  * The API decides review eligibility (BR-REV-1).
  */
@@ -32,6 +36,17 @@ export default function BookingScreen() {
         queryClient.invalidateQueries({ queryKey: apiKey('/v1/bookings/{bookingId}') }),
         queryClient.invalidateQueries({ queryKey: apiKey('/v1/me/bookings') }),
       ]);
+    },
+    onError: (e) => Alert.alert(errorMessage(e)),
+  });
+  const calendar = useMutation({
+    mutationFn: async () => {
+      // A cheap call first so an expired access token is refreshed before the raw fetch.
+      await api.GET('/v1/me');
+      const res = await fetch(`${apiBaseUrl()}/v1/bookings/${bookingId}/calendar.ics`, { headers: { authorization: `Bearer ${getAccessToken() ?? ''}` } });
+      if (!res.ok) throw new Error(String(res.status));
+      const saved = await saveTextFile('hobbi-booking.ics', 'text/calendar', await res.text());
+      if (saved && Platform.OS === 'android') Alert.alert(m.booking.calendarSaved);
     },
     onError: (e) => Alert.alert(errorMessage(e)),
   });
@@ -77,12 +92,11 @@ export default function BookingScreen() {
                       <Button title={m.booking.ticket} testID="show-ticket" />
                     </Link>
                   ) : null}
-                  <Text size="s" tone="muted">
-                    {m.native.calendarOnWeb}
-                  </Text>
+                  <Button variant="secondary" title={m.booking.calendar} loading={calendar.isPending} onPress={() => calendar.mutate()} testID="booking-calendar" />
                 </>
               ) : null}
 
+              <SessionAnnouncements sessionId={b.session.id} />
               <View style={{ gap: 4 }}>
                 <Text size="l" weight="semibold" accessibilityRole="header">
                   {m.booking.timeline}

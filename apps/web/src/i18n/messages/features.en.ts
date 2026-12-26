@@ -313,6 +313,7 @@ export const featuresEn = {
     leaveBody: 'You lose your place in line.',
   },
   booking: {
+    announcements: 'From the club',
     title: 'Booking',
     timeline: 'Status',
     requested: 'Requested {time}',
@@ -442,6 +443,8 @@ export const featuresEn = {
     clubsCantFollow: 'Club accounts can’t follow or join clubs.',
   },
   community: {
+    imagesAdded: '{n} of {max} images added',
+    clearImages: 'Remove images',
     title: 'Community',
     feedEmpty: 'Your feed is empty',
     feedEmptyBody: 'Follow clubs and people, or join a club’s community, to see their posts here.',

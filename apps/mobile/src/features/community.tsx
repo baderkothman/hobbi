@@ -119,6 +119,9 @@ export function PostCard({ post, link = true }: { post: Post; link?: boolean }) 
 type Visibility = 'public' | 'followers' | 'members';
 
 /** E13 on native: text, who can see it, one photo uploaded privately (in review until approved). */
+/** Up to 10 images per post (the contract's `mediaIds` limit). */
+const MAX_IMAGES = 10;
+
 /** `actAs`: staff with `community.moderate` post as the club in its own community (C15), with club media. */
 export function Composer({ community, actAs, visible, onClose }: { community?: { id: string; name: string }; actAs?: boolean; visible: boolean; onClose: () => void }) {
   const { m, f, errorMessage } = useI18n();
@@ -127,14 +130,14 @@ export function Composer({ community, actAs, visible, onClose }: { community?: {
   const queryClient = useQueryClient();
   const [body, setBody] = useState('');
   const [visibility, setVisibility] = useState<Visibility>(community ? 'members' : 'public');
-  const [media, setMedia] = useState<MediaView | null>(null);
+  const [media, setMedia] = useState<MediaView[]>([]);
   const [uploading, setUploading] = useState(false);
   const publish = useMutation({
     mutationFn: () =>
-      unwrap(api.POST('/v1/posts', { body: { body: body.trim(), visibility, ...(community ? { communityClubId: community.id } : {}), ...(community && actAs ? { actingClubId: community.id } : {}), mediaIds: media ? [media.id] : [] } })),
+      unwrap(api.POST('/v1/posts', { body: { body: body.trim(), visibility, ...(community ? { communityClubId: community.id } : {}), ...(community && actAs ? { actingClubId: community.id } : {}), mediaIds: media.map((x) => x.id) } })),
     onSuccess: async () => {
       setBody('');
-      setMedia(null);
+      setMedia([]);
       onClose();
       await Promise.all([queryClient.invalidateQueries({ queryKey: apiKey('/v1/feed') }), queryClient.invalidateQueries({ queryKey: apiKey('/v1/clubs/{clubId}/posts') })]);
     },
@@ -144,7 +147,8 @@ export function Composer({ community, actAs, visible, onClose }: { community?: {
       const picked = await pickFile('photo', 'post');
       if (!picked) return;
       setUploading(true);
-      setMedia(await uploadPicked(picked, 'post', actAs && community ? community.id : undefined));
+      const uploaded = await uploadPicked(picked, 'post', actAs && community ? community.id : undefined);
+      setMedia((list) => [...list, uploaded].slice(0, MAX_IMAGES));
     } catch (e) {
       Alert.alert(errorMessage(e));
     } finally {
@@ -164,13 +168,17 @@ export function Composer({ community, actAs, visible, onClose }: { community?: {
           {m.community.visibility}
         </Text>
         <Segmented label={m.community.visibility} value={visibility} onChange={setVisibility} options={options.map((v) => ({ value: v, label: m.community.visibilityOptions[v] }))} />
-        <Button variant="secondary" title={m.community.addImage} loading={uploading} onPress={() => void addPhoto()} testID="compose-photo" />
-        {media ? (
-          <View testID="compose-media-added">
+        {media.length < MAX_IMAGES ? <Button variant="secondary" title={m.community.addImage} loading={uploading} onPress={() => void addPhoto()} testID="compose-photo" /> : null}
+        {media.length > 0 ? (
+          <View testID="compose-media-added" style={{ gap: 8 }}>
+            <Text size="s" testID="compose-media-count">
+              {f(m.community.imagesAdded, { n: String(media.length), max: String(MAX_IMAGES) })}
+            </Text>
             <Notice text={m.community.inReview} />
+            <Button variant="ghost" title={m.community.clearImages} onPress={() => setMedia([])} />
           </View>
         ) : null}
-        <Button title={m.community.publish} loading={publish.isPending} disabled={(!body.trim() && !media) || uploading} onPress={() => publish.mutate()} testID="compose-publish" />
+        <Button title={m.community.publish} loading={publish.isPending} disabled={(!body.trim() && media.length === 0) || uploading} onPress={() => publish.mutate()} testID="compose-publish" />
         <Button variant="ghost" title={m.common.cancel} onPress={onClose} />
       </ScrollView>
     </Modal>

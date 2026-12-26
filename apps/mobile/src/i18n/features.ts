@@ -107,6 +107,9 @@ export const featuresEn = {
     leaveBody: 'You lose your place in line.',
   },
   booking: {
+    announcements: 'From the club',
+    calendar: 'Add to calendar',
+    calendarSaved: 'Calendar file saved to the folder you chose. Open it to add the session.',
     title: 'Booking',
     timeline: 'Status',
     requested: 'Requested {time}',
@@ -114,7 +117,6 @@ export const featuresEn = {
     cancelledAt: 'Cancelled {time}',
     clubReason: 'Reason from the club',
     ticket: 'Show ticket',
-    calendar: 'Add to calendar',
     cancel: 'Cancel booking',
     cancelTitle: 'Cancel this booking?',
     cancelBody: 'Your seat is released and offered to the waitlist.',
@@ -430,6 +432,8 @@ export const featuresEn = {
     clubsCantFollow: 'Club accounts can’t follow or join clubs.',
   },
   community: {
+    imagesAdded: '{n} of {max} images added',
+    clearImages: 'Remove images',
     title: 'Community',
     feedEmpty: 'Your feed is empty',
     feedEmptyBody: 'Follow clubs and people, or join a club’s community, to see their posts here.',
@@ -887,6 +891,9 @@ export const featuresAr: typeof featuresEn = {
     leaveBody: 'ستفقد مكانك في الدور.',
   },
   booking: {
+    announcements: 'من النادي',
+    calendar: 'أضف إلى التقويم',
+    calendarSaved: 'حُفظ ملف التقويم في المجلد الذي اخترته. افتحه لإضافة الجلسة.',
     title: 'الحجز',
     timeline: 'الحالة',
     requested: 'طُلب {time}',
@@ -894,7 +901,6 @@ export const featuresAr: typeof featuresEn = {
     cancelledAt: 'أُلغي {time}',
     clubReason: 'سبب النادي',
     ticket: 'اعرض التذكرة',
-    calendar: 'أضف إلى التقويم',
     cancel: 'إلغاء الحجز',
     cancelTitle: 'إلغاء هذا الحجز؟',
     cancelBody: 'يُحرَّر مقعدك ويُعرض على قائمة الانتظار.',
@@ -1210,6 +1216,8 @@ export const featuresAr: typeof featuresEn = {
     clubsCantFollow: 'لا يمكن لحسابات الأندية متابعة الأندية أو الانضمام إليها.',
   },
   community: {
+    imagesAdded: 'أُضيفت {n} من {max} صور',
+    clearImages: 'إزالة الصور',
     title: 'المجتمع',
     feedEmpty: 'موجزك فارغ',
     feedEmptyBody: 'تابع أندية وأشخاصًا، أو انضم إلى مجتمع نادٍ، لترى منشوراتهم هنا.',

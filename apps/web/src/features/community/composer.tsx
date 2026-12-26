@@ -22,9 +22,12 @@ type Visibility = 'public' | 'followers' | 'members';
  * simple). The image uploads privately and shows only to the author until approved (BR-COM-3). In
  * a community (`communityClubId`), members-only posts are offered and are the default.
  */
-/** `actAs`: staff with `community.moderate` post as the club in its own community (C15). */
+/** Up to 10 images per post (the contract's `mediaIds` limit). */
+const MAX_IMAGES = 10;
+
+/** `actAs`: staff with `community.moderate` post as the club in its own community (C15), with club media. */
 export function Composer({ community, actAs }: { community?: { id: string; name: string }; actAs?: boolean }) {
-  const { m, f, errorMessage } = useI18n();
+  const { m, f, catalog, errorMessage } = useI18n();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState('');
@@ -84,7 +87,39 @@ export function Composer({ community, actAs }: { community?: { id: string; name:
             ))}
           </ToggleGroup>
         </Field>
-        <MediaUpload purpose="post" label={m.community.addImage} onUploaded={(x) => setMedia([x])} testId="compose-media" />
+        {media.length < MAX_IMAGES ? (
+          <MediaUpload
+            key={media.length}
+            purpose="post"
+            clubId={community && actAs ? community.id : undefined}
+            label={m.community.addImage}
+            onUploaded={(x) => setMedia((list) => [...list, x].slice(0, MAX_IMAGES))}
+            testId="compose-media"
+          />
+        ) : null}
+        {media.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            <ul className="flex flex-wrap gap-2" aria-label={m.community.addImage}>
+              {media.map((x) => (
+                <li key={x.id} className="flex w-20 flex-col items-center gap-1">
+                  {x.url ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- signed, expiring URLs
+                    <img src={x.url} alt="" className="size-20 rounded-[var(--hb-radius-m)] object-cover opacity-80" />
+                  ) : (
+                    <div className="size-20 rounded-[var(--hb-radius-m)] bg-muted" />
+                  )}
+                  <span className="text-xs text-muted-foreground">{catalog.status.media[x.status]}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="flex items-center gap-3 text-sm" data-testid="compose-media-count">
+              <span>{f(m.community.imagesAdded, { n: String(media.length), max: String(MAX_IMAGES) })}</span>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setMedia([])}>
+                {m.community.clearImages}
+              </Button>
+            </div>
+          </div>
+        ) : null}
         <Button onClick={() => publish.mutate()} disabled={(!body.trim() && media.length === 0) || publish.isPending} data-testid="compose-publish">
           {m.community.publish}
         </Button>

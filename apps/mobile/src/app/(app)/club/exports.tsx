@@ -1,14 +1,13 @@
-import { Directory, File, Paths } from 'expo-file-system';
 import { useState } from 'react';
-import { Alert, Platform, Share } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { Button, Screen, Text } from '@/components/ui';
 import { useMyClub } from '@/features/club';
 import { apiBaseUrl } from '@/lib/env';
 import { useI18n } from '@/lib/i18n';
+import { saveTextFile } from '@/lib/save-file';
 import { api, getAccessToken } from '@/lib/session';
 
 type Kind = 'bookings' | 'participants' | 'followers';
-const DOCUMENTS = 'content://com.android.externalstorage.documents/document/primary%3ADocuments';
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
 /**
@@ -31,21 +30,8 @@ export default function Exports() {
         const problem = (await res.json().catch(() => null)) as { code?: keyof typeof catalog.errors } | null;
         throw new Error(problem?.code ? catalog.errors[problem.code] : String(res.status));
       }
-      const csv = await res.text();
-      if (Platform.OS === 'ios') {
-        const file = new File(Paths.cache, `hobbi-${kind}-${day(0)}.csv`);
-        file.create({ overwrite: true });
-        file.write(csv);
-        await Share.share({ url: file.uri });
-      } else {
-        // Android: the person picks a folder (Storage Access Framework) and the file is saved there.
-        // Opens in Documents: Android refuses the storage root ("Can't use this folder").
-        const folder = await Directory.pickDirectoryAsync(DOCUMENTS).catch(() => null);
-        if (!folder) return;
-        const file = folder.createFile(`hobbi-${kind}-${day(0)}.csv`, 'text/csv');
-        file.write(csv);
-        Alert.alert(m.clubManage.exportSaved, file.name);
-      }
+      const saved = await saveTextFile(`hobbi-${kind}-${day(0)}.csv`, 'text/csv', await res.text());
+      if (saved && Platform.OS === 'android') Alert.alert(m.clubManage.exportSaved);
     } catch (e) {
       Alert.alert(e instanceof Error && e.message ? e.message : errorMessage(e));
     } finally {

@@ -317,6 +317,7 @@ export const featuresAr: Shape<typeof featuresEn> = {
     leaveBody: 'ستفقد مكانك في الدور.',
   },
   booking: {
+    announcements: 'من النادي',
     title: 'الحجز',
     timeline: 'الحالة',
     requested: 'طُلب {time}',
@@ -446,6 +447,8 @@ export const featuresAr: Shape<typeof featuresEn> = {
     clubsCantFollow: 'لا يمكن لحسابات الأندية متابعة الأندية أو الانضمام إليها.',
   },
   community: {
+    imagesAdded: 'أُضيفت {n} من {max} صور',
+    clearImages: 'إزالة الصور',
     title: 'المجتمع',
     feedEmpty: 'موجزك فارغ',
     feedEmptyBody: 'تابع أندية وأشخاصًا، أو انضم إلى مجتمع نادٍ، لترى منشوراتهم هنا.',
