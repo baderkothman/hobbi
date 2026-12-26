@@ -56,7 +56,8 @@ export default function ClubDashboardPage() {
                   </>
                 ) : null}
               </div>
-              {can(club.data, 'analytics.view') ? <ClubOverview clubId={clubId} /> : null}
+              {/* Analytics need an active subscription (Q-07); the dashboard reports it to owners. */}
+              {can(club.data, 'analytics.view') && d.subscription?.status === 'active' ? <ClubOverview clubId={clubId} /> : null}
               <div className="grid gap-4 md:grid-cols-2">
                 {!steps.every((s) => s.done) ? (
                   <Card data-testid="club-setup">

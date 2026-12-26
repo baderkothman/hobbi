@@ -59,7 +59,8 @@ export default function Dashboard() {
               <Text size="xl" weight="semibold" testID="dashboard-club-name">
                 {d.club.name}
               </Text>
-              {club.viewer?.role === 'owner' || club.viewer?.permissions.includes('analytics.view') ? <Overview clubId={club.id} /> : null}
+              {/* Analytics need an active subscription (Q-07); the dashboard reports it to owners. */}
+              {d.subscription?.status === 'active' ? <Overview clubId={club.id} /> : null}
               {mine.clubs.length > 1 ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityLabel={m.clubManage.switchClub}>
                   {mine.clubs.map((c) => (

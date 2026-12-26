@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
 import { Empty, LoadMore } from '@/components/kit';
 import { Card, Screen, Text } from '@/components/ui';
-import { useMyClub } from '@/features/club';
+import { useDashboard, useMyClub } from '@/features/club';
 import { PersonRow } from '@/features/social';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
@@ -17,11 +17,14 @@ export default function Audience() {
   const fmt = useFormat();
   const clubId = useMyClub().club?.id ?? '';
   const params = { path: { clubId } };
+  const dashboard = useDashboard(clubId || undefined);
   const range = { from: day(-29), to: day(0) };
   const stats = useQuery({
     queryKey: apiKey('/v1/clubs/{clubId}/analytics/followers', { ...params, query: range }),
     queryFn: () => unwrap(api.GET('/v1/clubs/{clubId}/analytics/followers', { params: { ...params, query: range } })),
-    enabled: !!clubId,
+    // Analytics need an active subscription (Q-07). Owners see it on the dashboard; managers can't, so they try.
+    enabled: !!clubId && dashboard.isSuccess && (dashboard.data.subscription ? dashboard.data.subscription.status === 'active' : true),
+    retry: false,
   });
   const followers = useInfiniteQuery({
     queryKey: apiKey('/v1/clubs/{clubId}/followers', params),

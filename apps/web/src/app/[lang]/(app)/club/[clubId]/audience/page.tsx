@@ -7,6 +7,7 @@ import { useParams } from 'next/navigation';
 import { EmptyBlock, ListSkeleton, LoadMore, Page, PageHeader, useFormat } from '@/components/kit';
 import { ErrorState } from '@/components/states';
 import { Stat } from '@/features/admin/ui';
+import { useDashboard } from '@/features/club/hooks';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
@@ -18,10 +19,14 @@ export default function Audience() {
   const { m, locale } = useI18n();
   const fmt = useFormat();
   const params = { path: { clubId } };
+  const dashboard = useDashboard(clubId);
   const range = { from: utcDay(-29), to: utcDay(0) };
   const stats = useQuery({
     queryKey: apiKey('/v1/clubs/{clubId}/analytics/followers', { ...params, query: range }),
     queryFn: () => unwrap(api().GET('/v1/clubs/{clubId}/analytics/followers', { params: { ...params, query: range } })),
+    // Analytics need an active subscription (Q-07). Owners see it on the dashboard; managers can't, so they try.
+    enabled: dashboard.isSuccess && (dashboard.data.subscription ? dashboard.data.subscription.status === 'active' : true),
+    retry: false,
   });
   const followers = useInfiniteQuery({
     queryKey: apiKey('/v1/clubs/{clubId}/followers', params),

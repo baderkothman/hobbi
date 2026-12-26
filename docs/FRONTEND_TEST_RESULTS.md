@@ -114,6 +114,8 @@ Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend
 
 **Defect found while building C15 (2026-12-26):** a story published as the club needs media uploaded for the club (`clubId` on the upload). The first version uploaded it as the person's media, and the API answered 422. Fixed before commit.
 
+**Defect found by the full web run (2026-12-26):** the new dashboard overview called analytics for clubs without an active subscription. The API answers `SUBSCRIPTION_REQUIRED` (422, Q-07), which failed A07, where a manager switches to their own new club. The overview, and the follower counts on the audience pages, are now requested only when the subscription is active (owners see it on the dashboard; managers, who can't, still try). ESLint now ignores Playwright's report and results folders, whose bundled trace viewer it had been linting.
+
 **Regression caught while adding multiple images (2026-12-26):** remounting the web upload control after each image hid the uploaded image and its "In review" status, and J5a failed. The composer now lists each uploaded image with its status.
 
 **Usability defect found by the C09 native flow (2026-12-26):** the capacity field used iOS's number pad, which has no return key, so the keyboard could not be closed and covered Save. It now uses the numbers-and-punctuation keyboard, whose return key closes it.
