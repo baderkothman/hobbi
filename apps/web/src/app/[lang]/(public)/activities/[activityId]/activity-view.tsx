@@ -17,6 +17,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useActivity, useSessions } from '@/features/club/hooks';
+import { ClubReviews } from '@/features/reviews/club-reviews';
 import { ReportButton } from '@/features/safety/report-dialog';
 import { api, useMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
@@ -24,7 +25,7 @@ import { useI18n } from '@/lib/i18n-context';
 type Session = components['schemas']['ActivitySessionView'];
 
 /**
- * E03 + E04 (also the public P02 view). At most a few facts above the fold (UX law 4); club approval
+ * E03 + E04 (also the public P02 view), with the club's latest reviews. At most a few facts above the fold (UX law 4); club approval
  * is explained once, at the moment of requesting (UX law 5). No optimistic booking: the pending state
  * appears only after the API answers. A full session offers the waitlist (SESSION_FULL).
  */
@@ -208,6 +209,7 @@ export function ActivityView() {
               </p>
             </section>
           ) : null}
+          <ClubReviews clubId={a.club.id} limit={3} title={m.publicReviews.title} />
           {isExplorer ? (
             <div>
               <ReportButton targetType="activity" targetId={a.id} size="sm" testId="activity-report" />

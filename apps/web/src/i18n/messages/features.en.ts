@@ -403,7 +403,7 @@ export const featuresEn = {
     emptyBody: 'People can join the waitlist once the session is full.',
   },
   clubProfile: {
-    tabs: { about: 'About', activities: 'Activities', posts: 'Posts' },
+    tabs: { about: 'About', activities: 'Activities', posts: 'Posts', reviews: 'Reviews' },
     follow: 'Follow',
     following: 'Following',
     unfollow: 'Unfollow',
@@ -500,6 +500,8 @@ export const featuresEn = {
     unfollow: 'Following',
     followsYou: 'Follows you',
     message: 'Message',
+    posts: 'Posts',
+    noPosts: 'No posts to show',
   },
   moderation: {
     title: 'Moderation',
@@ -1053,5 +1055,10 @@ export const featuresEn = {
     findClubs: 'Find clubs',
     unavailable: 'Activities could not be loaded right now.',
     description: 'Find hobby activities near you, run by verified clubs. Request a spot and the club confirms it.',
+  },
+  publicReviews: {
+    title: 'What participants say',
+    empty: 'No reviews yet',
+    seeAll: 'See all reviews',
   },
 };

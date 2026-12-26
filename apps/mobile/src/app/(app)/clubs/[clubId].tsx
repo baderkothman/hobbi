@@ -8,21 +8,22 @@ import { Button, Notice, Screen, Segmented, Text } from '@/components/ui';
 import { Composer, PostCard } from '@/features/community';
 import { useOpenConversation } from '@/features/messaging';
 import { useI18n } from '@/lib/i18n';
+import { ClubReviews } from '@/features/reviews';
 import { ReportButton } from '@/features/safety';
 import { api, useMe } from '@/lib/session';
 
-type Tab = 'about' | 'activities' | 'posts';
+type Tab = 'about' | 'activities' | 'posts' | 'reviews';
 
 /**
  * E06 on native: explorers follow, mute, join or request to join (by `membershipMode`), withdraw,
  * leave and message. Club and admin accounts get no follow or join controls.
  */
 export default function ClubProfile() {
-  const { clubId } = useLocalSearchParams<{ clubId: string }>();
+  const { clubId, tab: initialTab } = useLocalSearchParams<{ clubId: string; tab?: string }>();
   const { m, errorMessage } = useI18n();
   const me = useMe();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<Tab>('about');
+  const [tab, setTab] = useState<Tab>(initialTab === 'reviews' ? 'reviews' : 'about');
   const [composing, setComposing] = useState(false);
   const params = { path: { clubId } };
   const club = useQuery({ queryKey: apiKey('/v1/clubs/{clubId}', params), queryFn: () => unwrap(api.GET('/v1/clubs/{clubId}', { params })) });
@@ -131,7 +132,7 @@ export default function ClubProfile() {
           <ReportButton targetType="club" targetId={clubId} testID="club-report" />
         </View>
       )}
-      <Segmented label={c.name} value={tab} onChange={setTab} options={(['about', 'activities', 'posts'] as const).map((t) => ({ value: t, label: m.clubProfile.tabs[t] }))} />
+      <Segmented label={c.name} value={tab} onChange={setTab} options={(['about', 'activities', 'posts', 'reviews'] as const).map((t) => ({ value: t, label: m.clubProfile.tabs[t] }))} />
       {tab === 'about' ? (
         <View style={{ gap: 8 }}>
           {c.description ? <Text>{c.description}</Text> : null}
@@ -146,6 +147,8 @@ export default function ClubProfile() {
         ) : (
           flattenPages(activities.data?.pages).map((a) => <ActivityCard key={a.id} activity={a} />)
         )
+      ) : tab === 'reviews' ? (
+        <ClubReviews clubId={c.id} />
       ) : (
         <View style={{ gap: 10 }}>
           {isExplorer && memberActive ? <Button title={m.clubProfile.postHere} onPress={() => setComposing(true)} testID="compose-open" /> : null}

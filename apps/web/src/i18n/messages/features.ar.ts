@@ -407,7 +407,7 @@ export const featuresAr: Shape<typeof featuresEn> = {
     emptyBody: 'يمكن الانضمام إلى قائمة الانتظار بعد امتلاء الجلسة.',
   },
   clubProfile: {
-    tabs: { about: 'نبذة', activities: 'الأنشطة', posts: 'المنشورات' },
+    tabs: { about: 'نبذة', activities: 'الأنشطة', posts: 'المنشورات', reviews: 'التقييمات' },
     follow: 'متابعة',
     following: 'تتابعه',
     unfollow: 'إلغاء المتابعة',
@@ -504,6 +504,8 @@ export const featuresAr: Shape<typeof featuresEn> = {
     unfollow: 'تتابعه',
     followsYou: 'يتابعك',
     message: 'مراسلة',
+    posts: 'المنشورات',
+    noPosts: 'لا توجد منشورات لعرضها',
   },
   moderation: {
     title: 'الإشراف',
@@ -1057,5 +1059,10 @@ export const featuresAr: Shape<typeof featuresEn> = {
     findClubs: 'اعثر على أندية',
     unavailable: 'تعذّر تحميل الأنشطة الآن.',
     description: 'اعثر على أنشطة هوايات قريبة منك تديرها أندية موثّقة. اطلب مكانًا ويؤكده النادي.',
+  },
+  publicReviews: {
+    title: 'ماذا يقول المشاركون',
+    empty: 'لا توجد تقييمات بعد',
+    seeAll: 'عرض كل التقييمات',
   },
 };

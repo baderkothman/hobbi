@@ -8,6 +8,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigat
 import { toast } from 'sonner';
 import { ActivityCard, ConfirmButton, EmptyBlock, ListSkeleton, LoadMore, Page, VerifiedMark } from '@/components/kit';
 import { ErrorState } from '@/components/states';
+import { ClubReviews } from '@/features/reviews/club-reviews';
 import { AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -18,7 +19,7 @@ import { ReportButton } from '@/features/safety/report-dialog';
 import { api, useMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
-const TABS = ['about', 'activities', 'posts'] as const;
+const TABS = ['about', 'activities', 'posts', 'reviews'] as const;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -208,6 +209,8 @@ export function ClubView() {
             ))}
           </div>
         )
+      ) : tab === 'reviews' ? (
+        <ClubReviews clubId={c.id} />
       ) : (
         <section className="flex flex-col gap-3">
           {isExplorer && memberActive ? (

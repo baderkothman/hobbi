@@ -1,12 +1,13 @@
 'use client';
 
-import { apiKey, unwrap } from '@hobbi/api-client';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiKey, flattenPages, nextCursor, unwrap } from '@hobbi/api-client';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BanIcon, CheckIcon, MessageCircleIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ConfirmButton, Page, PageHeader, QueryView, useFormat } from '@/components/kit';
+import { ConfirmButton, EmptyBlock, LoadMore, Page, PageHeader, QueryView, useFormat } from '@/components/kit';
+import { PostCard } from '@/features/community/post-card';
 import { AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useOpenConversation } from '@/features/messaging/use-open-conversation';
@@ -15,7 +16,7 @@ import { api, useMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
 /**
- * E16: name, bio, counts, follow, message, block and report. Counts open connections (E17).
+ * E16: name, bio, counts, follow, message, block and report. Counts open connections (E17); their posts (only those visible to you) follow.
  * Club accounts never follow or block people, but can report them. A blocked person answers 404
  * (BR-SAF-1), so after blocking the page moves to E26 instead of refetching.
  */
@@ -42,6 +43,14 @@ export default function Person() {
     onError: (e) => toast.error(errorMessage(e)),
   });
   const open = useOpenConversation();
+  const posts = useInfiniteQuery({
+    queryKey: apiKey('/v1/users/{userId}/posts', params),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => unwrap(api().GET('/v1/users/{userId}/posts', { params: { ...params, query: { cursor: pageParam, limit: 20 } } })),
+    getNextPageParam: nextCursor,
+    enabled: person.isSuccess,
+  });
+  const postList = flattenPages(posts.data?.pages);
   const isExplorer = me.data?.accountType === 'explorer';
   return (
     <Page>
@@ -111,6 +120,17 @@ export default function Person() {
           </>
         )}
       </QueryView>
+      {person.isSuccess ? (
+        <section className="flex flex-col gap-3" aria-label={m.person.posts}>
+          <h2 className="text-lg font-semibold">{m.person.posts}</h2>
+          {posts.isSuccess && postList.length === 0 ? (
+            <EmptyBlock title={m.person.noPosts} />
+          ) : (
+            postList.map((p) => <PostCard key={p.id} post={p} />)
+          )}
+          <LoadMore query={posts} />
+        </section>
+      ) : null}
     </Page>
   );
 }

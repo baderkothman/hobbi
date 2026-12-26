@@ -397,7 +397,7 @@ export const featuresEn = {
     emptyBody: 'People can join the waitlist once the session is full.',
   },
   clubProfile: {
-    tabs: { about: 'About', activities: 'Activities', posts: 'Posts' },
+    tabs: { about: 'About', activities: 'Activities', posts: 'Posts', reviews: 'Reviews' },
     follow: 'Follow',
     following: 'Following',
     unfollow: 'Unfollow',
@@ -756,6 +756,14 @@ export const featuresEn = {
     sessionNeeded: 'Reminders and session audiences are set up on the web for now.',
     readOnly: 'This campaign can no longer be changed.',
     recipients: '{n} recipients',
+  },
+  publicReviews: {
+    title: 'What participants say',
+    summary: '{avg} out of 5 · {n} reviews',
+    empty: 'No reviews yet',
+    seeAll: 'See all reviews',
+    posts: 'Posts',
+    noPosts: 'No posts to show',
   },
 };
 
@@ -1153,7 +1161,7 @@ export const featuresAr: typeof featuresEn = {
     emptyBody: 'يمكن الانضمام إلى قائمة الانتظار بعد امتلاء الجلسة.',
   },
   clubProfile: {
-    tabs: { about: 'نبذة', activities: 'الأنشطة', posts: 'المنشورات' },
+    tabs: { about: 'نبذة', activities: 'الأنشطة', posts: 'المنشورات', reviews: 'التقييمات' },
     follow: 'متابعة',
     following: 'تتابعه',
     unfollow: 'إلغاء المتابعة',
@@ -1512,5 +1520,13 @@ export const featuresAr: typeof featuresEn = {
     sessionNeeded: 'تُعدّ التذكيرات وجماهير الجلسات من الويب حاليًا.',
     readOnly: 'لم يعد بالإمكان تعديل هذه الحملة.',
     recipients: '{n} مستلم',
+  },
+  publicReviews: {
+    title: 'ماذا يقول المشاركون',
+    summary: '{avg} من 5 · {n} تقييم',
+    empty: 'لا توجد تقييمات بعد',
+    seeAll: 'عرض كل التقييمات',
+    posts: 'المنشورات',
+    noPosts: 'لا توجد منشورات لعرضها',
   },
 };

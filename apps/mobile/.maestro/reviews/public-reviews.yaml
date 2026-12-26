@@ -1,0 +1,30 @@
+# E03, E06 and E16 completions on native: the club's reviews (with its reply) on the activity screen
+# and in the club's Reviews tab, and a person's posts on their profile.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- openLink: ${APP_URL}/--/activity/${ACTIVITY_ID}
+- scrollUntilVisible:
+    element:
+      id: public-review
+    centerElement: true
+- assertVisible: ".*Patient coaches.*"
+- assertVisible: ".*Thank you!.*"
+- takeScreenshot: screenshots/reviews-e03
+- openLink: ${APP_URL}/--/clubs/${CLUB_ID}?tab=reviews
+- extendedWaitUntil:
+    visible:
+      id: public-review
+    timeout: 20000
+- assertVisible: ".*Patient coaches.*"
+- openLink: ${APP_URL}/--/person/${AUTHOR_ID}
+- scrollUntilVisible:
+    element:
+      text: ".*First climb done.*"
+    centerElement: true
+- takeScreenshot: screenshots/reviews-e16

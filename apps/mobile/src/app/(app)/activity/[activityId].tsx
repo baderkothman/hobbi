@@ -9,6 +9,7 @@ import { Cover, Empty, VerifiedMark } from '@/components/kit';
 import { Button, Card, Notice, StatusBadge, Text, TextField } from '@/components/ui';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
+import { ClubReviews } from '@/features/reviews';
 import { ReportButton } from '@/features/safety';
 import { api, useMe } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
@@ -189,6 +190,7 @@ export default function ActivityScreen() {
             <Text>{a.description}</Text>
           </View>
         ) : null}
+        <ClubReviews clubId={a.club.id} limit={3} title={m.publicReviews.title} />
         {isExplorer ? <ReportButton targetType="activity" targetId={a.id} testID="activity-report" /> : null}
       </ScrollView>
 

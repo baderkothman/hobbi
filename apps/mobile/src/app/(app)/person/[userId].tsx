@@ -1,9 +1,10 @@
-import { apiKey, unwrap } from '@hobbi/api-client';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiKey, flattenPages, nextCursor, unwrap } from '@hobbi/api-client';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Alert, Pressable, View } from 'react-native';
-import { QueryState } from '@/components/kit';
+import { Empty, LoadMore, QueryState } from '@/components/kit';
 import { Button, Screen, Text } from '@/components/ui';
+import { PostCard } from '@/features/community';
 import { useOpenConversation } from '@/features/messaging';
 import { ReportButton } from '@/features/safety';
 import { useFormat } from '@/lib/format';
@@ -35,6 +36,14 @@ export default function Person() {
     onError: (e) => Alert.alert(errorMessage(e)),
   });
   const open = useOpenConversation();
+  const posts = useInfiniteQuery({
+    queryKey: apiKey('/v1/users/{userId}/posts', params),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => unwrap(api.GET('/v1/users/{userId}/posts', { params: { ...params, query: { cursor: pageParam, limit: 20 } } })),
+    getNextPageParam: nextCursor,
+    enabled: person.isSuccess,
+  });
+  const postList = flattenPages(posts.data?.pages);
   return (
     <Screen>
       <QueryState query={person}>
@@ -84,6 +93,15 @@ export default function Person() {
           </>
         )}
       </QueryState>
+      {person.isSuccess ? (
+        <>
+          <Text size="l" weight="semibold" accessibilityRole="header">
+            {m.publicReviews.posts}
+          </Text>
+          {posts.isSuccess && postList.length === 0 ? <Empty title={m.publicReviews.noPosts} /> : postList.map((p) => <PostCard key={p.id} post={p} />)}
+          <LoadMore query={posts} />
+        </>
+      ) : null}
     </Screen>
   );
 }
