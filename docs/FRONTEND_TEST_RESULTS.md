@@ -113,6 +113,11 @@ Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend
 
 **Defects found by the J8 runs and fixed:** on native, "Keep my account" left a blank screen: when the account left A09, the protected root stack had no screen to show. The root gate now sends the account home when it leaves the grace period. The native Settings tab grew longer with "Blocked people", and `explorer-session.yaml` tapped sign-out while the list was still scrolling, which hit the tab bar; the flow now finishes scrolling first (the screen itself scrolls the button clear of the tab bar). That flow then passed on iOS and Android. Two runs in between that "failed" never started a flow: a shell loop passed the device and app id as one argument, so Maestro got an invalid device id.
 
+**Native regression after the Profile tab and the native club screens (2026-12-26):**
+- **iOS:** before the club screens, explorer-session, club-shell and J1–J8 all passed; the profile and club suites then passed after their changes.
+- **Android:** after both changes, explorer-session, club-shell and J1–J7 passed. The profile and club suites had passed on their own earlier.
+- **Stopped on request before it finished:** Android J8, and the iOS reruns of J3, J5, J7 and the profile suite after the club changes (the dashboard and composer changed).
+
 **Native regression after J7 and J8 (2026-12-25):** J5 passed on iOS and on Android. J1 passed on Android and, on a rerun, on iOS. The first iOS run failed at the `send-booking` tap already recorded as flaky after J6. The first Android J5 run failed (the club saw no request to join) only while it ran in parallel with the iOS run against the same API; alone it passed. `explorer-session.yaml` passed on both. **J2, J3, J4 and J6 were last run natively before the J7 and J8 changes**; their ✅ marks above come from those earlier runs.
 
 **Test fixes from the J6 regression:** iOS J1's `send-booking` tap was marked failed although the request went through (the screenshot shows "Request sent", Pending): Maestro's tap retry looked for the button after the sheet had already swapped. The tap no longer retries; the next step still requires the sent state. One iOS J3 run failed before the app loaded, inside Expo Go's own update cache (`SQLiteGetResultsError ... UNIQUE constraint failed: updates.scope_key`), not in Hobbi.
