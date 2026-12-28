@@ -26,7 +26,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 | Component | Web | Native | Variants | Notes |
 |---|---|---|---|---|
-| Button | shadcn `Button` | `Button` (Pressable plus haptics) | `primary` (teal), `secondary` (`surface`), `ghost`, `destructive` (coral-ink text on tint-coral), `link`; sizes `s` 36, `m` 44, `l` 52 | Minimum target 44. `loading` keeps the width and sets `aria-busy`. |
+| Button | shadcn `Button` (flat, 12 px radius, FD-15) | `Button` (Pressable plus haptics, 12 pt radius) | `primary` (teal), `secondary` (white with a hairline), `ghost`, `destructive` (coral-ink text on tint-coral), `link`; sizes `s` 36, `m` 44, `l` 52 | Minimum target 44. `loading` keeps the width and sets `aria-busy`. |
 | IconButton | `Button size=icon` | `IconButton` | surface, ghost | Has an `aria-label` / `accessibilityLabel`. Mirrored in RTL when directional. |
 | SegmentedControl | Radix `ToggleGroup` | `@expo/ui` segmented picker on iOS, a custom one on Android | surface with a tint-teal indicator | Arrow-key navigation on web. |
 | TextField, TextArea | shadcn `Input`, `Textarea` plus `Label` | `TextField` | default, error, disabled | The error text is linked with `aria-describedby`. Phone, email and code fields are forced LTR. |

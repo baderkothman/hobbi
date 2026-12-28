@@ -2,6 +2,25 @@
 
 Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend-foundation`. Every result below was run against the **real local API** (`node --env-file=.env dist/main.js`, PostgreSQL 17 and MinIO in Docker). There are no mocks; the only fixtures are the isolated component galleries. Untested areas are listed at the end and are **not** claimed as working.
 
+## Stitch redesign and Liquid Glass removal (FD-15), 2026-12-28 — latest
+
+Branch `feat/stitch-redesign`. Designs: Stitch projects *Hobbi — Mobile Explorer Enhancements* (10 new mobile screens: A01–A03, E09, C03, C07, C08, C10, C11, C26) and *Hobbi — Web (Stitch redesign)* (12 desktop page types: P01, E01, E03, A02, E07, C03, C10, C08, AD09, AD10, E24, E18/E19). They were applied through the shared tokens and kits, with page-level changes where the layout differs.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` (8 tasks) | ✅ 0 errors (4 pre-existing API warnings) |
+| `pnpm typecheck` (13 tasks) | ✅ pass |
+| `pnpm test` (10 tasks; design-tokens now asserts no glass/blur/material tokens) | ✅ pass |
+| `pnpm --filter web build` | ✅ pass |
+| `node scripts/check-screen-matrix.mjs` | ✅ 195 of 195 mapped |
+| `npx expo-doctor` | ✅ 20/20 |
+| iOS simulator (iPhone 17 Pro, iOS 26.5, Expo Go) | ✅ Explorer: solid tab bar and headers, Discover. Auth: Welcome and Sign in match A01/A02. Club: five club tabs (explorer tabs hidden), dashboard grouped lists, Verification, Settings, error notice |
+| Web at 1280 px, light and dark (dev server) | ✅ Discover, Bookings, Settings, public home, club dashboard: solid top bar and sidebar, no backdrop blur |
+| Web Playwright suite | ⚠️ **Not run.** It needs port 3000, which another local project's container holds, and the e2e API with `E2E_PASSWORD`. The gallery and theme assertions were updated to the new palette and the solid-surface rule. |
+| Maestro journeys | ⚠️ **Not run.** `gallery.yaml` now asserts the solid-surface gallery. |
+
+Known: on iOS 26+ the system still draws its own back-button capsule, alerts and menus in glass (FD-15 limit). Next.js reports that the public home (`/[lang]`) fetches outside `<Suspense>`; that predates this change.
+
 ## Workspace checks
 
 | Check | Result |

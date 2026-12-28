@@ -196,7 +196,9 @@ apps/mobile/src/
 
 ## 6. Design tokens: supplied plus proposed extensions (FD-05)
 
-**Supplied (authoritative, unchanged):**
+> **FD-15 (2026-12-28):** the colours, radii and shadows below were replaced by the Google Stitch design system. Current values: primary teal `#006B62` (hover `#00534D`); light `bg #F9FAFB`, `surface #FFFFFF`, `surface-2 #F4F4F5`, `ink #18181B`, `muted #52525B`, `line #E4E4E7`, `line-strong #A1A1AA`; dark `bg #18181B`, `surface #222225`, `surface-2 #27272A`, `ink #FAFAFA`, `muted #D4D4D8`, `line #3F3F46`; radii `s` 8, `m` 12, `l` 12, `xl` 16; shadows are hairline-first (cards have none, overlays `0 8px 24px rgba(24,24,27,.08)`). Coral, yellow, the category pairs, Inter and Noto Sans Arabic are unchanged. `packages/design-tokens/src/tokens.ts` is the source of truth. The tables below are the original Phase 1 record.
+
+**Supplied (authoritative at the time):**
 
 - Brand colours: teal `#087F72`, teal-dark `#06625A`, coral `#FF8066`/coral-ink `#AD3B24`, yellow `#FFC857`/yellow-ink `#6E4C00`, mint `#F4FAF7`, forest `#203832`, plus the 100/50 tints.
 - Neutrals: the colour neutrals in `tokens.json`.
