@@ -125,7 +125,7 @@ export function ActivityView() {
       </div>
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="flex flex-col gap-5">
-          <div className="glass glass-regular -mt-16 flex flex-col gap-2 rounded-[var(--hb-radius-l)] p-4 md:mx-4">
+          <div className="surface -mt-16 flex flex-col gap-2 rounded-[var(--hb-radius-l)] p-4 md:mx-4">
             <CategoryChip category={a.category} className="self-start" />
             <h1 className="text-2xl font-semibold md:text-3xl">
               <bdi>{a.title}</bdi>
@@ -224,7 +224,7 @@ export function ActivityView() {
             </div>
           ) : null}
         </div>
-        <aside className="glass glass-regular flex h-fit flex-col gap-3 rounded-[var(--hb-radius-l)] p-4 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+var(--hb-bottom-bar,0px))] max-lg:z-[var(--hb-z-nav)] lg:sticky lg:top-20">
+        <aside className="surface flex h-fit flex-col gap-3 rounded-[var(--hb-radius-l)] p-4 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+var(--hb-bottom-bar,0px))] max-lg:z-[var(--hb-z-nav)] lg:sticky lg:top-20">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-xl font-bold">{fmt.money(a.price)}</span>
             {session ? <span className={cn('text-sm font-semibold', (session.availableSeats ?? 0) <= 3 && 'text-coral-ink')}>{fmt.seats(session.availableSeats)}</span> : null}
@@ -235,7 +235,7 @@ export function ActivityView() {
       <div className="h-24 lg:hidden" aria-hidden />
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side={dir === 'rtl' ? 'left' : 'right'} className="glass glass-thick flex w-full flex-col gap-4 p-6 sm:max-w-md">
+        <SheetContent side={dir === 'rtl' ? 'left' : 'right'} className="surface surface-raised flex w-full flex-col gap-4 p-6 sm:max-w-md">
           {sent ? (
             <div className="flex flex-col items-center gap-3 py-6 text-center" data-testid="booking-sent">
               <SheetHeader className="items-center">

@@ -63,7 +63,7 @@ export function Composer({ community, actAs }: { community?: { id: string; name:
           {community ? m.clubProfile.postHere : m.community.compose}
         </Button>
       </DialogTrigger>
-      <DialogContent className="glass glass-thick sm:max-w-lg">
+      <DialogContent className="surface surface-raised sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{community ? f(m.community.composeIn, { club: community.name }) : m.community.compose}</DialogTitle>
           <DialogDescription className="sr-only">{m.community.body}</DialogDescription>

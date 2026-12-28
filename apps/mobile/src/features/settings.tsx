@@ -2,7 +2,7 @@ import { apiKey, unwrap } from '@hobbi/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { Link, type Href } from 'expo-router';
 import { useState } from 'react';
-import { I18nManager, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { I18nManager, Pressable, StyleSheet } from 'react-native';
 import { ArchArt, Button, Card, Notice, Screen, Segmented, Text } from '@/components/ui';
 import { AccountGroup, accountContent } from '@/features/explorer-account-ui';
 import { useSelectedClubId } from '@/features/club-picker';
@@ -85,7 +85,6 @@ export function SettingsScreen() {
           ]}
           onChange={theme.setPreference}
         />
-        {isClub ? <Transparency /> : null}
       </Card>
 
       {isClub ? (
@@ -108,7 +107,6 @@ export function SettingsScreen() {
           </AccountGroup>
           <Text size="l" weight="semibold" accessibilityRole="header">{m.explore.privacy}</Text>
           <AccountGroup>
-            <Transparency grouped />
             <SettingsLink href="/(app)/blocked" label={m.safety.blockedTitle} testID="settings-blocked" />
           </AccountGroup>
           <Text size="l" weight="semibold" accessibilityRole="header">{m.explore.account}</Text>
@@ -134,26 +132,6 @@ export function SettingsScreen() {
   );
 }
 
-function Transparency({ grouped = false }: { grouped?: boolean }) {
-  const { m } = useI18n();
-  const theme = useTheme();
-  return (
-    <View style={[styles.switchRow, grouped && [styles.row, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.colors.line }]]}>
-      <View style={styles.detail}>
-        <Text weight="medium">{m.settings.transparency}</Text>
-        <Text tone="muted" size="s">{m.settings.transparencyHint}</Text>
-      </View>
-      <Switch
-        testID="reduce-transparency"
-        accessibilityLabel={m.settings.transparency}
-        value={theme.reduceTransparency}
-        onValueChange={(on) => theme.setMaterialPreference(on ? 'opaque' : 'glass')}
-        trackColor={{ true: theme.colors.primary, false: theme.colors.lineStrong }}
-      />
-    </View>
-  );
-}
-
 function SettingsLink({ href, label, testID }: { href: Href; label: string; testID?: string }) {
   const { rtl } = useI18n();
   return (
@@ -169,7 +147,6 @@ function SettingsLink({ href, label, testID }: { href: Href; label: string; test
 const styles = StyleSheet.create({
   preference: { borderRadius: 12, elevation: 0, shadowOpacity: 0 },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', padding: 12, gap: 12 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   detail: { flex: 1, gap: 2 },
   clubLink: { minHeight: 52, justifyContent: 'center' },
 });

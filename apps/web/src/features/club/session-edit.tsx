@@ -54,7 +54,7 @@ export function SessionEdit({ session, onSaved }: { session: Session; onSaved: (
           {m.schedule.editSession}
         </Button>
       </DialogTrigger>
-      <DialogContent className="glass glass-thick sm:max-w-md">
+      <DialogContent className="surface surface-raised sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{m.schedule.editSession}</DialogTitle>
           <DialogDescription>{m.schedule.editSessionBody.replace('{tz}', session.timezone)}</DialogDescription>
@@ -128,7 +128,7 @@ export function SeriesEdit({ series, onSaved }: { series: Series; onSaved: () =>
           {m.schedule.editSession}
         </Button>
       </DialogTrigger>
-      <DialogContent className="glass glass-thick sm:max-w-md">
+      <DialogContent className="surface surface-raised sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{m.schedule.editSeries}</DialogTitle>
           <DialogDescription>{m.schedule.editSeriesBody}</DialogDescription>

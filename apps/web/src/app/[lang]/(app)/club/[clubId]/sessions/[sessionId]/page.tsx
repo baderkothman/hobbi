@@ -83,7 +83,7 @@ export default function RosterPage() {
           </div>
         }
       />
-      <form onSubmit={submit} className="glass glass-regular flex gap-2 rounded-[var(--hb-radius-l)] p-2">
+      <form onSubmit={submit} className="surface flex gap-2 rounded-[var(--hb-radius-l)] p-2">
         <label htmlFor="ticket-code" className="sr-only">
           {m.roster.checkin}
         </label>

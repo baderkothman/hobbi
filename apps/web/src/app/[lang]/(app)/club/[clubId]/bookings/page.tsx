@@ -151,7 +151,7 @@ export default function BookingRequestsPage() {
       ) : (
         <>
         {pendingShown.length > 1 ? (
-          <div className="glass glass-regular sticky top-16 z-[var(--hb-z-sticky)] flex flex-wrap items-center gap-3 rounded-[var(--hb-radius-l)] p-3" data-testid="batch-bar">
+          <div className="surface sticky top-16 z-[var(--hb-z-sticky)] flex flex-wrap items-center gap-3 rounded-[var(--hb-radius-l)] p-3" data-testid="batch-bar">
             <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
               <Checkbox
                 checked={chosen.length === pendingShown.length ? true : chosen.length ? 'indeterminate' : false}

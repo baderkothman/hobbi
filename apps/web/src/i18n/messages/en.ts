@@ -90,8 +90,6 @@ export const en = {
     light: 'Light',
     dark: 'Dark',
     system: 'Match device',
-    transparency: 'Reduce transparency',
-    transparencyHint: 'Uses solid surfaces instead of glass. Your device setting is used until you change this.',
     securityLink: 'Sessions, password and sign-out',
     saved: 'Saved',
   },
@@ -141,8 +139,8 @@ export const en = {
   },
   gallery: {
     title: 'Component gallery',
-    lead: 'Development only. Every component in light and dark, glass and opaque, in the current language.',
-    materials: 'Materials',
+    lead: 'Development only. Every component in light and dark, in the current language.',
+    materials: 'Surfaces',
     controls: 'Controls',
     status: 'Status badges',
     feedback: 'Feedback',
@@ -160,8 +158,6 @@ export const en = {
     toastText: 'Request sent',
     empty: 'Nothing here yet',
     emptyBody: 'An empty state explains what will appear and how to add the first item.',
-    glass: 'Glass',
-    opaque: 'Opaque',
   },
   ...featuresEn,
 };

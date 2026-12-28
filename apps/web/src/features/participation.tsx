@@ -96,7 +96,7 @@ export function ParticipationPanel({
       break;
     case 'joinWaitlist':
       primary = (
-        <Button size="lg" variant="glass" className="w-full" onClick={onJoinWaitlist} disabled={joining} data-testid="join-waitlist">
+        <Button size="lg" variant="surface" className="w-full" onClick={onJoinWaitlist} disabled={joining} data-testid="join-waitlist">
           <HourglassIcon data-icon="inline-start" aria-hidden />
           {m.activity.waitlist}
         </Button>

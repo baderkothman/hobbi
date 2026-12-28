@@ -162,7 +162,7 @@ export function ConfirmButton({
   return (
     <AlertDialog onOpenChange={(open) => !open && setReason('')}>
       {trigger}
-      <AlertDialogContent className="glass glass-thick">
+      <AlertDialogContent className="surface surface-raised">
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{body}</AlertDialogDescription>
@@ -274,7 +274,7 @@ export function MediaUpload({
             <img src={shown.url} alt="" className="size-full object-cover" />
           ) : null}
           {shown.status !== 'approved' ? (
-            <div className="glass glass-regular absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-[var(--hb-radius-m)] px-3 py-2 text-sm">
+            <div className="surface absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-[var(--hb-radius-m)] px-3 py-2 text-sm">
               {shown.status === 'rejected' ? <TriangleAlertIcon className="size-4 text-coral-ink" aria-hidden /> : <LockIcon className="size-4" aria-hidden />}
               {shown.status === 'rejected' ? m.ui.rejectedMedia : m.ui.inReview}
             </div>
@@ -396,7 +396,7 @@ export function ActivityCard({ activity, href, status }: { activity: S['Activity
   return (
     <Link
       href={href}
-      className="glass glass-calm group flex gap-3 rounded-[var(--hb-radius-l)] p-2.5 transition-colors hover:bg-[color-mix(in_oklab,var(--hb-glass-regular),var(--hb-ink)_4%)]"
+      className="surface shadow-none group flex gap-3 rounded-[var(--hb-radius-l)] p-2.5 transition-colors hover:bg-[color-mix(in_oklab,var(--hb-surface),var(--hb-ink)_4%)]"
       data-testid="activity-card"
     >
       <div className="size-24 shrink-0 overflow-hidden rounded-[var(--hb-radius-m)]">

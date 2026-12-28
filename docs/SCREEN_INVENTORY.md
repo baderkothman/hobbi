@@ -64,7 +64,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | E21 | My reviews | E | W N | `/me/reviews` | `/me/reviews` | |
 | E22 | My profile | E | W N | `/me` | `/(explorer)/(tabs)/profile` | Last tab (UX law 12). |
 | E23 | Edit profile | E C | W N | `/me/edit` | `/me/edit` | Avatar upload, phone, city, location. Pending and rejected avatars stay visible to the owner (BR-MED-3). |
-| E24 | Settings | E C A | W N | `/settings` | `/settings` | Language, appearance (light, dark or system), reduce transparency, interests. Stored on the device (G-06). |
+| E24 | Settings | E C A | W N | `/settings` | `/settings` | Language, appearance (light, dark or system), interests. Stored on the device (G-06). |
 | E25 | Sign-in and security | E C A | W N | `/settings/security` | `/settings/security` | Sessions, revoke, revoke others, change password, sign out. |
 | E26 | Blocked people | E | W N | `/settings/blocked` | `/settings/blocked` | |
 | E27 | Report (sheet) | E C | W N | sheet | sheet | Reusable for each target type: user, post, comment, story, message, club, activity, review or media. |
@@ -134,4 +134,4 @@ Desktop and tablet get dense tables, and narrow screens get stacked rows. Each a
 |---|---|---|---|
 | X01 | Offline, API unreachable, maintenance | W N | Polls `health.ready` when the network is back. |
 | X02 | Not found, forbidden, error boundary | W N | Maps 404, 403 and 500 to localized states. A 404 never says whether the resource exists. |
-| X03 | Component gallery | W (`/dev/gallery`), N (`/dev/gallery`) | Development builds only. Shows glass and opaque materials, themes, RTL, states. Excluded from production builds. |
+| X03 | Component gallery | W (`/dev/gallery`), N (`/dev/gallery`) | Development builds only. Shows the solid surfaces, themes, RTL, states (FD-15). Excluded from production builds. |

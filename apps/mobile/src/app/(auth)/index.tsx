@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { I18nManager, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { Glass } from '@/components/glass';
 import { Button, LogoMark, Notice, Screen, Text } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
@@ -19,7 +18,7 @@ export default function Welcome() {
         <Path d="M250 900V420a60 60 0 0 1 120 0v480" fill="none" stroke={colors.yellowSoft} strokeWidth={56} strokeLinecap="round" />
         <Circle cx={250} cy={150} r={26} fill={colors.coral} opacity={0.85} />
       </Svg>
-      <Glass material="regular" style={styles.panel}>
+      <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.line }]}>
         <LogoMark size={56} />
         <Text size="3xl" weight="bold" accessibilityRole="header">
           {m.common.appName}
@@ -32,11 +31,11 @@ export default function Welcome() {
           <Button testID="welcome-register" variant="secondary" title={m.register.create} onPress={() => router.push('/(auth)/register')} />
           <Button variant="ghost" title={m.welcome.language} onPress={() => void setLocale(locale === 'ar' ? 'en' : 'ar')} />
         </View>
-      </Glass>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: { borderRadius: 28, padding: 20, gap: 10 },
+  panel: { borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 10 },
 });

@@ -5,7 +5,7 @@ import { Slot } from "radix-ui"
 
 /**
  * Hobbi buttons: pill shaped, 44 px minimum touch target (UX law 1), one teal primary per screen or
- * card (UX law 7). `glass` floats over content; destructive actions use the coral tint and never
+ * card (UX law 7). `surface` floats over content; destructive actions use the coral tint and never
  * take the primary position.
  */
 const buttonVariants = cva(
@@ -15,8 +15,8 @@ const buttonVariants = cva(
       variant: {
         default:
           "bg-primary text-primary-foreground shadow-[0_6px_18px_rgb(8_127_114/0.28),inset_0_1px_0_rgb(255_255_255/0.25)] hover:bg-[var(--hb-primary-hover)]",
-        glass:
-          "glass glass-regular text-foreground hover:bg-[color-mix(in_oklab,var(--hb-glass-regular),var(--hb-ink)_6%)]",
+        surface:
+          "surface text-foreground hover:bg-[color-mix(in_oklab,var(--hb-surface),var(--hb-ink)_6%)]",
         outline:
           "border-line-strong bg-surface text-foreground hover:bg-muted aria-expanded:bg-muted",
         secondary:

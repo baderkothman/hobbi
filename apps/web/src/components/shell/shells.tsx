@@ -61,7 +61,7 @@ function NavLink({ item, clubId, compact }: { item: NavItem; clubId?: string; co
   );
 }
 
-/** Explorer: floating glass top bar on md+, floating glass bottom bar below md (UX law 3). */
+/** Explorer: floating top bar on md+, floating bottom bar below md (UX law 3). */
 export function ExplorerShell({ me, children }: { me: Me; children: ReactNode }) {
   const { m } = useI18n();
   const items = visibleItems(explorerNav);
@@ -70,7 +70,7 @@ export function ExplorerShell({ me, children }: { me: Me; children: ReactNode })
     <div className={cn('flex min-h-dvh flex-col', items.length > 0 && '[--hb-bottom-bar:4.75rem] md:[--hb-bottom-bar:0px]')}>
       <SkipLink />
       <OfflineBanner />
-      <header className="glass glass-chrome sticky top-2 z-[var(--hb-z-nav)] mx-2 mt-2 flex h-14 items-center gap-4 rounded-full px-4 md:mx-4">
+      <header className="surface sticky top-2 z-[var(--hb-z-nav)] mx-2 mt-2 flex h-14 items-center gap-4 rounded-full px-4 md:mx-4">
         <Link href={useHref()('/home')} aria-label={m.common.appName} className="text-foreground">
           <Wordmark />
         </Link>
@@ -92,7 +92,7 @@ export function ExplorerShell({ me, children }: { me: Me; children: ReactNode })
       {items.length > 0 ? (
         <nav
           aria-label={m.nav.main}
-          className="glass glass-chrome fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[var(--hb-z-nav)] flex h-16 items-center justify-around rounded-full px-2 md:hidden"
+          className="surface fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[var(--hb-z-nav)] flex h-16 items-center justify-around rounded-full px-2 md:hidden"
         >
           {items.map((item) => (
             <NavLink key={item.screen} item={item} compact />
@@ -126,7 +126,7 @@ function SideNav({ groups, clubId, viewer, header }: { groups: NavGroup[]; clubI
   );
 }
 
-/** Club and Admin: glass sidebar from lg; a top bar with a menu sheet below lg. */
+/** Club and Admin: solid sidebar from lg; a top bar with a menu sheet below lg. */
 function SidebarLayout({ title, me, nav, children }: { title: ReactNode; me: Me; nav: ReactNode; children: ReactNode }) {
   const { m, dir } = useI18n();
   const [open, setOpen] = useState(false);
@@ -137,17 +137,17 @@ function SidebarLayout({ title, me, nav, children }: { title: ReactNode; me: Me;
   return (
     <div className="flex min-h-dvh">
       <SkipLink />
-      <aside className="glass glass-chrome sticky top-0 hidden h-dvh w-64 shrink-0 rounded-none border-y-0 border-s-0 lg:block">{nav}</aside>
+      <aside className="surface sticky top-0 hidden h-dvh w-64 shrink-0 rounded-none border-y-0 border-s-0 lg:block">{nav}</aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <OfflineBanner />
-        <header className="glass glass-chrome sticky top-0 z-[var(--hb-z-nav)] flex h-16 items-center gap-3 rounded-none border-x-0 border-t-0 px-4 lg:px-6">
+        <header className="surface sticky top-0 z-[var(--hb-z-nav)] flex h-16 items-center gap-3 rounded-none border-x-0 border-t-0 px-4 lg:px-6">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="lg:hidden" aria-label={m.common.menu}>
                 <MenuIcon aria-hidden />
               </Button>
             </SheetTrigger>
-            <SheetContent side={dir === 'rtl' ? 'right' : 'left'} className="glass glass-thick w-72 p-0">
+            <SheetContent side={dir === 'rtl' ? 'right' : 'left'} className="surface surface-raised w-72 p-0">
               <SheetTitle className="sr-only">{m.common.menu}</SheetTitle>
               {nav}
             </SheetContent>

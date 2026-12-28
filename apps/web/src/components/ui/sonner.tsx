@@ -5,7 +5,7 @@ import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon
 import { useTheme } from "@/lib/theme"
 import { useI18n } from "@/lib/i18n-context"
 
-/** Toasts sit on regular glass, follow the Hobbi theme, and mirror in right-to-left layouts. */
+/** Toasts sit on the solid surface, follow the Hobbi theme, and mirror in right-to-left layouts. */
 const Toaster = ({ ...props }: ToasterProps) => {
   const { resolvedTheme } = useTheme()
   const { dir } = useI18n()
@@ -25,15 +25,15 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--hb-glass-regular)",
+          "--normal-bg": "var(--hb-surface)",
           "--normal-text": "var(--hb-ink)",
-          "--normal-border": "var(--hb-glass-rim)",
+          "--normal-border": "var(--hb-line)",
           "--border-radius": "var(--hb-radius-l)",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast backdrop-blur-[var(--hb-blur-regular)] shadow-hb-2",
+          toast: "cn-toast shadow-hb-2",
         },
       }}
       {...props}

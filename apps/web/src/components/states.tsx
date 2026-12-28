@@ -66,7 +66,7 @@ export function PageSkeleton() {
   );
 }
 
-/** A chrome-glass banner while the browser is offline. */
+/** A sticky banner while the browser is offline. */
 export function OfflineBanner() {
   const { m } = useI18n();
   const [offline, setOffline] = useState(false);
@@ -82,7 +82,7 @@ export function OfflineBanner() {
   }, []);
   if (!offline) return null;
   return (
-    <div role="status" className="glass glass-chrome sticky top-0 z-[var(--hb-z-overlay)] flex items-center justify-center gap-2 px-4 py-2 text-sm">
+    <div role="status" className="surface sticky top-0 z-[var(--hb-z-overlay)] flex items-center justify-center gap-2 px-4 py-2 text-sm">
       <WifiOffIcon className="size-4" aria-hidden />
       {m.session.offline}
     </div>

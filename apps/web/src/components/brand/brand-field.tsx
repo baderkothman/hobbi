@@ -1,4 +1,4 @@
-/** The brand arch and dot as a quiet backdrop, so the thick glass card has something to sit on. */
+/** The brand arch and dot as a quiet backdrop, so the raised card has something to sit on. */
 export function BrandField() {
   return (
     <svg aria-hidden viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">

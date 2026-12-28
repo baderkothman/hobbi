@@ -42,7 +42,7 @@ export function UserMenu({ me }: { me: Me }) {
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="glass glass-thick min-w-60">
+      <DropdownMenuContent align="end" className="surface surface-raised min-w-60">
         <DropdownMenuLabel className="flex flex-col gap-0.5">
           <bdi className="font-semibold">{me.displayName}</bdi>
           <span className="text-xs font-normal text-muted-foreground">{catalog.accountType[me.accountType]}</span>

@@ -1,10 +1,9 @@
 'use client';
 
-import { categorySlugs, contrastRatio, composite, materials, themes } from '@hobbi/design-tokens';
+import { categorySlugs, contrastRatio, themes } from '@hobbi/design-tokens';
 import { InfoIcon, SearchIcon, ShareIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { LogoMark, Wordmark } from '@/components/brand/logo';
-import { GlassSurface } from '@/components/glass/glass-surface';
 import { ArchArt } from '@/components/states';
 import { AttendedBadge, StatusBadge } from '@/components/status-badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -17,37 +16,11 @@ import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useI18n } from '@/lib/i18n-context';
 
-const COMBOS = [
-  { theme: 'light', material: 'glass' },
-  { theme: 'dark', material: 'glass' },
-  { theme: 'light', material: 'opaque' },
-  { theme: 'dark', material: 'opaque' },
-] as const;
-
-/** A busy backdrop made from category colours, so glass has something to blur. */
-function Backdrop() {
-  return (
-    <svg aria-hidden viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
-      <rect width="400" height="260" fill="var(--hb-cat-dance-bg)" />
-      <path d="M40 300V90a60 60 0 0 1 120 0v210" fill="none" stroke="var(--hb-cat-dance-ink)" strokeWidth="44" strokeLinecap="round" />
-      <path d="M230 300V140a48 48 0 0 1 96 0v160" fill="none" stroke="var(--hb-cat-sports-ink)" strokeWidth="34" strokeLinecap="round" opacity="0.7" />
-      <circle cx="190" cy="40" r="20" fill="var(--hb-coral)" />
-      <rect x="0" y="200" width="400" height="16" fill="#000" />
-      <rect x="0" y="216" width="400" height="16" fill="#fff" />
-    </svg>
-  );
-}
+const THEMES = ['light', 'dark'] as const;
 
 export function Gallery() {
   const { m, locale } = useI18n();
-  const minContrast = (['light', 'dark'] as const).map((t) => ({
-    theme: t,
-    ratio: Math.min(
-      ...(['chrome', 'regular', 'thick'] as const).flatMap((k) =>
-        ['#000000', '#FFFFFF'].map((bg) => contrastRatio(themes[t].ink, composite(materials[t][k].fill, bg))),
-      ),
-    ),
-  }));
+  const contrast = THEMES.map((t) => ({ theme: t, ratio: contrastRatio(themes[t].ink, themes[t].surface) }));
 
   return (
     <main id="main" className="mx-auto flex max-w-6xl flex-col gap-8 p-4 md:p-8">
@@ -59,7 +32,7 @@ export function Gallery() {
         <h1 className="text-3xl font-semibold">{m.gallery.title}</h1>
         <p className="max-w-[65ch] text-muted-foreground">{m.gallery.lead}</p>
         <p className="text-sm text-muted-foreground" dir="ltr">
-          locale={locale} / worst-case ink contrast on glass: {minContrast.map((c) => `${c.theme} ${c.ratio.toFixed(2)}:1`).join(', ')}
+          locale={locale} / ink on surface contrast: {contrast.map((c) => `${c.theme} ${c.ratio.toFixed(2)}:1`).join(', ')}
         </p>
       </header>
 
@@ -68,44 +41,40 @@ export function Gallery() {
           {m.gallery.materials}
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
-          {COMBOS.map((c) => (
+          {THEMES.map((t) => (
             <div
-              key={`${c.theme}-${c.material}`}
-              data-theme={c.theme}
-              data-material={c.material}
-              data-testid={`swatch-${c.theme}-${c.material}`}
-              className="relative overflow-hidden rounded-[var(--hb-radius-l)] border border-border text-foreground"
+              key={t}
+              data-theme={t}
+              data-testid={`swatch-${t}`}
+              className="flex flex-col gap-3 rounded-[var(--hb-radius-l)] border border-border bg-background p-4 text-foreground"
             >
-              <Backdrop />
-              <div className="relative flex flex-col gap-3 p-4">
-                <span className="glass glass-regular self-start rounded-full px-3 py-1 text-xs font-semibold">
-                  {c.theme === 'light' ? m.settings.light : m.settings.dark} / {c.material === 'glass' ? m.gallery.glass : m.gallery.opaque}
-                </span>
-                <GlassSurface material="chrome" className="flex items-center gap-2 rounded-full px-3 py-2">
-                  <SearchIcon className="size-4" aria-hidden />
-                  <span className="text-sm">{m.gallery.search}</span>
-                </GlassSurface>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm">{m.gallery.primary}</Button>
-                  <Button size="sm" variant="glass">
-                    {m.gallery.secondary}
-                  </Button>
-                  <Button size="icon-sm" variant="glass" aria-label="Share">
-                    <ShareIcon />
-                  </Button>
-                </div>
-                <GlassSurface material="regular" className="rounded-[var(--hb-radius-l)] p-3">
-                  <bdi className="block font-semibold">{m.gallery.sampleTitle}</bdi>
-                  <bdi className="block text-sm">{m.gallery.sampleClub}</bdi>
-                  <span className="text-sm">{m.gallery.sampleMeta}</span>
-                </GlassSurface>
-                <GlassSurface material="thick" className="flex flex-wrap gap-1.5 rounded-[var(--hb-radius-l)] p-3">
-                  <StatusBadge domain="booking" status="pending" />
-                  <StatusBadge domain="booking" status="approved" />
-                  <StatusBadge domain="booking" status="rejected" />
-                  <StatusBadge domain="booking" status="cancelled" />
-                  <AttendedBadge />
-                </GlassSurface>
+              <span className="self-start rounded-full bg-muted px-3 py-1 text-xs font-semibold">
+                {t === 'light' ? m.settings.light : m.settings.dark}
+              </span>
+              <div data-surface="bar" className="surface flex items-center gap-2 rounded-full px-3 py-2">
+                <SearchIcon className="size-4" aria-hidden />
+                <span className="text-sm">{m.gallery.search}</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm">{m.gallery.primary}</Button>
+                <Button size="sm" variant="surface">
+                  {m.gallery.secondary}
+                </Button>
+                <Button size="icon-sm" variant="surface" aria-label="Share">
+                  <ShareIcon />
+                </Button>
+              </div>
+              <div className="surface rounded-[var(--hb-radius-l)] p-3">
+                <bdi className="block font-semibold">{m.gallery.sampleTitle}</bdi>
+                <bdi className="block text-sm">{m.gallery.sampleClub}</bdi>
+                <span className="text-sm">{m.gallery.sampleMeta}</span>
+              </div>
+              <div className="surface surface-raised flex flex-wrap gap-1.5 rounded-[var(--hb-radius-l)] p-3">
+                <StatusBadge domain="booking" status="pending" />
+                <StatusBadge domain="booking" status="approved" />
+                <StatusBadge domain="booking" status="rejected" />
+                <StatusBadge domain="booking" status="cancelled" />
+                <AttendedBadge />
               </div>
             </div>
           ))}
@@ -118,7 +87,7 @@ export function Gallery() {
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           <Button>{m.gallery.primary}</Button>
-          <Button variant="glass">{m.gallery.secondary}</Button>
+          <Button variant="surface">{m.gallery.secondary}</Button>
           <Button variant="outline">{m.common.cancel}</Button>
           <Button variant="destructive">{m.gallery.destructive}</Button>
           <Button variant="link">{m.common.details}</Button>
@@ -130,7 +99,7 @@ export function Gallery() {
             <Input id="g-input" dir="ltr" placeholder="name@example.com" className="h-11" />
           </Field>
           <Field orientation="horizontal">
-            <FieldLabel htmlFor="g-switch">{m.settings.transparency}</FieldLabel>
+            <FieldLabel htmlFor="g-switch">{m.settings.dark}</FieldLabel>
             <Switch id="g-switch" />
           </Field>
         </div>
@@ -189,7 +158,7 @@ export function Gallery() {
           <AlertDescription>{m.session.expiredBody}</AlertDescription>
         </Alert>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="glass" onClick={() => toast.success(m.gallery.toastText)}>
+          <Button variant="surface" onClick={() => toast.success(m.gallery.toastText)}>
             {m.gallery.toast}
           </Button>
           <div className="flex w-64 flex-col gap-2" aria-busy="true" aria-label={m.common.loading}>

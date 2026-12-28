@@ -119,7 +119,7 @@ export function ReportCase({ reportId, onDone, embedded = false }: { reportId: s
                 </Alert>
               ) : null}
               {open ? (
-                <div className="glass glass-chrome sticky bottom-3 flex flex-wrap items-center gap-3 rounded-[var(--hb-radius-l)] p-3">
+                <div className="surface sticky bottom-3 flex flex-wrap items-center gap-3 rounded-[var(--hb-radius-l)] p-3">
                   <ConfirmButton
                     variant="default"
                     trigger={
@@ -150,7 +150,7 @@ export function ReportCase({ reportId, onDone, embedded = false }: { reportId: s
                         {account ? m.safety.suspend : m.safety.remove}
                       </Button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent className="glass glass-thick">
+                    <AlertDialogContent className="surface surface-raised">
                       <AlertDialogHeader>
                         <AlertDialogTitle>{account ? f(m.safety.suspendTitle, { target: m.safety.targets[r.targetType] }) : m.safety.removeTitle}</AlertDialogTitle>
                         <AlertDialogDescription>{account ? m.safety.suspendBody : m.safety.removeBody}</AlertDialogDescription>

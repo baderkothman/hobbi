@@ -22,7 +22,7 @@ export function SessionExpiredDialog({ open }: { open: boolean }) {
   const pathname = usePathname();
   return (
     <AlertDialog open={open}>
-      <AlertDialogContent className="glass glass-thick">
+      <AlertDialogContent className="surface surface-raised">
         <AlertDialogHeader>
           <AlertDialogTitle>{m.session.expiredTitle}</AlertDialogTitle>
           <AlertDialogDescription>{m.session.expiredBody}</AlertDialogDescription>

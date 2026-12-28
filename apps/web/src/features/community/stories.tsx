@@ -202,7 +202,7 @@ function StoryComposer() {
           <span className="w-full truncate text-center text-xs">{m.explore.addStory}</span>
         </button>
       </DialogTrigger>
-      <DialogContent className="glass glass-thick sm:max-w-md">
+      <DialogContent className="surface surface-raised sm:max-w-md">
         <DialogTitle>{m.explore.addStory}</DialogTitle>
         <DialogDescription className="sr-only">{m.explore.addStory}</DialogDescription>
         <MediaUpload purpose="story" label={m.explore.storyPhoto} onUploaded={setMedia} testId="story-upload" />

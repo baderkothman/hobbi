@@ -251,7 +251,7 @@ export default function DiscoverPage() {
       </Link>
       <form
         role="search"
-        className="glass glass-regular flex items-center gap-2 rounded-full p-1.5 ps-4 focus-within:ring-3 focus-within:ring-ring/50"
+        className="surface flex items-center gap-2 rounded-full p-1.5 ps-4 focus-within:ring-3 focus-within:ring-ring/50"
         onSubmit={(e) => {
           e.preventDefault();
           setParam({ q: text.trim() || null });
@@ -386,7 +386,7 @@ export default function DiscoverPage() {
       </div>
 
       <Sheet open={sheet} onOpenChange={setSheet}>
-        <SheetContent side={dir === 'rtl' ? 'left' : 'right'} className="glass glass-thick flex w-full flex-col gap-4 overflow-y-auto p-6 sm:max-w-md">
+        <SheetContent side={dir === 'rtl' ? 'left' : 'right'} className="surface surface-raised flex w-full flex-col gap-4 overflow-y-auto p-6 sm:max-w-md">
           <SheetHeader className="p-0">
             <SheetTitle>{d.filters}</SheetTitle>
           </SheetHeader>

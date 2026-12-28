@@ -33,7 +33,7 @@ export const viewport: Viewport = {
 
 /**
  * Root layout. `lang` and `dir` are rendered on the server, so there is no right-to-left flash.
- * The theme script sets data-theme/data-material before first paint; <html> attributes therefore
+ * The theme script sets data-theme before first paint; <html> attributes therefore
  * differ from the server render on purpose (suppressHydrationWarning).
  */
 export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {

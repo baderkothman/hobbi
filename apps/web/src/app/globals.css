@@ -1,12 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/* Hobbi tokens: light/dark/system and the opaque fallback (packages/design-tokens). */
+/* Hobbi tokens: light/dark/system (packages/design-tokens). */
 @import "@hobbi/design-tokens/tokens.css";
 
 /* The theme bootstrap script sets data-theme to the resolved theme, so `dark:` follows it. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-@custom-variant opaque (&:where([data-material="opaque"], [data-material="opaque"] *));
 
 @theme inline {
   --font-sans: var(--font-inter), var(--font-noto-arabic), system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -89,8 +88,7 @@
 /* Re-declared on every themed subtree: custom properties resolve where they are declared, so an
    alias defined only on :root would keep the root theme's colour inside a [data-theme] subtree. */
 :root,
-[data-theme],
-[data-material] {
+[data-theme] {
   --radius: var(--hb-radius-m);
   --background: var(--hb-bg);
   --foreground: var(--hb-ink);
@@ -115,44 +113,27 @@
   --chart-3: var(--hb-yellow);
   --chart-4: var(--hb-cat-music-ink);
   --chart-5: var(--hb-cat-games-ink);
-  --sidebar: var(--hb-glass-chrome);
+  --sidebar: var(--hb-surface);
   --sidebar-foreground: var(--hb-ink);
   --sidebar-primary: var(--hb-primary);
   --sidebar-primary-foreground: var(--hb-on-primary);
   --sidebar-accent: var(--hb-teal-soft);
   --sidebar-accent-foreground: var(--hb-accent-text-strong);
-  --sidebar-border: var(--hb-glass-rim);
+  --sidebar-border: var(--hb-line);
   --sidebar-ring: var(--hb-focus);
 }
 
-/* ------------------------------------------------------------------ Hobbi glass materials
-   LIQUID_GLASS_CAPABILITY_MATRIX §3. Blur only on chrome, overlays and panels over media; `calm`
-   has the same look without a backdrop blur for lists. Text on chrome/regular uses the ink colour. */
-@utility glass {
-  position: relative;
-  border: 1px solid var(--hb-glass-rim);
-  box-shadow: inset 0 1px 0 var(--hb-glass-highlight), var(--hb-shadow-1);
-  -webkit-backdrop-filter: blur(var(--glass-blur, var(--hb-blur-regular))) saturate(var(--hb-glass-saturate));
-  backdrop-filter: blur(var(--glass-blur, var(--hb-blur-regular))) saturate(var(--hb-glass-saturate));
-  background-color: var(--glass-fill, var(--hb-glass-regular));
-  background-image: linear-gradient(180deg, var(--hb-glass-specular), transparent 46%);
+/* ------------------------------------------------------------------ Surfaces
+   Solid surfaces only: no backdrop blur, translucency or specular highlights (DECISIONS FD-15,
+   which supersedes the Liquid Glass matrix). `surface` is a bordered panel; `surface-raised` adds
+   the overlay shadow for dialogs, sheets and menus. */
+@utility surface {
+  border: 1px solid var(--hb-line);
+  background-color: var(--hb-surface);
+  box-shadow: var(--hb-shadow-1);
 }
-@utility glass-chrome {
-  --glass-fill: var(--hb-glass-chrome);
-  --glass-blur: var(--hb-blur-chrome);
-}
-@utility glass-regular {
-  --glass-fill: var(--hb-glass-regular);
-  --glass-blur: var(--hb-blur-regular);
-}
-@utility glass-thick {
-  --glass-fill: var(--hb-glass-thick);
-  --glass-blur: var(--hb-blur-thick);
-  box-shadow: inset 0 1px 0 var(--hb-glass-highlight), var(--hb-shadow-3);
-}
-@utility glass-calm {
-  --glass-fill: var(--hb-glass-regular);
-  --glass-blur: 0px;
+@utility surface-raised {
+  box-shadow: var(--hb-shadow-3);
 }
 
 @layer base {

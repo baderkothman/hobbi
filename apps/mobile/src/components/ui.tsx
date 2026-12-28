@@ -21,7 +21,6 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useI18n } from '@/lib/i18n';
 import { shadowStyle, useTheme } from '@/lib/theme';
-import { GlassBackdrop } from './glass';
 
 type Weight = 'regular' | 'medium' | 'semibold' | 'bold';
 const LATIN: Record<Weight, string> = { regular: 'Inter_400Regular', medium: 'Inter_500Medium', semibold: 'Inter_600SemiBold', bold: 'Inter_700Bold' };
@@ -80,7 +79,7 @@ export function Screen({ children, scroll = true, edges = ['bottom'], contentSty
   );
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <GlassBackdrop>{body}</GlassBackdrop>
+      {body}
     </SafeAreaView>
   );
 }

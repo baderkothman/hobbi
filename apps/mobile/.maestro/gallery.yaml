@@ -1,5 +1,4 @@
-# X03 (development only): records which glass implementation renders on this platform.
-# Expected: GLASS=liquid-glass on iOS 26, GLASS=blur on Android 12+ (LIQUID_GLASS_CAPABILITY_MATRIX §2).
+# X03 (development only): the gallery renders solid surfaces in the current theme (FD-15).
 appId: ${APP_ID}
 ---
 - runFlow: launch-subflow.yaml
@@ -10,7 +9,7 @@ appId: ${APP_ID}
 - openLink: ${APP_URL}/--/dev/gallery
 - extendedWaitUntil:
     visible:
-      id: glass-implementation
+      id: surface-contrast
     timeout: 30000
-- assertVisible: "Platform material: ${GLASS}.*"
+- assertVisible: "Ink on surface: .*:1"
 - takeScreenshot: screenshots/gallery

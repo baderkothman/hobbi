@@ -4,7 +4,6 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Glass, GlassBackdrop } from '@/components/glass';
 import { Cover, Empty, VerifiedMark } from '@/components/kit';
 import { Button, Card, Notice, StatusBadge, Text, TextField } from '@/components/ui';
 import { useFormat } from '@/lib/format';
@@ -13,7 +12,7 @@ import { ParticipationBadge, ParticipationPanel, participationAction, participat
 import { ClubReviews } from '@/features/reviews';
 import { ReportButton } from '@/features/safety';
 import { api, useMe } from '@/lib/session';
-import { useTheme } from '@/lib/theme';
+import { shadowStyle, useTheme } from '@/lib/theme';
 
 type Session = components['schemas']['ActivitySessionView'];
 type Booking = components['schemas']['BookingView'];
@@ -26,7 +25,7 @@ type Booking = components['schemas']['BookingView'];
 export default function ActivityScreen() {
   const { activityId } = useLocalSearchParams<{ activityId: string }>();
   const { m, f, errorMessage } = useI18n();
-  const { colors, explorer } = useTheme();
+  const { colors, explorer, scheme } = useTheme();
   const fmt = useFormat();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -136,7 +135,7 @@ export default function ActivityScreen() {
   };
 
   return (
-    <GlassBackdrop>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: a.title }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: explorer ? 20 : 16, gap: 16, paddingBottom: 160 + insets.bottom }}>
         <View style={{ borderRadius: explorer ? 12 : 28, overflow: 'hidden' }}>
@@ -208,7 +207,7 @@ export default function ActivityScreen() {
         {isExplorer ? <ReportButton targetType="activity" targetId={a.id} testID="activity-report" /> : null}
       </ScrollView>
 
-      <Glass material="regular" style={[styles.bar, explorer && { borderRadius: 12, backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 }, { bottom: Math.max(insets.bottom, 12) }]}>
+      <View style={[styles.bar, shadowStyle(scheme, 2), { backgroundColor: colors.surface, borderColor: colors.line }, explorer && { borderRadius: 12, borderWidth: 1 }, { bottom: Math.max(insets.bottom, 12) }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Text size="xl" weight="bold">
             {fmt.money(a.price)}
@@ -220,7 +219,7 @@ export default function ActivityScreen() {
           ) : null}
         </View>
         {action()}
-      </Glass>
+      </View>
 
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -284,11 +283,11 @@ export default function ActivityScreen() {
           ) : null}
         </KeyboardAvoidingView>
       </Modal>
-    </GlassBackdrop>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   session: { minHeight: 56, borderRadius: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  bar: { position: 'absolute', left: 12, right: 12, borderRadius: 28, padding: 14, gap: 10 },
+  bar: { position: 'absolute', left: 12, right: 12, borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 10 },
 });

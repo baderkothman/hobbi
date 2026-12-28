@@ -62,7 +62,7 @@ export default function ModerationCase() {
               ) : null}
               {c.decisionReason ? <p className="text-sm">{f(m.moderation.decision, { reason: c.decisionReason })}</p> : null}
               {decidable ? (
-                <div className="glass glass-chrome sticky bottom-3 flex flex-wrap items-center gap-3 rounded-[var(--hb-radius-l)] p-3">
+                <div className="surface sticky bottom-3 flex flex-wrap items-center gap-3 rounded-[var(--hb-radius-l)] p-3">
                   <Button onClick={() => approve.mutate()} disabled={approve.isPending} data-testid="moderation-approve">
                     {m.moderation.approve}
                   </Button>

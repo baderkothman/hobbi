@@ -140,7 +140,7 @@ export function Thread({ conversationId, backHref }: { conversationId: string; b
           <AlertDescription>{m.messages.readOnly}</AlertDescription>
         </Alert>
       ) : (
-        <form onSubmit={submit} className="glass glass-chrome sticky bottom-[calc(0.75rem+var(--hb-bottom-bar,0px))] flex items-end gap-2 rounded-[var(--hb-radius-l)] p-2">
+        <form onSubmit={submit} className="surface sticky bottom-[calc(0.75rem+var(--hb-bottom-bar,0px))] flex items-end gap-2 rounded-[var(--hb-radius-l)] p-2">
           <label htmlFor="message-body" className="sr-only">
             {m.messages.placeholder}
           </label>
