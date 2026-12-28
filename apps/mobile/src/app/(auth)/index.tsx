@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { I18nManager, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { Glass } from '@/components/glass';
 import { Button, LogoMark, Notice, Screen, Text } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
@@ -15,11 +14,11 @@ export default function Welcome() {
   return (
     <Screen scroll={false} edges={['top', 'bottom']} contentStyle={{ justifyContent: 'flex-end' }}>
       <Svg style={StyleSheet.absoluteFill} viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" accessibilityElementsHidden>
-        <Path d="M40 900V260a90 90 0 0 1 180 0v640" fill="none" stroke={colors.tealSoft} strokeWidth={80} strokeLinecap="round" />
-        <Path d="M250 900V420a60 60 0 0 1 120 0v480" fill="none" stroke={colors.yellowSoft} strokeWidth={56} strokeLinecap="round" />
-        <Circle cx={250} cy={150} r={26} fill={colors.coral} opacity={0.85} />
+        {/* Stitch A01: one quiet brand arch with the coral dot. */}
+        <Path d="M90 460V200a110 110 0 0 1 220 0v260Z" fill={colors.tealSoft} />
+        <Circle cx={292} cy={134} r={12} fill={colors.coral} opacity={0.85} />
       </Svg>
-      <Glass material="regular" style={styles.panel}>
+      <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.line }]}>
         <LogoMark size={56} />
         <Text size="3xl" weight="bold" accessibilityRole="header">
           {m.common.appName}
@@ -32,11 +31,11 @@ export default function Welcome() {
           <Button testID="welcome-register" variant="secondary" title={m.register.create} onPress={() => router.push('/(auth)/register')} />
           <Button variant="ghost" title={m.welcome.language} onPress={() => void setLocale(locale === 'ar' ? 'en' : 'ar')} />
         </View>
-      </Glass>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: { borderRadius: 28, padding: 20, gap: 10 },
+  panel: { borderRadius: 20, borderWidth: 1, padding: 24, gap: 10 },
 });

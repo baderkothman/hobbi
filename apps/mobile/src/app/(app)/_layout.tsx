@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { useTicketSync } from '@/features/tickets';
 import { useHeaderOptions } from '@/lib/header';
 import { useI18n } from '@/lib/i18n';
 import { RealtimeProvider } from '@/lib/realtime';
@@ -7,11 +8,18 @@ import { RealtimeProvider } from '@/lib/realtime';
  * Signed-in explorers and clubs: the role's tabs, plus detail screens pushed over them.
  * `index` only redirects to the role's first tab.
  */
+/** Saves upcoming tickets wherever the explorer is in the app, not only after opening Bookings (UI-UX plan P2.1). */
+function TicketSync() {
+  useTicketSync(true);
+  return null;
+}
+
 export default function AppLayout() {
   const header = useHeaderOptions();
   const { m } = useI18n();
   return (
     <RealtimeProvider>
+      <TicketSync />
       {/* Back buttons show only the chevron: the previous title can be long, and a route group has none. */}
       <Stack screenOptions={{ ...header, headerBackButtonDisplayMode: 'minimal' }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />

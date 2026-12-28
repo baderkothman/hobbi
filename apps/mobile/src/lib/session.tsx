@@ -1,6 +1,7 @@
 import { ApiError, apiKey, createHobbiClient, createTokenRefresher, unwrap, type HobbiClient, type Schema, type TokenPair } from '@hobbi/api-client';
 import { QueryCache, QueryClient, MutationCache, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
+import { clearSavedTickets } from './offline-tickets';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { apiBaseUrl } from './env';
 
@@ -22,6 +23,7 @@ const store = {
   async clear() {
     accessToken = null;
     await SecureStore.deleteItemAsync(REFRESH_KEY);
+    await clearSavedTickets();
   },
 };
 

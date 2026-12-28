@@ -2,6 +2,7 @@ import { apiKey, flattenPages, nextCursor, notificationTarget, unwrap, type comp
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { AccountGroup, accountContent } from '@/features/explorer-account-ui';
 import { Empty, LoadMore } from '@/components/kit';
 import { Button, Notice, Screen, Text } from '@/components/ui';
 import { useFormat } from '@/lib/format';
@@ -24,7 +25,7 @@ function open(target: NotificationTarget) {
  * marks it read and follows its deep link. Push delivery is separate and still blocked (Q-11).
  */
 export default function Notifications() {
-  const { m, catalog, errorMessage } = useI18n();
+  const { m, catalog, errorMessage, formatRelative } = useI18n();
   const { colors } = useTheme();
   const fmt = useFormat();
   const queryClient = useQueryClient();
@@ -47,14 +48,20 @@ export default function Notifications() {
   });
   const items = flattenPages(list.data?.pages);
   const anyUnread = items.some((n) => !n.readAt);
+  const calendarDay = (iso: string) => fmt.date(iso, { dateStyle: 'short' });
+  const today = calendarDay(new Date().toISOString());
+  const groups = [
+    { title: m.notifications.today, rows: items.filter((n) => calendarDay(n.createdAt) === today) },
+    { title: m.notifications.earlier, rows: items.filter((n) => calendarDay(n.createdAt) !== today) },
+  ];
 
   return (
-    <Screen>
+    <Screen contentStyle={accountContent}>
       <Stack.Screen
         options={{
           headerRight: anyUnread
             ? () => (
-                <Pressable accessibilityRole="button" onPress={() => markAll.mutate()} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <Pressable accessibilityRole="button" accessibilityState={{ disabled: markAll.isPending }} disabled={markAll.isPending} onPress={() => markAll.mutate()} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
                   <Text tone="accent" weight="semibold">
                     {m.notifications.markAll}
                   </Text>
@@ -70,33 +77,34 @@ export default function Notifications() {
       ) : items.length === 0 ? (
         <Empty title={m.notifications.empty} body={m.notifications.emptyBody} />
       ) : (
-        items.map((n) => (
-          <View key={n.id} style={[styles.row, { backgroundColor: colors.surface, borderColor: n.readAt ? colors.line : colors.primary }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: !n.readAt }}
-              onPress={() => {
-                if (!n.readAt) markRead.mutate(n);
-                const target = notificationTarget(n);
-                if (target) open(target);
-              }}
-              testID={`notification-${n.type}`}
-              style={{ flex: 1, flexDirection: 'row', gap: 10, padding: 14 }}
-            >
-              <View style={[styles.dot, { backgroundColor: n.readAt ? 'transparent' : colors.primary }]} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text weight={n.readAt ? 'medium' : 'semibold'}>{catalog.notifications[n.type] ?? n.title}</Text>
-                {n.body ? (
-                  <Text size="s" numberOfLines={1}>
-                    {n.body}
-                  </Text>
-                ) : null}
-                <Text size="xs" tone="muted">
-                  {fmt.date(n.createdAt)}
-                </Text>
-              </View>
-            </Pressable>
-            <Button variant="ghost" title="✕" accessibilityLabel={m.notifications.remove} onPress={() => remove.mutate(n)} style={{ alignSelf: 'center', paddingHorizontal: 12 }} />
+        groups.filter(({ rows }) => rows.length > 0).map(({ title, rows }) => (
+          <View key={title} style={styles.section}>
+            <Text accessibilityRole="header" size="l" weight="semibold">{title}</Text>
+            <AccountGroup>
+              {rows.map((n, index) => (
+                <View key={n.id} style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line }]}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: !n.readAt }}
+                    onPress={() => {
+                      if (!n.readAt) markRead.mutate(n);
+                      const target = notificationTarget(n);
+                      if (target) open(target);
+                    }}
+                    testID={`notification-${n.type}`}
+                    style={({ pressed }) => [styles.notification, { opacity: pressed ? 0.7 : 1 }]}
+                  >
+                    <View style={[styles.dot, { backgroundColor: n.readAt ? 'transparent' : colors.primary }]} />
+                    <View style={styles.copy}>
+                      <Text weight={n.readAt ? 'medium' : 'semibold'}>{catalog.notifications[n.type] ?? n.title}</Text>
+                      {n.body ? <Text size="s" tone="muted" numberOfLines={2}>{n.body}</Text> : null}
+                      <Text size="xs" tone="muted">{formatRelative(n.createdAt)}</Text>
+                    </View>
+                  </Pressable>
+                  <Button variant="ghost" title="✕" accessibilityLabel={m.notifications.remove} onPress={() => remove.mutate(n)} style={styles.remove} />
+                </View>
+              ))}
+            </AccountGroup>
           </View>
         ))
       )}
@@ -106,6 +114,10 @@ export default function Notifications() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', borderRadius: 20, borderWidth: StyleSheet.hairlineWidth },
-  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 8 },
+  section: { gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  notification: { flex: 1, flexDirection: 'row', gap: 10, padding: 12, minHeight: 48 },
+  copy: { flex: 1, gap: 3 },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
+  remove: { width: 44, paddingHorizontal: 0 },
 });

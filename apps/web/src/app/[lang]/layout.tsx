@@ -26,14 +26,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F4FAF7' },
-    { media: '(prefers-color-scheme: dark)', color: '#0E1A17' },
+    { media: '(prefers-color-scheme: light)', color: '#F9FAFB' },
+    { media: '(prefers-color-scheme: dark)', color: '#18181B' },
   ],
 };
 
 /**
  * Root layout. `lang` and `dir` are rendered on the server, so there is no right-to-left flash.
- * The theme script sets data-theme/data-material before first paint; <html> attributes therefore
+ * The theme script sets data-theme before first paint; <html> attributes therefore
  * differ from the server render on purpose (suppressHydrationWarning).
  */
 export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {

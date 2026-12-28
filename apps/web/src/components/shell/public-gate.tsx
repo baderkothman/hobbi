@@ -40,13 +40,15 @@ function VisitorShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <OfflineBanner />
-      <header className="glass glass-chrome sticky top-2 z-[var(--hb-z-nav)] mx-2 mt-2 flex h-14 items-center gap-4 rounded-full px-4 md:mx-4">
-        <Link href={`/${locale}/discover`} aria-label={m.common.appName} className="text-foreground">
-          <Wordmark />
-        </Link>
-        <Link href={`/${locale}/sign-in?next=${encodeURIComponent(pathname)}`} className={buttonVariants({ size: 'sm', className: 'ms-auto' })} data-testid="visitor-sign-in">
-          {m.common.signIn}
-        </Link>
+      <header className="sticky top-0 z-[var(--hb-z-nav)] border-b border-border bg-surface">
+        <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center gap-4 px-4 md:px-6">
+          <Link href={`/${locale}/discover`} aria-label={m.common.appName} className="text-foreground">
+            <Wordmark />
+          </Link>
+          <Link href={`/${locale}/sign-in?next=${encodeURIComponent(pathname)}`} className={buttonVariants({ size: 'sm', className: 'ms-auto' })} data-testid="visitor-sign-in">
+            {m.common.signIn}
+          </Link>
+        </div>
       </header>
       <main id="main" className="flex-1 pb-8">
         {children}

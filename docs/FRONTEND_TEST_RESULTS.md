@@ -2,6 +2,25 @@
 
 Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend-foundation`. Every result below was run against the **real local API** (`node --env-file=.env dist/main.js`, PostgreSQL 17 and MinIO in Docker). There are no mocks; the only fixtures are the isolated component galleries. Untested areas are listed at the end and are **not** claimed as working.
 
+## Stitch redesign and Liquid Glass removal (FD-15), 2026-12-28 — latest
+
+Branch `feat/stitch-redesign`. Designs: Stitch projects *Hobbi — Mobile Explorer Enhancements* (10 new mobile screens: A01–A03, E09, C03, C07, C08, C10, C11, C26) and *Hobbi — Web (Stitch redesign)* (12 desktop page types: P01, E01, E03, A02, E07, C03, C10, C08, AD09, AD10, E24, E18/E19). They were applied through the shared tokens and kits (every page). Page-level layout changes so far: web shell (top bar, phone tab bar, sidebar), Discover (E01), activity card grids (P01, E01, E06), tabs; mobile tab bar, auth (A01–A03 headers, A02), club dashboard and both settings screens (grouped lists). The other generated screens (web E03, C03 tiles, C10 table, C08, AD09/AD10, E24, E18/E19; mobile E09, C07, C08, C10, C11) are not yet compared one by one; they inherit the kit.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` (8 tasks) | ✅ 0 errors (4 pre-existing API warnings) |
+| `pnpm typecheck` (13 tasks) | ✅ pass |
+| `pnpm test` (10 tasks; design-tokens now asserts no glass/blur/material tokens) | ✅ pass |
+| `pnpm --filter web build` | ✅ pass |
+| `node scripts/check-screen-matrix.mjs` | ✅ 195 of 195 mapped |
+| `npx expo-doctor` | ✅ 20/20 |
+| iOS simulator (iPhone 17 Pro, iOS 26.5, Expo Go) | ✅ Explorer: solid tab bar and headers, Discover. Auth: Welcome and Sign in match A01/A02. Club: five club tabs (explorer tabs hidden); Dashboard (light and dark), Activities, Requests, Settings with grouped lists; Verification and New activity forms; error notice. Maestro switches tabs by name (`tapOn: Requests` etc.) after giving each JS tab its plain accessibility label |
+| Web at 1280 px (dev server) | ✅ Light: Discover, Bookings, Settings, public home, club dashboard. Dark: Discover. Solid top bar and sidebar, no backdrop blur |
+| Web Playwright suite | ⚠️ **Not run.** It needs port 3000, which another local project's container holds, and the e2e API with `E2E_PASSWORD`. The gallery and theme assertions were updated to the new palette and the solid-surface rule. |
+| Maestro journeys | ⚠️ **Not run.** `gallery.yaml` now asserts the solid-surface gallery. |
+
+Known: on iOS 26+ the system still draws its own back-button capsule, alerts and menus in glass (FD-15 limit). Next.js dev reports that the public home (`/[lang]`) fetches outside `<Suspense>`; not investigated (this change only touched its grid classes).
+
 ## Workspace checks
 
 | Check | Result |
@@ -25,6 +44,8 @@ Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend
 | `@hobbi/i18n` | 4, plus the type check | The Arabic and English keys match. Every Arabic string contains Arabic script. All 99 error codes are covered (also enforced by `Record<ErrorCode, …>`). Western digits in Arabic. |
 
 ## Web end-to-end (Playwright 1.66, `apps/web/e2e`)
+
+**UI/UX pass (2026-12-26, latest):** the full suite had **160 passed, 0 failed, 8 skipped on purpose**, plus 67/67 for the navigation-related specs after the explorer tab reorder. The new `ux-enhancements.spec.ts` (9/9 with axe) and `location.spec.ts` (6/6, with "choose an area") pass. API e2e: 278/278. Native: J1, J4, location and club passed on iOS and Android; J2, arabic-dates and rtl-language passed on iOS. Details, fixes and untested areas are in [UI-UX-Test-Report.md](UI-UX-Test-Report.md).
 
 **146 passed, 2 failed, 8 skipped on purpose** in the latest full run (2026-12-26, after the page-gap slices). Both failures were A07, from the analytics defect described below. After the fix, the affected specs passed: 19 passed and 2 skipped by design. Before that: **131 passed, 2 failed, 8 skipped on purpose** (a full run on 2026-12-26, after the server-rendered public pages, while the native regression ran against the same API). Both failures were J6 on desktop and mobile Chromium. Its helper paged through the shared admin moderation queue, which tonight's uploads had made much longer, and a "Load more" click raced the list re-rendering. The helper now pages further, retries a detached button and opens the case by its link's URL, as J7's does. J6 then passed 3 of 3. The run before that, the same day before P01–P03, was **127 passed, 0 failed, 8 skipped**. The 8 skips: 4 UI sign-in tests that run in one project only, to stay inside the login rate limit; and 4 WebKit runs of tests that sign in or register through the UI (J3, A06, A04/A05, A07), because WebKit refuses Secure cookies over http://localhost (G-21). The same day, `pnpm lint`, `typecheck`, `test` and `build` passed, as did `openapi:check`, `check:clients` and the matrix script (193 of 193). Earlier record: **93 passed, 1 failed, 5 skipped on purpose** (Phase 4, after J7 and J8, one full run on 2026-12-25). The failure was the foundation sign-out test: its `Account` button locator also matched E28's new "Delete my account" button (a strict-mode violation). The locator is now exact, and the foundation file then passed (47 passed, 4 skipped by design). Earlier the same day, after J7 web, a full run had 84 passed and 1 failed: the new J7 test on mobile Chromium clicked AD11's link while "Load more" was reflowing the long shared queue; the test now opens the listed link's URL, and J7 passed 6 of 6. Four skips are UI sign-in tests that run once to respect login rate limits; the fifth is J3's UI registration on WebKit (G-21). The skipped tests are UI sign-in tests that run in one project only, to stay inside the API's login rate limit. The app was served from a production build pointed at the isolated e2e API (`scripts/e2e-api.mjs`, port 3012, database `hobbi_e2e`).
 
@@ -73,6 +94,15 @@ Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend
 **Defect found by visual review and fixed:** text inside a dark subtree of the gallery rendered in the light theme's ink. The shadcn aliases were declared on `:root` only, so custom properties resolved at the root. They are now also declared on `[data-theme]` and `[data-material]`, and a test assertion covers it.
 
 ## Native (Maestro, Expo Go, `apps/mobile/.maestro`)
+
+### Mobile Explorer redesign (2026-12-28)
+
+- iPhone 17 Pro simulator on iOS 26.5 with Expo Go and the isolated e2e API. J1 passed from Discover through request, approval, ticket, check-in and review. Visually checked the dark Discover and ticket layouts and the light Profile layout.
+- Profile editing, interests, review history, people search, connections and club search passed. The iOS keyboard-dismiss swipe initially closed the story composer. After giving the caption a Done key and moving Publish to the footer, the focused story flow passed publish, playback, pause and deletion, including the API check. The password recovery UI also passed.
+- J7 passed reporting, blocking, reporting from a read-only conversation, confirming unblock, and the downstream club and admin moderation steps. The Maestro flow now centers the club reports link before tapping so the floating tab bar cannot intercept it.
+- Mobile lint, TypeScript checking, and the screen matrix check passed.
+
+### Previous native runs
 
 | Flow | iOS 26.5 simulator (iPhone 17 Pro) | Android API 36 emulator (Pixel 9 Pro) |
 |---|---|---|

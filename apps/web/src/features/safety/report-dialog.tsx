@@ -74,7 +74,7 @@ export function ReportButton({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="glass glass-thick">
+      <DialogContent className="surface surface-raised">
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>{f(m.safety.reportTitle, { target: m.safety.targets[targetType] })}</DialogTitle>

@@ -3,7 +3,7 @@
 import { ApiError, uploadMedia, UPLOAD_LIMITS, type MediaView, type UploadPurpose, type components } from '@hobbi/api-client';
 import { categoryName } from '@hobbi/i18n';
 import type { UseQueryResult, UseInfiniteQueryResult } from '@tanstack/react-query';
-import { ChevronLeftIcon, ImageUpIcon, LockIcon, MapPinIcon, ShieldCheckIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
+import { ChevronLeftIcon, ImageUpIcon, LockIcon, ShieldCheckIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
@@ -26,13 +26,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
 import { intlLocale } from '@/i18n';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useI18n } from '@/lib/i18n-context';
 
 type S = components['schemas'];
 
 // ------------------------------------------------------------------ layout
 
-export function PageHeader({ title, lead, actions, backHref }: { title: ReactNode; lead?: ReactNode; actions?: ReactNode; backHref?: string }) {
+/** `level={2}` when the header sits inside another page (for example a case beside the admin queue), so the page keeps one `h1`. */
+export function PageHeader({ title, lead, actions, backHref, level = 1 }: { title: ReactNode; lead?: ReactNode; actions?: ReactNode; backHref?: string; level?: 1 | 2 }) {
+  const Heading = level === 1 ? 'h1' : 'h2';
   const { m } = useI18n();
   return (
     <header className="flex flex-col gap-2">
@@ -44,7 +47,7 @@ export function PageHeader({ title, lead, actions, backHref }: { title: ReactNod
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl font-semibold md:text-3xl">{title}</h1>
+          <Heading className="text-2xl font-semibold tracking-tight md:text-[32px] md:leading-10">{title}</Heading>
           {lead ? <p className="max-w-[65ch] text-muted-foreground">{lead}</p> : null}
         </div>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -54,7 +57,8 @@ export function PageHeader({ title, lead, actions, backHref }: { title: ReactNod
 }
 
 export function Page({ children, wide }: { children: ReactNode; wide?: boolean }) {
-  return <div className={cn('mx-auto flex w-full flex-col gap-6 p-4 md:p-8', wide ? 'max-w-6xl' : 'max-w-3xl')}>{children}</div>;
+  // `wide` lines up with the 1200 px top bar (Stitch W02); narrow pages keep a readable 768 px column.
+  return <div className={cn('mx-auto flex w-full flex-col gap-6 px-4 py-6 md:px-6 md:py-8', wide ? 'max-w-[1200px]' : 'max-w-3xl')}>{children}</div>;
 }
 
 // ------------------------------------------------------------------ formatting
@@ -74,6 +78,7 @@ export function useFormat() {
     date: (iso: string, opts: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }) => new Intl.DateTimeFormat(tag, opts).format(new Date(iso)),
     seats: (n: number | null | undefined) => (n == null ? '' : n === 0 ? m.ui.full : n === 1 ? m.ui.oneSeatLeft : m.ui.seatsLeft.replace('{n}', new Intl.NumberFormat(tag).format(n))),
     number: (n: number) => new Intl.NumberFormat(tag).format(n),
+    distance: (km: number) => new Intl.NumberFormat(tag, { style: 'unit', unit: 'kilometer', maximumFractionDigits: km < 10 ? 1 : 0 }).format(km),
   };
 }
 
@@ -82,7 +87,7 @@ export function useFormat() {
 export function ListSkeleton({ rows = 4 }: { rows?: number }) {
   const { m } = useI18n();
   return (
-    <div className="flex flex-col gap-3" aria-busy="true" aria-label={m.common.loading}>
+    <div role="status" className="flex flex-col gap-3" aria-busy="true" aria-label={m.common.loading}>
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className="h-20 w-full rounded-[var(--hb-radius-l)]" />
       ))}
@@ -158,7 +163,7 @@ export function ConfirmButton({
   return (
     <AlertDialog onOpenChange={(open) => !open && setReason('')}>
       {trigger}
-      <AlertDialogContent className="glass glass-thick">
+      <AlertDialogContent className="surface surface-raised">
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{body}</AlertDialogDescription>
@@ -270,7 +275,7 @@ export function MediaUpload({
             <img src={shown.url} alt="" className="size-full object-cover" />
           ) : null}
           {shown.status !== 'approved' ? (
-            <div className="glass glass-regular absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-[var(--hb-radius-m)] px-3 py-2 text-sm">
+            <div className="surface absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-[var(--hb-radius-m)] px-3 py-2 text-sm">
               {shown.status === 'rejected' ? <TriangleAlertIcon className="size-4 text-coral-ink" aria-hidden /> : <LockIcon className="size-4" aria-hidden />}
               {shown.status === 'rejected' ? m.ui.rejectedMedia : m.ui.inReview}
             </div>
@@ -325,13 +330,36 @@ export function CategoryChip({ category, className }: { category: Pick<S['Catego
   );
 }
 
-export function VerifiedMark() {
+/**
+ * The verified badge. With `explain`, it is a button that says what Hobbi checked (UI-UX plan P1.4).
+ * Leave `explain` off inside links (cards), where a nested button isn't allowed.
+ */
+export function VerifiedMark({ explain = false }: { explain?: boolean }) {
   const { m } = useI18n();
-  return (
-    <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-accent-text">
+  const mark = (
+    <>
       <ShieldCheckIcon className="size-3.5" aria-hidden />
       {m.ui.verified}
-    </span>
+    </>
+  );
+  if (!explain) return <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-accent-text">{mark}</span>;
+  return (
+    <Popover>
+      <PopoverTrigger
+        className="inline-flex min-h-6 items-center gap-0.5 border-b border-dashed border-current text-xs font-semibold text-accent-text"
+        aria-label={m.trust.whyVerified}
+        data-testid="verified-explain"
+      >
+        {mark}
+      </PopoverTrigger>
+      <PopoverContent className="flex flex-col gap-2 text-sm" data-testid="verified-explanation">
+        <p className="flex items-center gap-1.5 font-semibold">
+          <ShieldCheckIcon className="size-4 text-accent-text" aria-hidden />
+          {m.trust.verifiedTitle}
+        </p>
+        <p>{m.trust.verifiedBody}</p>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -361,51 +389,60 @@ function hash(s: string) {
   return Math.abs(h);
 }
 
-/** At most five facts: title, club with Verified, when, where, price with seats (UX law 4). */
-export function ActivityCard({ activity, href }: { activity: S['ActivitySummary']; href: string }) {
+/**
+ * Stitch W01/W02 card: image on top, club · city with Verified, title, when, a hairline, then price
+ * and seats. At most five facts (UX law 4). The whole card is one link, so it has no inner button.
+ * `status`: the explorer's own state on the next session (a `ParticipationBadge`).
+ */
+export function ActivityCard({ activity, href, status }: { activity: S['ActivitySummary']; href: string; status?: React.ReactNode }) {
   const f = useFormat();
   const session = activity.nextSession;
   return (
     <Link
       href={href}
-      className="glass glass-calm group flex gap-3 rounded-[var(--hb-radius-l)] p-2.5 transition-colors hover:bg-[color-mix(in_oklab,var(--hb-glass-regular),var(--hb-ink)_4%)]"
+      className="group flex flex-col overflow-hidden rounded-[var(--hb-radius-l)] border border-border bg-surface transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2"
       data-testid="activity-card"
     >
-      <div className="size-24 shrink-0 overflow-hidden rounded-[var(--hb-radius-m)]">
+      <div className="aspect-[16/9] w-full overflow-hidden bg-muted">
         {activity.cover?.url && activity.cover.status === 'approved' ? (
           // eslint-disable-next-line @next/next/no-img-element -- signed, expiring URLs
-          <img src={activity.cover.url} alt="" className="size-full object-cover" />
+          <img src={activity.cover.url} alt="" loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
         ) : (
           <CategoryArt slug={activity.category.slug} seed={hash(activity.id)} />
         )}
       </div>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <bdi className="truncate font-semibold">{activity.title}</bdi>
-        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+      <div className="flex flex-1 flex-col gap-1 p-4">
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <bdi className="truncate">{activity.club.name}</bdi>
+          {activity.location ? (
+            <>
+              <span aria-hidden>·</span>
+              <bdi className="truncate">{activity.location.city}</bdi>
+            </>
+          ) : null}
+          {activity.distanceKm != null ? <span suppressHydrationWarning>· {f.distance(activity.distanceKm)}</span> : null}
           {activity.club.verified ? <VerifiedMark /> : null}
         </span>
+        <bdi className="line-clamp-2 text-[17px] leading-6 font-semibold">{activity.title}</bdi>
         {/* Intl output can differ between the server (Node) and the browser (e.g. Safari's AM/PM spacing) on
             server-rendered pages (P01); the browser's own formatting replaces it after hydration. */}
         {session ? (
-          <span className="text-sm" suppressHydrationWarning>
+          <span className="text-sm text-muted-foreground" suppressHydrationWarning>
             {f.sessionTime(session.startsAt, session.timezone)}
           </span>
         ) : null}
-        {activity.location ? (
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
-            <MapPinIcon className="size-3.5" aria-hidden />
-            <bdi>{activity.location.city}</bdi>
+        {status ? <span className="mt-1">{status}</span> : null}
+        <span aria-hidden className="min-h-2 flex-1" />
+        <div className="flex items-baseline gap-2 border-t border-border pt-3">
+          <span className="font-semibold" suppressHydrationWarning>
+            {f.money(activity.price)}
           </span>
-        ) : null}
-        <span className="text-sm">
-          <span suppressHydrationWarning>{f.money(activity.price)}</span>
           {session ? (
-            <span className={cn('ms-2 font-semibold', (session.availableSeats ?? 99) <= 3 && 'text-coral-ink')} suppressHydrationWarning>
+            <span className={cn('text-xs text-muted-foreground', (session.availableSeats ?? 99) <= 3 && 'font-semibold text-coral-ink')} suppressHydrationWarning>
               {f.seats(session.availableSeats)}
             </span>
           ) : null}
-        </span>
+        </div>
       </div>
     </Link>
   );

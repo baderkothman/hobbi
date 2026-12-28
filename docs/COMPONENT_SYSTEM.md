@@ -2,10 +2,10 @@
 
 Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECISIONS.md) Part C).
 
-- Web components live in `apps/web/src/components`: shadcn/ui primitives in `ui/`, and Hobbi variants in `glass/` and `features/`.
+- Web components live in `apps/web/src/components`: shadcn/ui primitives in `ui/`, and Hobbi variants in `components/` and `features/`.
 - Native components live in `apps/mobile/src/components`.
 - Only tokens (`@hobbi/design-tokens`), contracts and pure helpers are shared.
-- Materials are defined in [LIQUID_GLASS_CAPABILITY_MATRIX.md](LIQUID_GLASS_CAPABILITY_MATRIX.md) §3, and the status colours in [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) §6.
+- Surfaces are solid (FD-15: no glass, translucency or blur), and the status colours in [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) §6.
 
 **Conventions:**
 
@@ -17,7 +17,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 | Component | Web (base) | Native equivalent | Material | Variants | Accessibility |
 |---|---|---|---|---|---|
-| GlassSurface | `div` plus material classes | `Glass` (iOS 26: `GlassView`; iOS < 26 and Android 12+: `BlurView`; otherwise opaque) | chrome, regular, thick, opaque, calm | radius `m`, `l`, `xl` | Never holds text below the contrast floor. `data-material` forces opaque. |
+| Surface | `div` with `surface` (bordered panel) or `surface surface-raised` (overlay shadow) | `View` on `colors.surface` with a hairline `colors.line` border | panel, raised | radius `m`, `l`, `xl` | Solid; text meets 4.5:1 against `surface`. |
 | Card | shadcn `Card` | `Card` (Pressable) | calm by default; regular over media | `interactive`, `selected` | The whole card is one link target. Secondary actions are separate buttons. |
 | Divider, Separator | shadcn `Separator` | `Divider` | n/a | inset, full | Decorative (`aria-hidden`). |
 | Overlay scrim | Radix overlay | `Modal` backdrop | 40% `ink`, or a blur on iOS | n/a | Closes on tap or Esc, except for destructive confirmations. |
@@ -26,24 +26,24 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 
 | Component | Web | Native | Variants | Notes |
 |---|---|---|---|---|
-| Button | shadcn `Button` | `Button` (Pressable plus haptics) | `primary` (teal), `secondary` (glass regular), `ghost`, `destructive` (coral-ink text on tint-coral), `link`; sizes `s` 36, `m` 44, `l` 52 | Minimum target 44. `loading` keeps the width and sets `aria-busy`. |
-| IconButton | `Button size=icon` | `IconButton` | glass chrome, ghost | Has an `aria-label` / `accessibilityLabel`. Mirrored in RTL when directional. |
-| SegmentedControl | Radix `ToggleGroup` | `@expo/ui` segmented picker on iOS, a custom one on Android | glass chrome with a tint-teal indicator | Arrow-key navigation on web. |
+| Button | shadcn `Button` (flat, 12 px radius, FD-15) | `Button` (Pressable plus haptics, 12 pt radius) | `primary` (teal), `secondary` (white with a hairline), `ghost`, `destructive` (coral-ink text on tint-coral), `link`; sizes `s` 36, `m` 44, `l` 52 | Minimum target 44. `loading` keeps the width and sets `aria-busy`. |
+| IconButton | `Button size=icon` | `IconButton` | surface, ghost | Has an `aria-label` / `accessibilityLabel`. Mirrored in RTL when directional. |
+| SegmentedControl | Radix `ToggleGroup` | `@expo/ui` segmented picker on iOS, a custom one on Android | surface with a tint-teal indicator | Arrow-key navigation on web. |
 | TextField, TextArea | shadcn `Input`, `Textarea` plus `Label` | `TextField` | default, error, disabled | The error text is linked with `aria-describedby`. Phone, email and code fields are forced LTR. |
 | Select, Combobox | shadcn `Select`, `Command` | Native picker sheet | thick material popover | |
 | Checkbox, Switch, Radio | shadcn | `Switch` (RN), custom checkbox | n/a | Switch rows are full-width hit targets. |
 | Chip (filter) | `ToggleGroup` item | `Chip` | `category` (category bg/ink), `filter`, `removable` | Selected state uses a check icon as well as colour. |
 | DateTime | shadcn `Calendar` plus a time input | Native date and time pickers | n/a | Shows the venue timezone. Arabic uses a Gregorian calendar with localized labels. |
-| Search bar | `Input` with an icon in a chrome capsule | `TextInput` in `GlassBar`. On iOS, the header search bar. | n/a | `/` focuses search on web. |
+| Search bar | `Input` with an icon in a chrome capsule | `TextInput` on a surface bar. On iOS, the header search bar. | n/a | `/` focuses search on web. |
 
 ## 3. Navigation and shells
 
 | Component | Web | Native |
 |---|---|---|
-| Top bar | Sticky chrome glass bar: logo, search, primary nav, notifications, avatar menu (≥ md) | Stack header (large title on iOS, top app bar on Android). Glass on iOS 26. |
-| Bottom navigation | Floating chrome capsule (< md for explorer, < lg for club) | `NativeTabs`: system glass on iOS 26, Material on Android, maximum 5 tabs |
-| Sidebar | Chrome glass rail (club and admin ≥ lg), collapsible to icons | n/a (club uses tabs plus a More menu) |
-| Tabs (in page) | Radix `Tabs` with a glass segmented indicator | Segmented control, or a top tab view |
+| Top bar | Sticky solid bar: logo, search, primary nav, notifications, avatar menu (≥ md) | Opaque stack header (large title on iOS, top app bar on Android). |
+| Bottom navigation | Solid bar (< md for explorer, < lg for club) | Expo Router JavaScript `Tabs` on a solid bar with SF Symbols / Material Symbols, maximum 5 tabs |
+| Sidebar | Solid rail (club and admin ≥ lg), collapsible to icons | n/a (club uses tabs plus a More menu) |
+| Tabs (in page) | Radix `Tabs` with a segmented indicator | Segmented control, or a top tab view |
 | Breadcrumb and back | `Breadcrumb` (admin) and a back link at the top start | System back. Android predictive back is enabled after testing. |
 | Club switcher | `DropdownMenu` in the sidebar header | Header button opens a sheet |
 
@@ -84,12 +84,12 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | ErrorState | Title from the problem `code`, a fix hint, Retry | same | Shows `requestId` behind "Details" |
 | OfflineBanner | Chrome bar at the top | same | Polls `health.ready` |
 | Alert, Callout | shadcn `Alert` | `Callout` | info (teal), warning (yellow-ink on yellow-100), danger (coral) |
-| Toast | `sonner` (shadcn) on a regular glass surface | a custom toast, or `@expo/ui` where it fits | Action toasts are kept by the server: "Request sent" and the like |
-| Dialog, AlertDialog | shadcn on a thick glass surface | `Alert` (system) for destructive confirmations; a sheet for forms | Destructive confirmations name the exact target |
-| Sheet, BottomSheet | shadcn `Sheet` (side on desktop, bottom < md) | Form sheet (`presentation: 'formSheet'`) with detents | Glass on iOS 26 |
-| Popover, DropdownMenu, Tooltip | shadcn on regular glass | Context menu or action sheet | n/a |
+| Toast | `sonner` (shadcn) on the solid surface | a custom toast, or `@expo/ui` where it fits | Action toasts are kept by the server: "Request sent" and the like |
+| Dialog, AlertDialog | shadcn on `surface surface-raised` | `Alert` (system) for destructive confirmations; a sheet for forms | Destructive confirmations name the exact target |
+| Sheet, BottomSheet | shadcn `Sheet` (side on desktop, bottom < md) | Form sheet (`presentation: 'formSheet'`) with detents | Solid background |
+| Popover, DropdownMenu, Tooltip | shadcn on the solid surface | Context menu or action sheet | n/a |
 | Progress, Meter | `Progress` | `ProgressBar` | Capacity meter shows numbers as well |
 
 ## 6. Gallery
 
-`/dev/gallery` (web) and `dev/gallery` (native) render every component above across theme × material × direction × state (see the glass matrix §4). The gallery uses isolated fixtures in `src/dev/fixtures` and is excluded from production builds.
+`/dev/gallery` (web) and `dev/gallery` (native) render every component above across theme × direction × state. The gallery uses isolated fixtures in `src/dev/fixtures` and is excluded from production builds.

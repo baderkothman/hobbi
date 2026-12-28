@@ -1,6 +1,7 @@
 import { statusTone, toneColors, type StatusTone } from '@hobbi/design-tokens';
 import type { Catalog } from '@hobbi/i18n';
 import * as Haptics from 'expo-haptics';
+import { SymbolView } from 'expo-symbols';
 import { forwardRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -20,8 +21,7 @@ import {
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useI18n } from '@/lib/i18n';
-import { shadowStyle, useTheme } from '@/lib/theme';
-import { GlassBackdrop } from './glass';
+import { useTheme } from '@/lib/theme';
 
 type Weight = 'regular' | 'medium' | 'semibold' | 'bold';
 const LATIN: Record<Weight, string> = { regular: 'Inter_400Regular', medium: 'Inter_500Medium', semibold: 'Inter_600SemiBold', bold: 'Inter_700Bold' };
@@ -47,7 +47,8 @@ export function Text({
   const { colors } = useTheme();
   const { locale } = useI18n();
   const color = { ink: colors.ink, muted: colors.muted, accent: colors.accentText, danger: colors.coralInk, onPrimary: colors.onPrimary }[tone];
-  const fontSize = SIZE[size];
+  // Stitch type scale (FD-15): 16 body, 28 page titles.
+  const fontSize = size === '2xl' ? 28 : size === 'm' ? 16 : SIZE[size];
   return (
     <RNText
       {...props}
@@ -67,19 +68,20 @@ export function Text({
   );
 }
 
-/** A screen with the page background, safe areas and an Android blur target for glass bars. */
+/** A screen with the page background, safe areas and the Stitch 20 pt side inset. */
 export function Screen({ children, scroll = true, edges = ['bottom'], contentStyle }: { children: ReactNode; scroll?: boolean; edges?: Edge[]; contentStyle?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
+  const padding = 20;
   const body = scroll ? (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[{ padding: 16, gap: 16 }, contentStyle]}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[{ padding, gap: 16 }, contentStyle]}>
       {children}
     </ScrollView>
   ) : (
-    <View style={[{ flex: 1, padding: 16, gap: 16 }, contentStyle]}>{children}</View>
+    <View style={[{ flex: 1, padding, gap: 16 }, contentStyle]}>{children}</View>
   );
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <GlassBackdrop>{body}</GlassBackdrop>
+      {body}
     </SafeAreaView>
   );
 }
@@ -95,7 +97,7 @@ export function Button({
   style,
   ...props
 }: Omit<PressableProps, 'children' | 'style'> & { title: string; variant?: ButtonVariant; loading?: boolean; style?: StyleProp<ViewStyle> }) {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const bg = { primary: colors.primary, secondary: colors.surface, ghost: 'transparent', destructive: colors.coralSoft }[variant];
   const fg = { primary: colors.onPrimary, secondary: colors.ink, ghost: colors.accentText, destructive: colors.coralInk }[variant];
   const isDisabled = disabled || loading;
@@ -109,7 +111,7 @@ export function Button({
         styles.button,
         { backgroundColor: bg, opacity: isDisabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
         variant === 'secondary' && { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.lineStrong },
-        variant === 'primary' && shadowStyle(scheme, 1),
+        { borderRadius: 12 },
         style,
       ]}
     >
@@ -127,33 +129,35 @@ function RNTextButton({ title, color }: { title: string; color: string }) {
 }
 
 /** A labelled field with an inline error. Email, phone and codes are forced left-to-right. */
-export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputProps & { label: string; error?: string; ltr?: boolean }>(function TextField(
-  { label, error, ltr, style, ...props },
+export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputProps & { label: string; error?: string; ltr?: boolean; hideLabel?: boolean }>(function TextField(
+  { label, error, ltr, hideLabel, style, onFocus, onBlur, secureTextEntry, ...props },
   ref,
 ) {
   const { colors } = useTheme();
-  const { locale } = useI18n();
+  const { locale, m } = useI18n();
   const [focused, setFocused] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   return (
     <View style={{ gap: 6 }}>
-      <Text weight="semibold" size="s">
-        {label}
-      </Text>
+      {hideLabel ? null : <Text weight="semibold" size="s">{label}</Text>}
+      <View>
       <TextInput
         ref={ref}
         accessibilityLabel={label}
         placeholderTextColor={colors.muted}
         onFocus={(e) => {
           setFocused(true);
-          props.onFocus?.(e);
+          onFocus?.(e);
         }}
         onBlur={(e) => {
           setFocused(false);
-          props.onBlur?.(e);
+          onBlur?.(e);
         }}
         {...props}
+        secureTextEntry={secureTextEntry && !revealed}
         style={[
           styles.input,
+          secureTextEntry ? { paddingEnd: 48 } : null,
           {
             color: colors.ink,
             backgroundColor: colors.surface,
@@ -166,6 +170,18 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputPro
           style,
         ]}
       />
+      {secureTextEntry ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={revealed ? m.ui.hidePassword : m.ui.showPassword}
+          onPress={() => setRevealed((r) => !r)}
+          hitSlop={4}
+          style={[styles.reveal, { end: 0 }]}
+        >
+          <SymbolView name={revealed ? { ios: 'eye.slash', android: 'visibility_off' } : { ios: 'eye', android: 'visibility' }} tintColor={colors.muted} size={20} />
+        </Pressable>
+      ) : null}
+      </View>
       {error ? (
         <Text size="s" tone="danger" accessibilityLiveRegion="polite">
           {error}
@@ -175,11 +191,11 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputPro
   );
 });
 
-/** A section card on the opaque surface (forms and dense content stay solid). */
+/** A section card: solid surface, hairline border, 12 pt radius, no shadow (Stitch). */
 export function Card({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   return (
-    <View testID={testID} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }, shadowStyle(scheme, 1), style]}>
+    <View testID={testID} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line, borderRadius: 12, borderWidth: 1 }, style]}>
       {children}
     </View>
   );
@@ -189,21 +205,26 @@ export function Card({ children, style, testID }: { children: ReactNode; style?:
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   const { colors } = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segmented, { backgroundColor: colors.greySoft }]}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segmented, { backgroundColor: colors.greySoft, alignSelf: 'stretch', borderRadius: 12, flexWrap: 'wrap' }]}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Pressable
             key={o.value}
+            hitSlop={{ top: 2, bottom: 2 }}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             onPress={() => {
               if (!on) void Haptics.selectionAsync();
               onChange(o.value);
             }}
-            style={[styles.segment, on && { backgroundColor: colors.surface, ...shadowStyleLite }]}
+            style={[
+              styles.segment,
+              { flexGrow: 1, minHeight: 44, borderRadius: 9, paddingHorizontal: 10 },
+              on && { backgroundColor: colors.primary },
+            ]}
           >
-            <Text weight={on ? 'semibold' : 'medium'} tone={on ? 'ink' : 'muted'} size="s">
+            <Text weight={on ? 'semibold' : 'medium'} tone={on ? 'onPrimary' : 'muted'} size="s">
               {o.label}
             </Text>
           </Pressable>
@@ -212,7 +233,6 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
     </View>
   );
 }
-const shadowStyleLite = { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 };
 
 type Domain = keyof Omit<Catalog['status'], 'attended'>;
 
@@ -236,11 +256,22 @@ export function StatusBadge<D extends Domain>({ domain, status }: { domain: D; s
   );
 }
 
+/** "Attended" comes from attendance data, not a booking status (FD-12). */
+export function AttendedBadge() {
+  const { colors } = useTheme();
+  const { catalog } = useI18n();
+  return (
+    <View accessibilityRole="text" style={[styles.badge, { backgroundColor: 'transparent', borderColor: colors.ink, borderWidth: 1.5 }]}>
+      <Text size="xs" weight="semibold">{`✓ ${catalog.status.attended}`}</Text>
+    </View>
+  );
+}
+
 /** The supplied Hobbi mark (never recoloured or mirrored). */
 export function LogoMark({ size = 40 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 120 120" accessibilityLabel="hobbi">
-      <Rect width="120" height="120" rx="30" fill="#087F72" />
+      <Rect width="120" height="120" rx="30" fill="#006B62" />
       <Path d="M41 30V90M41 67a19.5 19.5 0 0 1 39 0V90" fill="none" stroke="#FFFFFF" strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" />
       <Circle cx="81.5" cy="31" r="8.5" fill="#FFC857" />
     </Svg>
@@ -259,14 +290,24 @@ export function ArchArt({ size = 80 }: { size?: number }) {
   );
 }
 
+/** An inline message: tinted fill, hairline border and an icon, so the tone never relies on colour alone. */
 export function Notice({ text, tone = 'info' }: { text: string; tone?: 'info' | 'danger' }) {
   const { colors } = useTheme();
+  const danger = tone === 'danger';
+  const ink = danger ? colors.coralInk : colors.accentTextStrong;
   return (
     <View
       accessibilityRole="alert"
-      style={[styles.notice, { backgroundColor: tone === 'danger' ? colors.coralSoft : colors.tealSoft }]}
+      style={[styles.notice, { backgroundColor: danger ? colors.coralSoft : colors.tealSoft, borderColor: danger ? colors.coral : colors.teal100 }]}
     >
-      <Text size="s" style={{ color: tone === 'danger' ? colors.coralInk : colors.ink }}>
+      <SymbolView
+        name={danger ? { ios: 'exclamationmark.circle', android: 'error' } : { ios: 'info.circle', android: 'info' }}
+        tintColor={ink}
+        size={20}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
+      <Text size="s" style={{ color: danger ? colors.coralInk : colors.ink, flex: 1 }}>
         {text}
       </Text>
     </View>
@@ -280,5 +321,6 @@ const styles = StyleSheet.create({
   segmented: { flexDirection: 'row', borderRadius: 999, padding: 3, gap: 2, alignSelf: 'flex-start' },
   segment: { minHeight: 40, paddingHorizontal: 14, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   badge: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 },
-  notice: { borderRadius: 14, padding: 12 },
+  notice: { borderRadius: 12, borderWidth: 1, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  reveal: { position: 'absolute', top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
 });

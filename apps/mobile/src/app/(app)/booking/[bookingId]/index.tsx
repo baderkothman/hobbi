@@ -24,6 +24,7 @@ export default function BookingScreen() {
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
   const { m, f, errorMessage } = useI18n();
   const fmt = useFormat();
+  const { colors } = useTheme();
   const queryClient = useQueryClient();
   const [now] = useState(() => Date.now());
   const params = { path: { bookingId } };
@@ -61,16 +62,12 @@ export default function BookingScreen() {
             <>
               <Stack.Screen options={{ title: b.activity.title }} />
               <Card>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text size="l" weight="semibold">
-                      {b.activity.title}
-                    </Text>
-                    <Text tone="muted">{b.club.name}</Text>
-                  </View>
-                  <View testID="booking-status">
-                    <StatusBadge domain="booking" status={b.status} />
-                  </View>
+                <View testID="booking-status">
+                  <StatusBadge domain="booking" status={b.status} />
+                </View>
+                <View style={{ gap: 4 }}>
+                  <Text size="2xl" weight="bold" accessibilityRole="header">{b.activity.title}</Text>
+                  <Text tone="muted">{b.club.name}</Text>
                 </View>
                 <Text weight="semibold">{fmt.sessionTime(b.session.startsAt, b.session.timezone)}</Text>
                 {b.session.location ? <Text size="s">{`${b.session.location.name}, ${b.session.location.city}`}</Text> : null}
@@ -97,14 +94,14 @@ export default function BookingScreen() {
               ) : null}
 
               <SessionAnnouncements sessionId={b.session.id} />
-              <View style={{ gap: 4 }}>
-                <Text size="l" weight="semibold" accessibilityRole="header">
-                  {m.booking.timeline}
-                </Text>
-                <Text size="s">{f(m.booking.requested, { time: fmt.date(b.createdAt) })}</Text>
-                {b.decidedAt ? <Text size="s">{f(m.booking.decided, { time: fmt.date(b.decidedAt) })}</Text> : null}
-                {b.cancelledAt ? <Text size="s">{f(m.booking.cancelledAt, { time: fmt.date(b.cancelledAt) })}</Text> : null}
-              </View>
+              <Card>
+                <Text size="l" weight="bold" accessibilityRole="header">{m.booking.timeline}</Text>
+                <View style={{ borderStartWidth: 2, borderColor: colors.line, paddingStart: 12, gap: 10 }}>
+                  <Text size="s">{f(m.booking.requested, { time: fmt.date(b.createdAt) })}</Text>
+                  {b.decidedAt ? <Text size="s">{f(m.booking.decided, { time: fmt.date(b.decidedAt) })}</Text> : null}
+                  {b.cancelledAt ? <Text size="s">{f(m.booking.cancelledAt, { time: fmt.date(b.cancelledAt) })}</Text> : null}
+                </View>
+              </Card>
 
               {b.status === 'approved' && ended ? <Review bookingId={b.id} activityId={b.activity.id} startsAt={b.session.startsAt} /> : null}
 
@@ -112,6 +109,7 @@ export default function BookingScreen() {
                 <Button
                   variant="destructive"
                   title={m.booking.cancel}
+                  style={{ alignSelf: 'flex-start' }}
                   loading={cancel.isPending}
                   onPress={() =>
                     Alert.alert(m.booking.cancelTitle, m.booking.cancelBody, [

@@ -5,12 +5,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckIcon, PhoneIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmButton, EmptyBlock, ListSkeleton, LoadMore, Page, PageHeader, useFormat } from '@/components/kit';
 import { ErrorState } from '@/components/states';
 import { StatusBadge } from '@/components/status-badge';
 import { AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useClubBookings, useSessions } from '@/features/club/hooks';
 import { api } from '@/lib/api';
@@ -20,8 +22,10 @@ type Booking = components['schemas']['BookingView'];
 const FILTERS = ['pending', 'approved', 'all'] as const;
 
 /**
- * C10: oldest first. Approve and Reject sit inside each request (UX law 10); no optimistic update,
- * because only the API decides. A pending request already holds its seat (BR-BKG-2). Phone numbers
+ * C10: oldest first. Approve and Reject sit inside each request (UX law 10); several pending requests
+ * can be selected and decided together (UI-UX plan P3.3). No optimistic update, because only the API
+ * decides; a batch runs one request at a time and reports what failed. Batch approval can't overfill
+ * a session: pending requests already hold their seats. A pending request already holds its seat (BR-BKG-2). Phone numbers
  * appear only when the API returns them, on approved bookings (BR-BKG-9).
  */
 export default function BookingRequestsPage() {
@@ -69,7 +73,40 @@ export default function BookingRequestsPage() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const batch = useMutation({
+    mutationFn: async ({ action, ids, reason }: { action: 'approve' | 'reject'; ids: string[]; reason?: string }) => {
+      const failed: unknown[] = [];
+      let ok = 0;
+      for (const bookingId of ids) {
+        try {
+          if (action === 'approve') await unwrap(api().POST('/v1/bookings/{bookingId}/approve', { params: { path: { bookingId } } }));
+          else await unwrap(api().POST('/v1/bookings/{bookingId}/reject', { params: { path: { bookingId } }, body: reason ? { reason } : {} }));
+          ok += 1;
+        } catch (e) {
+          failed.push(e);
+        }
+      }
+      return { action, ok, failed };
+    },
+    onSuccess: async ({ action, ok, failed }) => {
+      if (ok) toast.success(f(action === 'approve' ? m.requests.batchApproved : m.requests.batchRejected, { n: fmt.number(ok) }));
+      if (failed.length) toast.error(f(m.requests.batchFailed, { n: fmt.number(failed.length), reason: errorMessage(failed[0]) }));
+      setSelected(new Set());
+      await refresh();
+    },
+  });
+
   const list = flattenPages(bookings.data?.pages);
+  const pendingShown = list.filter((b) => b.status === 'pending');
+  const chosen = pendingShown.filter((b) => selected.has(b.id));
+  const toggle = (id: string, on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   const base = `/${locale}/club/${clubId}/bookings`;
   const withSession = (q: string) => `${base}?${q}${sessionId ? `&session=${sessionId}` : ''}`;
   // Seats for the filtered session (BR-BKG-2: pending requests already hold theirs).
@@ -91,7 +128,7 @@ export default function BookingRequestsPage() {
                 : ''}
             </span>
           ) : null}
-          <Link href={`${base}?status=${filter}`} className="ms-auto font-semibold text-accent-text underline-offset-4 hover:underline">
+          <Link href={`${base}?status=${filter}`} className="ms-auto font-semibold text-accent-strong underline-offset-4 hover:underline">
             {m.requests.allSessions}
           </Link>
         </div>
@@ -112,15 +149,62 @@ export default function BookingRequestsPage() {
       ) : list.length === 0 ? (
         <EmptyBlock title={m.requests.empty} body={m.requests.emptyBody} />
       ) : (
+        <>
+        {pendingShown.length > 1 ? (
+          <div className="surface sticky top-16 z-[var(--hb-z-sticky)] flex flex-wrap items-center gap-3 rounded-[var(--hb-radius-l)] p-3" data-testid="batch-bar">
+            <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
+              <Checkbox
+                checked={chosen.length === pendingShown.length ? true : chosen.length ? 'indeterminate' : false}
+                onCheckedChange={(v) => setSelected(v === true ? new Set(pendingShown.map((b) => b.id)) : new Set())}
+                data-testid="batch-select-all"
+              />
+              {m.requests.selectAll}
+            </label>
+            <span className="text-sm text-muted-foreground" aria-live="polite">
+              {f(m.requests.selected, { n: fmt.number(chosen.length) })}
+            </span>
+            <div className="ms-auto flex flex-wrap gap-2">
+              <Button onClick={() => batch.mutate({ action: 'approve', ids: chosen.map((b) => b.id) })} disabled={!chosen.length || batch.isPending} data-testid="batch-approve">
+                <CheckIcon data-icon="inline-start" aria-hidden />
+                {m.requests.approveSelected}
+              </Button>
+              <ConfirmButton
+                trigger={
+                  <AlertDialogTrigger asChild>
+                    <Button variant="secondary" disabled={!chosen.length || batch.isPending} data-testid="batch-reject">
+                      {m.requests.rejectSelected}
+                    </Button>
+                  </AlertDialogTrigger>
+                }
+                title={m.requests.rejectSelected}
+                body={m.requests.rejectSelectedBody}
+                confirmLabel={m.requests.reject}
+                reasonLabel={m.requests.reason}
+                onConfirm={(reason) => batch.mutate({ action: 'reject', ids: chosen.map((b) => b.id), reason })}
+              />
+            </div>
+          </div>
+        ) : null}
         <ul className="flex flex-col gap-3">
           {list.map((b) => (
             <li key={b.id} className="flex flex-col gap-3 rounded-[var(--hb-radius-l)] border border-border bg-card p-4" data-testid="booking-request">
               <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex min-w-0 items-start gap-3">
+                {b.status === 'pending' && pendingShown.length > 1 ? (
+                  <Checkbox
+                    className="mt-1"
+                    checked={selected.has(b.id)}
+                    onCheckedChange={(v) => toggle(b.id, v === true)}
+                    aria-label={f(m.requests.select, { name: b.explorer?.displayName ?? '' })}
+                    data-testid="booking-select"
+                  />
+                ) : null}
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <bdi className="font-semibold">{b.explorer?.displayName}</bdi>
                   <bdi className="text-sm">{b.activity.title}</bdi>
                   <span className="text-sm text-muted-foreground">{fmt.sessionTime(b.session.startsAt, b.session.timezone)}</span>
                   <span className="text-xs text-muted-foreground">{f(m.requests.requestedAt, { time: fmt.date(b.createdAt) })}</span>
+                </div>
                 </div>
                 <StatusBadge domain="booking" status={b.status} />
               </div>
@@ -186,6 +270,7 @@ export default function BookingRequestsPage() {
             </li>
           ))}
         </ul>
+        </>
       )}
       <LoadMore query={bookings} />
     </Page>

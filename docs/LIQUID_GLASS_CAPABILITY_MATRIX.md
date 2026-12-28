@@ -1,5 +1,7 @@
 # Liquid Glass Capability Matrix
 
+> **Superseded 2026-12-28 by FD-15** ([DECISIONS.md](DECISIONS.md)). Neither app uses glass any more; surfaces are solid. This document is kept as a record of the earlier design.
+
 Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECISIONS.md) Part C). The capabilities below were checked against:
 
 - the installed packages in `apps/mobile/node_modules`;

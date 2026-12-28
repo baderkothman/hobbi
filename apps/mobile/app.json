@@ -14,7 +14,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#087F72",
+        "backgroundColor": "#006B62",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -30,11 +30,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F4FAF7",
+          "backgroundColor": "#F9FAFB",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 96,
           "dark": {
-            "backgroundColor": "#0E1A17",
+            "backgroundColor": "#18181B",
             "image": "./assets/images/splash-icon.png"
           }
         }
@@ -68,6 +68,14 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Hobbi uses your location to find activities near you and to set your profile area, only when you ask."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Hobbi uses the camera only when club staff scan ticket QR codes at check-in.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ]
     ],

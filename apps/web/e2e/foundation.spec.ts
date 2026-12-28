@@ -33,17 +33,15 @@ test.describe('locale routing and direction', () => {
   });
 });
 
-test.describe('theme and material bootstrap', () => {
+test.describe('theme bootstrap', () => {
   test('applies saved preferences before hydration', async ({ page, context }) => {
     await context.addCookies([
       { name: 'hobbi_theme', value: 'dark', url: 'http://localhost:3000' },
-      { name: 'hobbi_material', value: 'opaque', url: 'http://localhost:3000' },
     ]);
     await page.goto('/en/sign-in');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.locator('html')).toHaveAttribute('data-material', 'opaque');
     // Retried: WebKit once answered with the light colour while recalculating style under load.
-    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(14, 26, 23)');
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(24, 24, 27)');
   });
 
   test('follows the OS colour scheme when set to system', async ({ browser }) => {
@@ -121,17 +119,14 @@ test.describe('role shells', () => {
       }
     });
 
-    test('changes language, theme and transparency, and they persist', async ({ page }) => {
+    test('changes language and theme, and they persist', async ({ page }) => {
       await page.goto('/en/settings');
       await page.getByRole('radio', { name: 'Dark' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-      await page.getByRole('switch', { name: 'Reduce transparency' }).click();
-      await expect(page.locator('html')).toHaveAttribute('data-material', 'opaque');
       await page.getByRole('radio', { name: 'العربية' }).click();
       await expect(page).toHaveURL(/\/ar\/settings$/);
       await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-      await expect(page.locator('html')).toHaveAttribute('data-material', 'opaque');
       await expect(page.getByRole('heading', { name: 'الإعدادات', level: 1 })).toBeVisible();
       expect(await hasHorizontalOverflow(page)).toBe(false);
       // Restore for the other tests.
@@ -174,23 +169,21 @@ test.describe('role shells', () => {
 
 test.describe('component gallery (X03)', () => {
   for (const locale of ['en', 'ar'] as const) {
-    test(`renders every material combination in ${locale}`, async ({ page }) => {
+    test(`renders both themes on solid surfaces in ${locale}`, async ({ page }) => {
       await page.goto(`/${locale}/dev/gallery`);
-      for (const id of ['light-glass', 'dark-glass', 'light-opaque', 'dark-opaque']) {
+      for (const id of ['light', 'dark']) {
         await expect(page.getByTestId(`swatch-${id}`)).toBeVisible();
       }
-      const opaqueFill = await page
-        .getByTestId('swatch-dark-opaque')
-        .locator('[data-material-role="chrome"]')
-        .evaluate((el) => getComputedStyle(el).backgroundColor);
-      expect(opaqueFill).toBe('rgb(21, 35, 31)');
-      const glassFilter = await page
-        .getByTestId('swatch-light-glass')
-        .locator('[data-material-role="chrome"]')
-        .evaluate((el) => getComputedStyle(el).backdropFilter || getComputedStyle(el).getPropertyValue('-webkit-backdrop-filter'));
-      expect(glassFilter).toContain('blur(24px)');
+      // FD-15: no surface blurs what is behind it.
+      const filters = await page.evaluate(() =>
+        [...document.querySelectorAll('*')]
+          .map((el) => getComputedStyle(el))
+          .map((cs) => cs.backdropFilter || cs.getPropertyValue('-webkit-backdrop-filter'))
+          .filter((f) => f && f !== 'none'),
+      );
+      expect(filters).toEqual([]);
       // Text inside a themed subtree uses that subtree's ink, not the page's.
-      for (const [id, ink] of [['dark-glass', 'rgb(230, 241, 236)'], ['light-opaque', 'rgb(32, 56, 50)']] as const) {
+      for (const [id, ink] of [['dark', 'rgb(250, 250, 250)'], ['light', 'rgb(24, 24, 27)']] as const) {
         const color = await page.getByTestId(`swatch-${id}`).locator('bdi').first().evaluate((el) => getComputedStyle(el).color);
         expect(color, id).toBe(ink);
       }

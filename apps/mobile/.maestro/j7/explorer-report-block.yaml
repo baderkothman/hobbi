@@ -93,6 +93,7 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn:
     id: unblock
+- tapOn: Confirm unblock
 - tapOn:
     text: OK
     optional: true

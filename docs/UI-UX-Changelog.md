@@ -1,0 +1,81 @@
+# UI/UX Changelog
+
+The research-driven UI/UX pass, 2026-12-26. It implements [UI-UX-Improvement-Plan.md](UI-UX-Improvement-Plan.md) with the default decisions (D1–D9) and fixes findings from [UI-UX-Audit.md](UI-UX-Audit.md). Test evidence is in [UI-UX-Test-Report.md](UI-UX-Test-Report.md).
+
+Brand, tokens, Hobbi glass, the opaque ticket (FD-05) and the Pro-only business model are unchanged. Nothing was committed.
+
+## API (additive, no migrations)
+
+| Change | Why | Where |
+|---|---|---|
+| `GET /v1/me/participation?sessionId=…` (`bookings.participation`). For up to 50 sessions, it returns the explorer's latest booking (with attendance) and latest waitlist entry, including queue position and offer deadline. | F1/F2/F9: surfaces didn't know the viewer's own state. Public activity and session lists stay identical for everyone, so they remain cacheable (plan D6a). | `apps/api/src/modules/bookings/bookings.{controller,service}.ts`, `packages/validation/src/bookings.ts` |
+| `GET /v1/clubs/{clubId}/sessions?from&to` (`activities.listClubSessions`). Sessions across all activities in a range of at most 31 days, soonest first, cursor-paginated, with live `pending`, `approved`, `checkedIn` and `waitlist` counts. For staff with `bookings.manage` or `activities.manage`. | F11/F14: no day-of or week view across activities. | `apps/api/src/modules/activities/{activities.controller,sessions.service}.ts`, `packages/validation/src/activities.ts` |
+| Regenerated `apps/api/openapi.json` and `packages/types`. | Contract (D-001). | |
+
+Not built (D6 default approved only the first two): an idempotency key on check-ins for an offline scan queue (P2.5), and an exact pending count on the dashboard (P3.5, which would revisit FD-13).
+
+## Shared packages
+
+- `@hobbi/api-client`: `participationAction(session, participation)` maps server state to one badge, one primary action and an optional secondary action. Web and native use the same function. It has a table-driven test covering 14 states. `participationBatches(groups)` splits session ids into reads of 50 or fewer that stay cached as lists grow.
+- `@hobbi/i18n`: `searchAreas` is a fixed list of cities with centre points for "choose an area" (no geocoder, G-17). Hobbi launches in Lebanon, so the list is Beirut, Tripoli, Batroun, Byblos (Jbeil), Jounieh, Sidon (Saida), Nabatieh, Tyre (Sour), Zahle and Baalbek, in English and Arabic. Each area is searched within 25 km.
+
+## Explorer
+
+| Change | Web | Native |
+|---|---|---|
+| The activity page shows *your* state: a badge, one sentence about what happens next, and one action. The action is Request, Join waitlist, View request, View ticket (plus Booking details), Accept or decline an offer (with its absolute deadline), Write a review, or Request again with the reason. Each session in the list shows your badge. | ✅ | ✅ |
+| Activity cards show your state (Pending, Approved, Spot offered…) and the distance when a location is set. The state is read in batches of 50 or fewer, the API's limit (`participationBatches` in `@hobbi/api-client`), so it also shows on cards loaded with "Load more". Before, cards after the first 50 sessions had none. | ✅ | ✅ |
+| "Verified" on the activity and club pages explains what Hobbi checked. It's a popover on web and a native alert on mobile. | ✅ | ✅ (activity) |
+| Discover filters: a persistent rail on wide screens and a sheet with **Show results** on narrow ones. Every applied filter is a removable chip, with **Clear all**. Sort (Soonest / Nearest) appears once a place is set. | ✅ | ✅ (Near me stays one tap away in the toolbar) |
+| Location refused or unavailable: "Your location isn't available. You can still search near a place you choose", with *My area* (from the profile, rounded to about 1 km) or a city. | ✅ | ✅ |
+| **Next up** on Bookings: an open waitlist offer with its deadline, and the nearest approved session within 48 h with **View ticket**. | ✅ | ✅ |
+| **Offline ticket:** approved tickets for the next 14 days are saved in the keychain or keystore (`expo-secure-store`), not AsyncStorage, because the code is a bearer secret. The ticket opens with no connection and says which copy it shows. Saved tickets are removed on cancellation, after the session and on sign-out. | — | ✅ |
+| **Offline start.** If the person is signed in but the app can't load their account because Hobbi can't be reached, the app no longer signs them out. It shows the tickets saved on the phone instead (`features/offline-start.tsx`); each opens inline, and the screen stays until the account loads. | — | ✅ |
+| Saved tickets keep only what the ticket shows (`TicketCopy` in `lib/offline-tickets.ts`), so each keychain value stays small. `saveTicket` returns `stored`, and "Available offline" appears only when the copy was really saved. The saved-copy notice also shows when the phone is online but the API is unreachable. The ticket screen and the offline start share one card (`features/ticket-card.tsx`). | — | ✅ |
+| Offline strip (`expo-network`) on Bookings, the ticket and the roster. Web already had one. | (existing) | ✅ |
+| "Attended, write a review" waits until the session has started. Before, someone checked in early saw it before the session began. `participationAction` now requires `session.started`, so web and native both follow the rule. | ✅ | ✅ |
+| Explorer tab order is Discover · Bookings · Community · Messages · Profile. The names are unchanged (D2). | ✅ | ✅ |
+
+## Club
+
+| Change | Web | Native |
+|---|---|---|
+| The dashboard opens on today's sessions (native also shows tomorrow's), each with fill, check-ins, pending requests and waitlist. Actions: Check in, Requests (n), Change or cancel. | ✅ (Today card) | ✅ |
+| **Sessions** week view (C27): seven days across all activities with previous and next, live counts, and a link to each roster. It's under Operate in the sidebar. | ✅ | — (today and tomorrow on the dashboard) |
+| Roster: a live "12 of 16 checked in" count with a progress bar, and **Find by name**. | ✅ | ✅ |
+| Roster on mobile: **List** mode checks people in with one tap, and **Mark absent** works as undo. **Scan** mode uses the camera (`expo-camera`, approved in D5, which lifts FD-11's "later"). Results are distinct in words, colour, icon and haptics, and screen readers announce them: checked in (with "Wrong person? Mark absent"), already checked in (with the time), and not valid (with the reason). The camera is requested only when Scan is chosen, and if it's refused the list still works. Typed codes still work. | — | ✅ |
+| Requests: select several pending requests (or all shown) and approve or reject them together. The batch runs one request at a time and reports what failed. | ✅ | — |
+
+**Correction to the plan and prototype:** the capacity guard on batch approval was dropped. In Hobbi a pending request already holds its seat (BR-BKG-2), so approving can't overfill a session. The report's warning assumes a different seat model.
+
+## Admin
+
+| Change | |
+|---|---|
+| The reports queue shows how long each report has waited, highlighted after 48 h. On screens 1280 px and wider, the chosen case opens beside the queue (`?case=`), and each row still links to the case's own page. | `admin/reports/page.tsx`, `features/admin/report-case.tsx` |
+| On phones the status tabs scroll in their own row. Before, they were 438 px wide on a 412 px screen and the whole page scrolled sideways. This predates the pass. | `admin/reports/page.tsx` |
+| The suspension dialog says the scope: the whole account is suspended, not only the content (signed out, can't book or post until restored). | `features.{en,ar}.ts` |
+
+## Accessibility fixes found by the new axe checks
+
+| Issue | Fix |
+|---|---|
+| The header account button was named "Account" but showed initials (WCAG 2.5.3, label in name). It was on every signed-in page. | Visually hidden "Account" text; the initials are decorative. |
+| Inactive tab text was 3.5:1 on the tab background. | Uses the muted text token (4.69:1). |
+| Tabs used as filters pointed `aria-controls` at panels that don't exist. | Removed in the shared trigger (no page renders tab panels). |
+| The page loading skeleton had `aria-label` on a plain `div`. | `role="status"`. |
+| The "All sessions" link on the requests filter strip was 4.17:1. | Uses the stronger accent (6.17:1). |
+
+## Docs
+
+- `SCREEN_ENDPOINT_MATRIX.md` and `SCREEN_INVENTORY.md` now include C27 and both new operations (195 of 195 mapped).
+- `NAVIGATION_AND_USER_JOURNEYS.md` now matches the code: explorer tab order, club tabs, and Today on the dashboard.
+- Audit correction: F20 said neither app had a connection banner. The web app already had one (`components/states.tsx`).
+- New Maestro journey `apps/mobile/.maestro/offline/run.mjs`: saves an approved ticket while online, stops the e2e API, starts the app cold and opens the ticket from the phone. Listed in `.maestro/README.md`. On Android, the cold-start step opens the link a second time if Expo Go drops the first launch after `stopApp`.
+- Web e2e: J7's report-queue helper bounds its "Load more" click and retries, like J6's. Without that, it could wait out the test timeout once the shared queue needed a second page.
+
+## Dependencies
+
+- `apps/mobile`: `expo-network ~58.0.6` and `expo-camera ~58.0.15`, both installed with `npx expo install` and both in Expo Go. `app.json` gains the `expo-camera` plugin with a camera permission message and no microphone.
+- `apps/web`: `@axe-core/playwright` (dev).
+- `apps/web/src/components/ui/popover.tsx`: the standard shadcn popover on the existing `radix-ui` package.

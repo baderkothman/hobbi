@@ -1,6 +1,9 @@
 'use client';
 
+import { apiKey, unwrap } from '@hobbi/api-client';
+import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2Icon, CircleIcon, ChevronRightIcon } from 'lucide-react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { EmptyBlock, Page, PageHeader, QueryView, useFormat } from '@/components/kit';
@@ -9,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
 import { can, useClub, useClubActivities, useClubBookings, useDashboard } from '@/features/club/hooks';
 import { ClubOverview } from '@/features/club/overview';
+import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
 /**
@@ -58,6 +62,7 @@ export default function ClubDashboardPage() {
               </div>
               {/* Analytics need an active subscription (Q-07); the dashboard reports it to owners. */}
               {can(club.data, 'analytics.view') && d.subscription?.status === 'active' ? <ClubOverview clubId={clubId} /> : null}
+              {can(club.data, 'bookings.manage') ? <TodayCard clubId={clubId} base={base} /> : null}
               <div className="grid gap-4 md:grid-cols-2">
                 {!steps.every((s) => s.done) ? (
                   <Card data-testid="club-setup">
@@ -106,5 +111,64 @@ export default function ClubDashboardPage() {
         }}
       </QueryView>
     </Page>
+  );
+}
+
+/** Today's sessions first (UI-UX plan P3.2 on web): fill, check-ins and pending requests per session. */
+function TodayCard({ clubId, base }: { clubId: string; base: string }) {
+  const { m, f } = useI18n();
+  const c = m.clubSessions;
+  const fmt = useFormat();
+  const [range] = useState(() => {
+    const from = new Date();
+    from.setHours(0, 0, 0, 0);
+    const to = new Date(from);
+    to.setDate(to.getDate() + 1); // the next local midnight, also on a DST day
+    return { from: from.toISOString(), to: to.toISOString(), limit: 20 };
+  });
+  const today = useQuery({
+    queryKey: apiKey('/v1/clubs/{clubId}/sessions', { path: { clubId }, query: range }),
+    queryFn: () => unwrap(api().GET('/v1/clubs/{clubId}/sessions', { params: { path: { clubId }, query: range } })),
+    refetchInterval: 60_000,
+  });
+  const items = today.data?.data ?? [];
+  return (
+    <Card data-testid="club-today">
+      <CardHeader>
+        <CardTitle className="flex items-center justify-between gap-2">
+          {c.today}
+          <Link href={`${base}/sessions`} className="text-sm font-semibold text-accent-text underline-offset-4 hover:underline">
+            {c.title}
+          </Link>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {today.isPending ? (
+          <p className="text-sm text-muted-foreground">…</p>
+        ) : items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{c.noneDay}</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {items.map((s) => (
+              <li key={s.id}>
+                <Link href={`${base}/sessions/${s.id}`} className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 py-2 hover:bg-muted/50">
+                  <span className="w-16 font-semibold tabular-nums">{fmt.sessionTime(s.startsAt, s.timezone, { hour: '2-digit', minute: '2-digit' })}</span>
+                  <bdi className="min-w-0 flex-1 font-medium">{s.activity.title}</bdi>
+                  {s.status === 'cancelled' ? (
+                    <span className="text-sm text-muted-foreground">{c.cancelled}</span>
+                  ) : (
+                    <>
+                      <span className="text-sm">{f(c.booked, { n: fmt.number(s.capacity - s.availableSeats), cap: fmt.number(s.capacity) })}</span>
+                      <span className="text-sm text-muted-foreground">{f(c.checkedIn, { n: fmt.number(s.counts.checkedIn) })}</span>
+                      {s.counts.pending ? <StatusBadge domain="booking" status="pending" /> : null}
+                    </>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }

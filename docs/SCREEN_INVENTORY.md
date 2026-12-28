@@ -64,7 +64,7 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
 | E21 | My reviews | E | W N | `/me/reviews` | `/me/reviews` | |
 | E22 | My profile | E | W N | `/me` | `/(explorer)/(tabs)/profile` | Last tab (UX law 12). |
 | E23 | Edit profile | E C | W N | `/me/edit` | `/me/edit` | Avatar upload, phone, city, location. Pending and rejected avatars stay visible to the owner (BR-MED-3). |
-| E24 | Settings | E C A | W N | `/settings` | `/settings` | Language, appearance (light, dark or system), reduce transparency, interests. Stored on the device (G-06). |
+| E24 | Settings | E C A | W N | `/settings` | `/settings` | Language, appearance (light, dark or system), interests. Stored on the device (G-06). |
 | E25 | Sign-in and security | E C A | W N | `/settings/security` | `/settings/security` | Sessions, revoke, revoke others, change password, sign out. |
 | E26 | Blocked people | E | W N | `/settings/blocked` | `/settings/blocked` | |
 | E27 | Report (sheet) | E C | W N | sheet | sheet | Reusable for each target type: user, post, comment, story, message, club, activity, review or media. |
@@ -88,7 +88,7 @@ The `[permission]` column lists what the backend checks. The UI hides actions th
 | C08 | Activity editor | `activities.manage` | W N | `…/activities/new`, `…/activities/{id}/edit` | `/(club)/activity/[id]/edit` | Cover, category, location, price as information only, default capacity. Publishing is blocked with `CLUB_NOT_VERIFIED` or `ACTIVITY_INCOMPLETE`, and the reason is explained inline. |
 | C09 | Schedule | `activities.manage` | W N | `…/activities/{id}/schedule` | `/(club)/activity/[id]/schedule` | One-off sessions and weekly or daily series. Cancel a session with a reason. Publish and unpublish. Times are shown in the venue's timezone. |
 | C10 | Booking requests | `bookings.manage` | W N | `…/bookings?status=pending` | `/(club)/(tabs)/requests` | Approve and reject sit inside each row (UX law 10). Shows held seats (pending + approved) and free seats. A pending request already holds its seat (BR-BKG-2), so approving never fails on capacity; rejecting frees a seat for the waitlist. Phone numbers appear only on approved bookings (BR-BKG-9). |
-| C11 | Session roster | `bookings.manage` | W N | `…/sessions/{sessionId}` | `/(club)/session/[sessionId]` | Attendance (present, absent, excused), ticket check-in, announcement. |
+| C11 | Session roster | `bookings.manage` | W N | `…/sessions/{sessionId}` | `/(club)/session/[sessionId]` | Attendance (present, absent, excused), live checked-in count, find by name, ticket check-in (typed on both; camera QR scan on native), announcement. |
 | C12 | Session waitlist | `bookings.manage` | W N | `…/sessions/{sessionId}/waitlist` | `/(club)/session/[sessionId]/waitlist` | Offer a spot, remove an entry. |
 | C13 | Broadcast | `messaging` | W N | sheet on C09 or C11 | sheet | Sends a message to an activity's participants. Sends an Idempotency-Key. |
 | C14 | Members | `community.moderate` | W N | `…/members` | `/(club)/members` | Pending requests, approve or reject, remove members. |
@@ -104,6 +104,7 @@ The `[permission]` column lists what the backend checks. The UI hides actions th
 | C24 | Team | owner | W N | `…/team` | `/(club)/team` | Managers, permission matrix, invitations. |
 | C25 | Subscription | owner | W N | `…/subscription` | `/(club)/subscription` | Read-only status (inactive, active, past_due, canceled). No pricing, upgrade or billing (Q-07). |
 | C26 | Club settings | `club.profile` | W N | `…/settings` | `/(club)/settings` | Membership mode: open or approval. |
+| C27 | Sessions (week) | `bookings.manage` or `activities.manage` | W | `…/sessions` | (C03 shows today and tomorrow) | Seven days of sessions across activities with live bookings, check-ins, pending requests and waitlist; previous and next week (UI-UX plan P3.4). |
 
 ## 4. Admin (internal, web only: proposed FD-03)
 
@@ -133,4 +134,4 @@ Desktop and tablet get dense tables, and narrow screens get stacked rows. Each a
 |---|---|---|---|
 | X01 | Offline, API unreachable, maintenance | W N | Polls `health.ready` when the network is back. |
 | X02 | Not found, forbidden, error boundary | W N | Maps 404, 403 and 500 to localized states. A 404 never says whether the resource exists. |
-| X03 | Component gallery | W (`/dev/gallery`), N (`/dev/gallery`) | Development builds only. Shows glass and opaque materials, themes, RTL, states. Excluded from production builds. |
+| X03 | Component gallery | W (`/dev/gallery`), N (`/dev/gallery`) | Development builds only. Shows the solid surfaces, themes, RTL, states (FD-15). Excluded from production builds. |

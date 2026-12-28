@@ -3,10 +3,8 @@
 import { BanIcon, ChevronRightIcon, ShieldCheckIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Switch } from '@/components/ui/switch';
+import { FieldGroup } from '@/components/ui/field';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { LANG_COOKIE, switchLocalePath, type Locale } from '@/i18n';
 import { devGalleryEnabled } from '@/lib/env';
@@ -14,24 +12,12 @@ import { useI18n } from '@/lib/i18n-context';
 import { useRealtime } from '@/lib/realtime';
 import { useTheme, type ThemePreference } from '@/lib/theme';
 
-/** E24: language, appearance and transparency. Stored on this device (G-06: no server preference yet). */
+/** E24: language and appearance. Stored on this device (G-06: no server preference yet). */
 export default function SettingsPage() {
   const { m, locale } = useI18n();
-  const { theme, setTheme, material, setMaterial } = useTheme();
+  const { theme, setTheme } = useTheme();
   const pathname = usePathname();
   const realtime = useRealtime();
-  const [osReduced, setOsReduced] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-transparency: reduce)');
-    const update = () => setOsReduced(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
-
-  const reduced = material === 'opaque' || (material === 'auto' && osReduced);
-
   function changeLanguage(next: string) {
     if (next !== 'en' && next !== 'ar') return;
     document.cookie = `${LANG_COOKIE}=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
@@ -83,13 +69,6 @@ export default function SettingsPage() {
                 {m.settings.system}
               </ToggleGroupItem>
             </ToggleGroup>
-            <Field orientation="horizontal">
-              <FieldContent>
-                <FieldLabel htmlFor="reduce-transparency">{m.settings.transparency}</FieldLabel>
-                <FieldDescription>{m.settings.transparencyHint}</FieldDescription>
-              </FieldContent>
-              <Switch id="reduce-transparency" checked={reduced} onCheckedChange={(on) => setMaterial(on ? 'opaque' : 'glass')} />
-            </Field>
           </FieldGroup>
         </CardContent>
       </Card>

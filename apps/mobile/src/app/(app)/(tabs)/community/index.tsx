@@ -1,18 +1,22 @@
 import { apiKey, flattenPages, nextCursor, unwrap } from '@hobbi/api-client';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Empty, LoadMore } from '@/components/kit';
-import { Button, Notice, Screen } from '@/components/ui';
+import { Notice, Screen } from '@/components/ui';
 import { Composer, PostCard } from '@/features/community';
+import { NotificationsButton } from '@/components/notifications-button';
+import { SocialAction } from '@/features/social';
 import { StoriesRail } from '@/features/stories';
 import { useI18n } from '@/lib/i18n';
 import { api } from '@/lib/session';
+import { useTheme } from '@/lib/theme';
 
 /** E11 on native: the stories rail (E14), people search (E15), the feed and the composer. */
 export default function Community() {
   const { m, errorMessage } = useI18n();
+  const { colors } = useTheme();
   const [composing, setComposing] = useState(false);
   const feed = useInfiniteQuery({
     queryKey: apiKey('/v1/feed'),
@@ -22,12 +26,20 @@ export default function Community() {
   });
   const posts = flattenPages(feed.data?.pages);
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} contentStyle={{ paddingHorizontal: 20 }}>
+      <Stack.Screen options={{
+        headerLargeTitle: false,
+        headerTransparent: false,
+        headerStyle: { backgroundColor: colors.bg },
+        headerRight: () => (
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <SocialAction icon="compose" label={m.community.compose} onPress={() => setComposing(true)} testID="compose-open" />
+            <SocialAction icon="search" label={m.explore.findPeople} onPress={() => router.push('/people')} testID="find-people" />
+            <NotificationsButton />
+          </View>
+        ),
+      }} />
       <StoriesRail />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button title={m.community.compose} onPress={() => setComposing(true)} testID="compose-open" style={{ flex: 1 }} />
-        <Button variant="secondary" title={m.explore.findPeople} onPress={() => router.push('/people')} testID="find-people" style={{ flex: 1 }} />
-      </View>
       {feed.isPending ? (
         <ActivityIndicator accessibilityLabel={m.common.loading} />
       ) : feed.isError ? (

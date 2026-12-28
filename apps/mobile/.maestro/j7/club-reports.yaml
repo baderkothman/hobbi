@@ -12,6 +12,8 @@ appId: ${APP_ID}
     element:
       id: dashboard-reports
     direction: DOWN
+    centerElement: true
+- waitForAnimationToEnd
 - tapOn:
     id: dashboard-reports
 - extendedWaitUntil:

@@ -26,8 +26,14 @@ appId: ${APP_ID}
 - tapOn:
     id: booking-note
 - inputText: First time, bringing my own shoes.
-- hideKeyboard:
-    optional: true
+# iOS keeps the sheet's Send button above the keyboard (automaticallyAdjustKeyboardInsets), and Maestro's
+# hideKeyboard gesture would land on it. Android still dismisses the keyboard first.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard:
+          optional: true
 # No tap retry: the sheet swaps to "Request sent" as soon as the API answers, and a retry check that
 # looks for the vanished button fails the step after the request has already gone through.
 - tapOn:

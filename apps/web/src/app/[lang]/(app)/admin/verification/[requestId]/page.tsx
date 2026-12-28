@@ -91,7 +91,7 @@ export default function AdminVerificationReview() {
                 </CardContent>
               </Card>
               {open ? (
-                <div className="glass glass-chrome sticky bottom-3 flex flex-wrap items-center gap-3 rounded-[var(--hb-radius-l)] p-3">
+                <div className="surface sticky bottom-3 flex flex-wrap items-center gap-3 rounded-[var(--hb-radius-l)] p-3">
                   <Button onClick={() => approve.mutate()} disabled={approve.isPending} data-testid="verification-approve">
                     <ShieldCheckIcon data-icon="inline-start" aria-hidden />
                     {m.adminVerification.approve}

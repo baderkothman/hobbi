@@ -3,22 +3,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
-export type MaterialPreference = 'glass' | 'opaque' | 'auto';
 
 export const THEME_COOKIE = 'hobbi_theme';
-export const MATERIAL_COOKIE = 'hobbi_material';
 
 /**
- * Runs in <head> before first paint (no flash, no hydration mismatch): reads the saved preferences,
- * resolves "system", and sets `data-theme` / `data-material` on <html>. `auto` material leaves the
- * attribute off so `prefers-reduced-transparency` and the `@supports` fallback in tokens.css apply.
+ * Runs in <head> before first paint (no flash, no hydration mismatch): reads the saved theme,
+ * resolves "system", and sets `data-theme` on <html>.
  */
 export const themeBootstrapScript = `(function(){try{var c=document.cookie,d=document.documentElement;
 var t=(c.match(/(?:^|; )${THEME_COOKIE}=(light|dark|system)/)||[])[1]||'system';
-var m=(c.match(/(?:^|; )${MATERIAL_COOKIE}=(glass|opaque|auto)/)||[])[1]||'auto';
 var r=t==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;
-d.setAttribute('data-theme',r);d.setAttribute('data-theme-pref',t);
-if(m!=='auto')d.setAttribute('data-material',m);}catch(e){}})();`;
+d.setAttribute('data-theme',r);d.setAttribute('data-theme-pref',t);}catch(e){}})();`;
 
 function readCookie(name: string): string | undefined {
   return document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))?.[1];
@@ -30,9 +25,7 @@ function writeCookie(name: string, value: string) {
 interface ThemeContextValue {
   theme: ThemePreference;
   resolvedTheme: 'light' | 'dark';
-  material: MaterialPreference;
   setTheme(theme: ThemePreference): void;
-  setMaterial(material: MaterialPreference): void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -43,15 +36,12 @@ function systemDark() {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemePreference>('system');
-  const [material, setMaterialState] = useState<MaterialPreference>('auto');
   const [resolvedTheme, setResolved] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
     const t = readCookie(THEME_COOKIE);
-    const m = readCookie(MATERIAL_COOKIE);
     /* eslint-disable react-hooks/set-state-in-effect -- syncing with values only the browser knows */
     if (t === 'light' || t === 'dark' || t === 'system') setThemeState(t);
-    if (m === 'glass' || m === 'opaque' || m === 'auto') setMaterialState(m);
     setResolved(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -75,14 +65,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setThemeState(next);
   }, []);
 
-  const setMaterial = useCallback((next: MaterialPreference) => {
-    writeCookie(MATERIAL_COOKIE, next);
-    if (next === 'auto') document.documentElement.removeAttribute('data-material');
-    else document.documentElement.setAttribute('data-material', next);
-    setMaterialState(next);
-  }, []);
-
-  const value = useMemo(() => ({ theme, resolvedTheme, material, setTheme, setMaterial }), [theme, resolvedTheme, material, setTheme, setMaterial]);
+  const value = useMemo(() => ({ theme, resolvedTheme, setTheme }), [theme, resolvedTheme, setTheme]);
   return <ThemeContext value={value}>{children}</ThemeContext>;
 }
 

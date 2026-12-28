@@ -56,8 +56,20 @@ test.describe('J6: moderation and appeal', () => {
     expect(await seen()).toBeNull();
 
     const admin = await adminApi();
-    const caseFor = async (kind: 'initial' | 'appeal') =>
-      (await get<{ data: { id: string; media: { id: string } }[] }>(admin, `/v1/admin/moderation-cases?kind=${kind}&status=open&limit=100`)).data.find((c) => c.media.id === mediaId);
+    // The shared e2e database keeps every run's open cases (oldest first), so follow the cursor.
+    const caseFor = async (kind: 'initial' | 'appeal') => {
+      let cursor: string | null = null;
+      for (let i = 0; i < 50; i++) {
+        const page: { data: { id: string; media: { id: string } }[]; page: { hasMore: boolean; nextCursor: string | null } } = await get(
+          admin,
+          `/v1/admin/moderation-cases?kind=${kind}&status=open&limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+        );
+        const found = page.data.find((c) => c.media.id === mediaId);
+        if (found || !page.page.hasMore || !page.page.nextCursor) return found;
+        cursor = page.page.nextCursor;
+      }
+      return undefined;
+    };
     await expect.poll(async () => (await caseFor('initial'))?.id).toBeTruthy();
     const initialId = (await caseFor('initial'))!.id;
 

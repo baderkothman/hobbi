@@ -19,7 +19,13 @@ env:
     visible:
       id: discover-q
     timeout: 30000
-- tapOn: الإعدادات
+# Explorers reach Settings from the Profile tab (the Settings tab is for clubs).
+- tapOn: الملف
+- scrollUntilVisible:
+    element:
+      id: me-settings
+- tapOn:
+    id: me-settings
 - extendedWaitUntil:
     visible: المظهر
     timeout: 30000

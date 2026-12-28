@@ -10,9 +10,10 @@ import { VerifiedMark } from '@/components/kit';
 import { Button, Notice, Segmented, Text, TextField } from '@/components/ui';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { api } from '@/lib/session';
+import { api, useMe } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
 import { pickFile, uploadPicked } from '@/lib/upload';
+import { Avatar, SocialAction, SocialIcon } from './social';
 
 type Post = components['schemas']['PostView'];
 type Page = { data: Post[] };
@@ -58,30 +59,33 @@ export function PostCard({ post, link = true }: { post: Post; link?: boolean }) 
   const fmt = useFormat();
   const like = useLike();
   const pending = post.media.some((x) => x.status === 'pending_moderation');
+  const authorName = post.club?.name ?? post.author?.displayName;
+  const authorLink = post.club
+    ? { pathname: '/clubs/[clubId]' as const, params: { clubId: post.club.id } }
+    : post.author
+      ? { pathname: '/person/[userId]' as const, params: { userId: post.author.id } }
+      : null;
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]} testID="post">
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-        {post.club ? (
-          <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/clubs/[clubId]', params: { clubId: post.club!.id } })} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-            <Text weight="semibold">{post.club.name}</Text>
-            {post.club.verified ? <VerifiedMark /> : null}
+      <View style={styles.postHeader}>
+        {authorName && authorLink ? (
+          <Pressable accessibilityRole="link" onPress={() => router.push(authorLink)} style={styles.author}>
+            <Avatar name={authorName} url={post.club ? null : post.author?.avatar?.url} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Text weight="semibold" style={{ flexShrink: 1 }}>{authorName}</Text>
+                {post.club?.verified ? <VerifiedMark /> : null}
+              </View>
+              <Text size="xs" tone="muted">{fmt.date(post.createdAt)}</Text>
+            </View>
           </Pressable>
-        ) : post.author ? (
-          <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/person/[userId]', params: { userId: post.author!.id } })}>
-            <Text weight="semibold">{post.author.displayName}</Text>
-          </Pressable>
-        ) : null}
+        ) : <Text size="xs" tone="muted">{fmt.date(post.createdAt)}</Text>}
         {post.community && post.community.id !== post.club?.id ? (
-          <Text size="s" tone="muted">
-            {f(m.community.inCommunity, { club: post.community.name })}
-          </Text>
+          <Text size="s" tone="muted">{f(m.community.inCommunity, { club: post.community.name })}</Text>
         ) : null}
-        <Text size="xs" tone="muted">
-          {fmt.date(post.createdAt)}
-        </Text>
       </View>
       {post.body ? <Text>{post.body}</Text> : null}
-      {post.media.map((x) => (x.url ? <Image key={x.mediaId} source={{ uri: x.url }} style={[styles.image, x.status === 'pending_moderation' && { opacity: 0.6 }]} contentFit="cover" accessibilityIgnoresInvertColors /> : null))}
+      {post.media.map((x) => (x.url ? <Image key={x.mediaId} source={{ uri: x.url, cacheKey: x.mediaId }} style={[styles.image, x.status === 'pending_moderation' && { opacity: 0.6 }]} contentFit="cover" accessibilityIgnoresInvertColors /> : null))}
       {pending ? (
         <View testID="media-in-review">
           <Notice text={m.community.inReview} />
@@ -106,9 +110,10 @@ export function PostCard({ post, link = true }: { post: Post; link?: boolean }) 
           accessibilityRole="link"
           disabled={!link}
           onPress={() => router.push({ pathname: '/post/[postId]', params: { postId: post.id } })}
-          style={{ minHeight: 44, justifyContent: 'center' }}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
           testID="post-open"
         >
+          <SocialIcon name="comment" color={colors.ink} />
           <Text size="s">{f(m.community.comments, { n: fmt.number(post.commentCount) })}</Text>
         </Pressable>
       </View>
@@ -127,14 +132,15 @@ export function Composer({ community, actAs, visible, onClose }: { community?: {
   const { m, f, errorMessage } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const me = useMe();
   const queryClient = useQueryClient();
   const [body, setBody] = useState('');
   const [visibility, setVisibility] = useState<Visibility>(community ? 'members' : 'public');
-  const [media, setMedia] = useState<MediaView[]>([]);
+  const [media, setMedia] = useState<{ media: MediaView; preview: string }[]>([]);
   const [uploading, setUploading] = useState(false);
   const publish = useMutation({
     mutationFn: () =>
-      unwrap(api.POST('/v1/posts', { body: { body: body.trim(), visibility, ...(community ? { communityClubId: community.id } : {}), ...(community && actAs ? { actingClubId: community.id } : {}), mediaIds: media.map((x) => x.id) } })),
+      unwrap(api.POST('/v1/posts', { body: { body: body.trim(), visibility, ...(community ? { communityClubId: community.id } : {}), ...(community && actAs ? { actingClubId: community.id } : {}), mediaIds: media.map((x) => x.media.id) } })),
     onSuccess: async () => {
       setBody('');
       setMedia([]);
@@ -148,7 +154,7 @@ export function Composer({ community, actAs, visible, onClose }: { community?: {
       if (!picked) return;
       setUploading(true);
       const uploaded = await uploadPicked(picked, 'post', actAs && community ? community.id : undefined);
-      setMedia((list) => [...list, uploaded].slice(0, MAX_IMAGES));
+      setMedia((list) => [...list, { media: uploaded, preview: picked.uri }].slice(0, MAX_IMAGES));
     } catch (e) {
       Alert.alert(errorMessage(e));
     } finally {
@@ -158,10 +164,19 @@ export function Composer({ community, actAs, visible, onClose }: { community?: {
   const options: Visibility[] = community ? ['members', 'followers', 'public'] : ['public', 'followers'];
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled">
-        <Text size="xl" weight="semibold" accessibilityRole="header">
-          {community ? f(m.community.composeIn, { club: community.name }) : m.community.compose}
-        </Text>
+      <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
+        <View style={styles.composerHeader}>
+          <SocialAction icon="close" label={m.common.cancel} onPress={onClose} />
+          <Text size="xl" weight="semibold" accessibilityRole="header" style={{ flex: 1 }}>
+            {community ? f(m.community.composeIn, { club: community.name }) : m.community.compose}
+          </Text>
+        </View>
+        {me.data && !actAs ? (
+          <View style={styles.author}>
+            <Avatar name={me.data.displayName} url={me.data.avatar?.url} />
+            <Text weight="semibold" style={{ flex: 1 }}>{me.data.displayName}</Text>
+          </View>
+        ) : null}
         {publish.error ? <Notice tone="danger" text={errorMessage(publish.error)} /> : null}
         <TextField label={m.community.body} value={body} onChangeText={setBody} maxLength={5000} multiline style={{ minHeight: 120, textAlignVertical: 'top', paddingTop: 12 }} testID="compose-body" />
         <Text weight="semibold" size="s">
@@ -174,18 +189,26 @@ export function Composer({ community, actAs, visible, onClose }: { community?: {
             <Text size="s" testID="compose-media-count">
               {f(m.community.imagesAdded, { n: String(media.length), max: String(MAX_IMAGES) })}
             </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {media.map(({ media: item, preview }) => (
+                <Image key={item.id} source={{ uri: preview }} style={styles.preview} contentFit="cover" accessibilityIgnoresInvertColors />
+              ))}
+            </ScrollView>
             <Notice text={m.community.inReview} />
             <Button variant="ghost" title={m.community.clearImages} onPress={() => setMedia([])} />
           </View>
         ) : null}
         <Button title={m.community.publish} loading={publish.isPending} disabled={(!body.trim() && media.length === 0) || uploading} onPress={() => publish.mutate()} testID="compose-publish" />
-        <Button variant="ghost" title={m.common.cancel} onPress={onClose} />
       </ScrollView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 10 },
-  image: { width: '100%', aspectRatio: 1, borderRadius: 14 },
+  card: { borderRadius: 12, borderWidth: 1, padding: 14, gap: 12 },
+  postHeader: { gap: 4 },
+  author: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  image: { width: '100%', aspectRatio: 4 / 3, borderRadius: 10 },
+  composerHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  preview: { width: 96, height: 96, borderRadius: 10 },
 });

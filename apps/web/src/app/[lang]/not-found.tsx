@@ -14,7 +14,7 @@ export default async function NotFound() {
       <ArchArt />
       <h1 className="text-2xl font-semibold">{m.states.notFoundTitle}</h1>
       <p className="text-muted-foreground">{m.states.notFoundBody}</p>
-      <Link href={`/${l}/home`} className={buttonVariants()}>
+      <Link href={`/${l}`} className={buttonVariants()}>
         {m.states.home}
       </Link>
     </main>

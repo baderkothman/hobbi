@@ -112,7 +112,7 @@ function ProfileForm({ club }: { club: Club }) {
           </Field>
           <Field>
             <FieldLabel htmlFor="club-phone">{m.clubManage.contactPhone}</FieldLabel>
-            <Input id="club-phone" type="tel" value={form.contactPhone} onChange={set('contactPhone')} dir="ltr" placeholder="+36301234567" data-testid="club-profile-phone" />
+            <Input id="club-phone" type="tel" value={form.contactPhone} onChange={set('contactPhone')} dir="ltr" placeholder="+96171123456" data-testid="club-profile-phone" />
           </Field>
         </div>
         <Field>

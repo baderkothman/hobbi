@@ -11,6 +11,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nProvider } from '@/lib/i18n';
+import { OfflineStart } from '@/features/offline-start';
+import { isOffline } from '@/features/tickets';
 import { createQueryClient, SessionProvider, useMe, useSession } from '@/lib/session';
 import { ThemeProvider, useTheme } from '@/lib/theme';
 
@@ -71,7 +73,13 @@ function Gate() {
   const { scheme, colors } = useTheme();
   const me = useMe(status === 'signedIn');
   const account = me.data;
-  const ready = status === 'signedOut' || (status === 'signedIn' && (account || me.isError));
+  // Signed in on this device, but the account can't be loaded for lack of a connection: offer the
+  // saved tickets instead of the welcome screen (UI-UX plan P2.1). Sticky until the account loads or
+  // the session ends: a retry puts the query back to pending, which must not bounce the person away.
+  const [offline, setOffline] = useState(false);
+  if (!offline && status === 'signedIn' && !account && me.isError && isOffline(me.error)) setOffline(true);
+  if (offline && (status !== 'signedIn' || account)) setOffline(false);
+  const ready = status === 'signedOut' || (status === 'signedIn' && (account || me.isError || offline));
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -90,6 +98,8 @@ function Gate() {
   }, [pending, member]);
 
   if (!ready) return null;
+  // Rendered in place of the navigator: no route is needed, and nothing behind it is reachable offline anyway.
+  if (offline) return <OfflineStart onRetry={() => void me.refetch()} retrying={me.isFetching} />;
 
   return (
     <>

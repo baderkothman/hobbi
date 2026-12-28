@@ -93,7 +93,7 @@ export function PostCard({ post, link = true }: { post: Post; link?: boolean }) 
           {post.media.map((x) =>
             x.url ? (
               // eslint-disable-next-line @next/next/no-img-element -- signed, expiring URLs
-              <img key={x.mediaId} src={x.url} alt="" className={cn('aspect-square w-full rounded-[var(--hb-radius-m)] object-cover', x.status === 'pending_moderation' && 'opacity-60')} />
+              <img key={x.mediaId} src={x.url} alt="" loading="lazy" decoding="async" className={cn('aspect-square w-full rounded-[var(--hb-radius-m)] object-cover', x.status === 'pending_moderation' && 'opacity-60')} />
             ) : null,
           )}
         </div>
@@ -109,7 +109,7 @@ export function PostCard({ post, link = true }: { post: Post; link?: boolean }) 
           type="button"
           onClick={() => like.mutate(post)}
           aria-pressed={post.viewer.liked}
-          aria-label={post.viewer.liked ? m.community.unlike : m.community.like}
+          aria-label={`${m.community.like}, ${f(m.community.likes, { n: fmt.number(post.likeCount) })}`}
           className="inline-flex min-h-11 items-center gap-1.5"
           data-testid="post-like"
         >

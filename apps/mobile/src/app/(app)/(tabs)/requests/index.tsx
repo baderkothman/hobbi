@@ -1,10 +1,11 @@
 import { apiKey, flattenPages, nextCursor, unwrap, type components } from '@hobbi/api-client';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 import { Empty, LoadMore } from '@/components/kit';
 import { Button, Card, Notice, Screen, Segmented, StatusBadge, Text, TextField } from '@/components/ui';
+import { useMyClub } from '@/features/club';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { api } from '@/lib/session';
@@ -16,7 +17,7 @@ type Filter = 'pending' | 'approved' | 'all';
  * C10 on native, oldest first. Approve and Reject sit inside each request (UX law 10), with no
  * optimistic update. A pending request already holds its seat (BR-BKG-2). Phone numbers appear only
  * when the API returns them, on approved bookings (BR-BKG-9). Each row links to its session roster
- * (C11). Uses the account's first club; the club switcher (C02) is not built on native yet.
+ * (C11). Acts on the club chosen in the dashboard's switcher (C02).
  */
 export default function Requests() {
   const { m, f, errorMessage } = useI18n();
@@ -27,8 +28,9 @@ export default function Requests() {
   const [filter, setFilter] = useState<Filter>(sessionId ? 'all' : 'pending');
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [reason, setReason] = useState('');
-  const clubs = useQuery({ queryKey: apiKey('/v1/me/clubs'), queryFn: () => unwrap(api.GET('/v1/me/clubs')) });
-  const clubId = clubs.data?.data[0]?.id;
+  // The club chosen in the dashboard's switcher (C02), as everywhere else; not just the first one.
+  const clubs = useMyClub();
+  const clubId = clubs.club?.id;
   const query = { ...(filter === 'all' ? {} : { status: filter }), ...(sessionId ? { sessionId } : {}) };
   const bookings = useInfiniteQuery({
     queryKey: apiKey('/v1/clubs/{clubId}/bookings', { path: { clubId: clubId ?? '' }, query }),

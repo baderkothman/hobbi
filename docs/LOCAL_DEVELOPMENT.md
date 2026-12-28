@@ -93,7 +93,7 @@ npx expo start            # i = iOS simulator, a = Android emulator, or scan the
 - Without `EXPO_PUBLIC_API_URL`, the app calls the API on the machine running Metro (`hostUri`) at port 3002.
 - **Physical phone:** join the same Wi-Fi as the computer; no IP address needs to be configured. The API already binds `0.0.0.0`, and native requests send no `Origin`, so `CORS_ORIGINS` doesn't apply.
 - **Android emulator:** `adb reverse tcp:8081 tcp:8081 && adb reverse tcp:3002 tcp:3002`.
-- **Development builds:** these are needed for right-to-left layout switching, push notifications and on-device iOS 26 glass. They are blocked until the iOS bundle id and Android package are chosen (FD-08).
+- **Development builds:** these are needed for right-to-left layout switching and push notifications. They are blocked until the iOS bundle id and Android package are chosen (FD-08).
 - Don't start Metro with `CI=1` while editing code. It disables file watching, so the app keeps running the bundle from when Metro started.
 
 **Tests:**

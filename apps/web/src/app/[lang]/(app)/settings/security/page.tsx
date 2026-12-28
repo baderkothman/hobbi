@@ -102,7 +102,7 @@ function DeleteAccount() {
               {m.deleteAccount.submit}
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent className="glass glass-thick">
+          <AlertDialogContent className="surface surface-raised">
             <AlertDialogHeader>
               <AlertDialogTitle>{m.deleteAccount.confirmTitle}</AlertDialogTitle>
               <AlertDialogDescription>{m.deleteAccount.confirmBody}</AlertDialogDescription>
@@ -188,7 +188,7 @@ function Sessions() {
             <AlertDialogTrigger asChild>
               <Button variant="destructive">{m.security.revokeOthers}</Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="glass glass-thick">
+            <AlertDialogContent className="surface surface-raised">
               <AlertDialogHeader>
                 <AlertDialogTitle>{m.security.revokeOthersTitle}</AlertDialogTitle>
                 <AlertDialogDescription>{m.security.revokeOthersBody}</AlertDialogDescription>

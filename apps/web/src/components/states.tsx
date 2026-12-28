@@ -57,7 +57,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 export function PageSkeleton() {
   const { m } = useI18n();
   return (
-    <div aria-busy="true" aria-label={m.common.loading} className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-8">
+    <div role="status" aria-busy="true" aria-label={m.common.loading} className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-8">
       <Skeleton className="h-8 w-1/3" />
       <Skeleton className="h-28 w-full rounded-[var(--hb-radius-l)]" />
       <Skeleton className="h-28 w-full rounded-[var(--hb-radius-l)]" />
@@ -66,7 +66,7 @@ export function PageSkeleton() {
   );
 }
 
-/** A chrome-glass banner while the browser is offline. */
+/** A sticky banner while the browser is offline. */
 export function OfflineBanner() {
   const { m } = useI18n();
   const [offline, setOffline] = useState(false);
@@ -82,7 +82,7 @@ export function OfflineBanner() {
   }, []);
   if (!offline) return null;
   return (
-    <div role="status" className="glass glass-chrome sticky top-0 z-[var(--hb-z-overlay)] flex items-center justify-center gap-2 px-4 py-2 text-sm">
+    <div role="status" className="surface sticky top-0 z-[var(--hb-z-overlay)] flex items-center justify-center gap-2 px-4 py-2 text-sm">
       <WifiOffIcon className="size-4" aria-hidden />
       {m.session.offline}
     </div>

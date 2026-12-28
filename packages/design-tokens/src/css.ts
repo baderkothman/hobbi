@@ -3,7 +3,6 @@ import {
   categorySlugs,
   font,
   fontSize,
-  materials,
   motion,
   radius,
   shadows,
@@ -17,43 +16,15 @@ const kebab = (s: string) => s.replace(/([a-z])([A-Z0-9])/g, '$1-$2').toLowerCas
 
 function themeVars(theme: ThemeName): string[] {
   const c: ThemeColors = themes[theme];
-  const m = materials[theme];
   const s = shadows[theme];
   const lines = Object.entries(c).map(([k, v]) => `--hb-${kebab(k)}: ${v};`);
-  lines.push(
-    `--hb-glass-chrome: ${m.chrome.fill};`,
-    `--hb-glass-regular: ${m.regular.fill};`,
-    `--hb-glass-thick: ${m.thick.fill};`,
-    `--hb-glass-rim: ${m.rim};`,
-    `--hb-glass-highlight: ${m.highlight};`,
-    `--hb-glass-specular: ${m.specular};`,
-    `--hb-shadow-1: ${s.s1};`,
-    `--hb-shadow-2: ${s.s2};`,
-    `--hb-shadow-3: ${s.s3};`,
-    `--hb-blur-chrome: ${m.chrome.blur}px;`,
-    `--hb-blur-regular: ${m.regular.blur}px;`,
-    `--hb-blur-thick: ${m.thick.blur}px;`,
-    `--hb-glass-saturate: ${m.saturate};`,
-  );
+  lines.push(`--hb-shadow-1: ${s.s1};`, `--hb-shadow-2: ${s.s2};`, `--hb-shadow-3: ${s.s3};`);
   for (const slug of categorySlugs) {
     const cc = categoryColors(slug, theme);
     lines.push(`--hb-cat-${slug}-bg: ${cc.bg};`, `--hb-cat-${slug}-ink: ${cc.ink};`);
   }
   return lines;
 }
-
-const OPAQUE = [
-  '--hb-glass-chrome: var(--hb-surface);',
-  '--hb-glass-regular: var(--hb-surface);',
-  '--hb-glass-thick: var(--hb-surface);',
-  '--hb-glass-rim: var(--hb-line);',
-  '--hb-glass-highlight: transparent;',
-  '--hb-glass-specular: transparent;',
-  '--hb-blur-chrome: 0px;',
-  '--hb-blur-regular: 0px;',
-  '--hb-blur-thick: 0px;',
-  '--hb-glass-saturate: 1;',
-];
 
 const block = (selector: string, lines: string[], indent = '') =>
   `${indent}${selector} {\n${lines.map((l) => `${indent}  ${l}`).join('\n')}\n${indent}}`;
@@ -63,8 +34,7 @@ const block = (selector: string, lines: string[], indent = '') =>
  * - `:root` holds theme-independent tokens and the light theme.
  * - Dark applies with `data-theme="dark"`, or with the OS preference when no explicit choice is set.
  *   Theme attributes work on any element, so a subtree (the component gallery) can show another theme.
- * - Opaque material applies with `data-material="opaque"`, with `prefers-reduced-transparency`
- *   (unless the person explicitly chose glass), and wherever backdrop-filter is unsupported.
+ * There are no material variants: every surface is solid (FD-15).
  */
 export function tokensCss(): string {
   const constant = [
@@ -83,9 +53,6 @@ export function tokensCss(): string {
     block(':root,\n[data-theme="light"]', [...themeVars('light'), 'color-scheme: light;']),
     block('[data-theme="dark"]', dark),
     `@media (prefers-color-scheme: dark) {\n${block(':root:not([data-theme="light"])', dark, '  ')}\n}`,
-    block('[data-material="opaque"]', OPAQUE),
-    `@media (prefers-reduced-transparency: reduce) {\n${block(':root:not([data-material="glass"])', OPAQUE, '  ')}\n}`,
-    `@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {\n${block(':root,\n  [data-theme]', OPAQUE, '  ')}\n}`,
     '',
   ].join('\n\n');
 }

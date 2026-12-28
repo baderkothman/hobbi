@@ -21,9 +21,11 @@ async function report(page: Page, trigger: string, reason: string, details: stri
 /** Opens a report from AD11, paging with "Load more" because the shared e2e database keeps older reports. */
 async function openFromQueue(admin: Page, reportId: string) {
   const link = admin.locator(`a[href$="/admin/reports/${reportId}"]`);
-  for (let i = 0; i < 20 && !(await link.isVisible()); i++) {
+  // The queue grows with every run. "Load more" is disabled while a page loads and removed after the
+  // last one, so an unbounded click could wait for a button that never comes back: bound it and retry.
+  for (let i = 0; i < 60 && !(await link.isVisible()); i++) {
     const more = admin.getByRole('button', { name: /load more/i });
-    if (await more.isVisible()) await more.click();
+    if (await more.isVisible()) await more.click({ timeout: 5_000 }).catch(() => undefined);
     else await admin.waitForTimeout(500);
   }
   // AD11 lists it; open it by its link's URL, since "Load more" can still be reflowing the list.

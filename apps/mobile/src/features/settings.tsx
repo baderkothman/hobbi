@@ -2,8 +2,10 @@ import { apiKey, unwrap } from '@hobbi/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { I18nManager, Pressable, Switch, View } from 'react-native';
+import { I18nManager, Pressable, StyleSheet } from 'react-native';
 import { ArchArt, Button, Card, Notice, Screen, Segmented, Text } from '@/components/ui';
+import { AccountGroup, LinkGroup, LinkRow, accountContent } from '@/features/explorer-account-ui';
+import { useSelectedClubId } from '@/features/club-picker';
 import { useI18n } from '@/lib/i18n';
 import { useRealtime } from '@/lib/realtime';
 import { api, useMe, useSession } from '@/lib/session';
@@ -23,13 +25,15 @@ export function SettingsScreen() {
   const [restart, setRestart] = useState(false);
   const isClub = me.data?.accountType === 'club';
   const clubs = useQuery({ queryKey: apiKey('/v1/me/clubs'), queryFn: () => unwrap(api.GET('/v1/me/clubs')), enabled: isClub });
+  const selectedId = useSelectedClubId().data;
+  const club = clubs.data?.data.find((c) => c.id === selectedId) ?? clubs.data?.data[0];
 
   return (
-    <Screen>
+    <Screen contentStyle={isClub ? undefined : accountContent}>
       {isClub ? (
         clubs.data && clubs.data.data.length > 0 ? (
           <Card>
-            <Text weight="semibold">{clubs.data.data[0]?.name}</Text>
+            <Text weight="semibold">{club?.name}</Text>
           </Card>
         ) : clubs.isSuccess ? (
           <Card style={{ alignItems: 'center' }}>
@@ -44,8 +48,9 @@ export function SettingsScreen() {
         ) : null
       ) : null}
 
-      <Card>
-        <Text weight="semibold" size="l" accessibilityRole="header">
+      {!isClub ? <Text size="l" weight="semibold" accessibilityRole="header">{m.explore.preferences}</Text> : null}
+      <Card style={isClub ? undefined : styles.preference}>
+        <Text weight="semibold" size={isClub ? 'l' : 'm'} accessibilityRole="header">
           {m.settings.language}
         </Text>
         <Text tone="muted" size="s">
@@ -66,8 +71,8 @@ export function SettingsScreen() {
         {restart || rtl !== I18nManager.isRTL ? <Notice text={m.settings.restartNeeded} /> : null}
       </Card>
 
-      <Card>
-        <Text weight="semibold" size="l" accessibilityRole="header">
+      <Card style={isClub ? undefined : styles.preference}>
+        <Text weight="semibold" size={isClub ? 'l' : 'm'} accessibilityRole="header">
           {m.settings.appearance}
         </Text>
         <Segmented<ThemePreference>
@@ -80,37 +85,31 @@ export function SettingsScreen() {
           ]}
           onChange={theme.setPreference}
         />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text weight="medium">{m.settings.transparency}</Text>
-            <Text tone="muted" size="s">
-              {m.settings.transparencyHint}
-            </Text>
-          </View>
-          <Switch
-            testID="reduce-transparency"
-            accessibilityLabel={m.settings.transparency}
-            value={theme.reduceTransparency}
-            onValueChange={(on) => theme.setMaterialPreference(on ? 'opaque' : 'glass')}
-            trackColor={{ true: theme.colors.primary, false: theme.colors.lineStrong }}
-          />
-        </View>
       </Card>
 
-      <Link href="/(app)/security" asChild>
-        <Pressable accessibilityRole="link" style={{ minHeight: 52, justifyContent: 'center' }}>
-          <Text tone="accent" weight="semibold">
-            {m.settings.securityLink}
-          </Text>
-        </Pressable>
-      </Link>
-      <Link href="/(app)/blocked" asChild>
-        <Pressable accessibilityRole="link" style={{ minHeight: 52, justifyContent: 'center' }} testID="settings-blocked">
-          <Text tone="accent" weight="semibold">
-            {m.safety.blockedTitle}
-          </Text>
-        </Pressable>
-      </Link>
+      {isClub ? (
+        <>
+          {/* Stitch M10: a grouped list instead of loose links. */}
+          <LinkGroup title={m.explore.account}>
+            <LinkRow href="/(app)/security" label={m.settings.securityLink} />
+            <LinkRow href="/(app)/blocked" label={m.safety.blockedTitle} testID="settings-blocked" />
+          </LinkGroup>
+        </>
+      ) : (
+        <>
+          <AccountGroup>
+            <LinkRow href="/interests" label={m.explore.interests} />
+          </AccountGroup>
+          <Text size="l" weight="semibold" accessibilityRole="header">{m.explore.privacy}</Text>
+          <AccountGroup>
+            <LinkRow href="/(app)/blocked" label={m.safety.blockedTitle} testID="settings-blocked" />
+          </AccountGroup>
+          <Text size="l" weight="semibold" accessibilityRole="header">{m.explore.account}</Text>
+          <AccountGroup>
+            <LinkRow href="/(app)/security" label={m.settings.securityLink} />
+          </AccountGroup>
+        </>
+      )}
       {__DEV__ ? (
         <Link href="/dev/gallery" asChild>
           <Pressable accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>
@@ -127,3 +126,7 @@ export function SettingsScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  preference: { borderRadius: 12, elevation: 0, shadowOpacity: 0 },
+});

@@ -1,8 +1,11 @@
 import { apiKey, flattenPages, nextCursor, unwrap } from '@hobbi/api-client';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { Empty, LoadMore } from '@/components/kit';
-import { Button, Card, Notice, Screen, Text } from '@/components/ui';
+import { Button, Notice, Screen, Text } from '@/components/ui';
+import { AccountGroup, accountContent } from '@/features/explorer-account-ui';
+import { Avatar } from '@/features/social';
+import { useTheme } from '@/lib/theme';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { api } from '@/lib/session';
@@ -11,6 +14,7 @@ import { api } from '@/lib/session';
 export default function Blocked() {
   const { m, f, errorMessage } = useI18n();
   const fmt = useFormat();
+  const { colors } = useTheme();
   const queryClient = useQueryClient();
   const blocks = useInfiniteQuery({
     queryKey: apiKey('/v1/me/blocks'),
@@ -28,7 +32,7 @@ export default function Blocked() {
   });
   const list = flattenPages(blocks.data?.pages);
   return (
-    <Screen>
+    <Screen contentStyle={accountContent}>
       <Text tone="muted">{m.safety.blockedLead}</Text>
       {blocks.isPending ? (
         <ActivityIndicator accessibilityLabel={m.common.loading} />
@@ -40,19 +44,37 @@ export default function Blocked() {
       ) : list.length === 0 ? (
         <Empty title={m.safety.blockedEmpty} body={m.safety.blockedEmptyBody} testID="blocked-empty" />
       ) : (
-        list.map((b) => (
-          <Card key={b.id} testID="blocked-person" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text weight="semibold">{b.displayName}</Text>
-              <Text size="s" tone="muted">
-                {f(m.safety.blockedSince, { time: fmt.date(b.blockedAt) })}
-              </Text>
+        <AccountGroup>
+          {list.map((b, index) => (
+            <View key={b.id} testID="blocked-person" style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line }]}>
+              <Avatar name={b.displayName} size={40} />
+              <View style={styles.person}>
+                <Text weight="semibold">{b.displayName}</Text>
+                {b.username ? <Text size="s" tone="muted">{`@${b.username}`}</Text> : null}
+                <Text size="s" tone="muted">{f(m.safety.blockedSince, { time: fmt.date(b.blockedAt, { dateStyle: 'medium' }) })}</Text>
+              </View>
+              <Button
+                variant="secondary"
+                title={m.safety.unblock}
+                disabled={unblock.isPending}
+                onPress={() => Alert.alert(f(m.safety.unblockTitle, { name: b.displayName }), m.safety.unblockBody, [
+                  { text: m.common.cancel, style: 'cancel' },
+                  { text: m.safety.confirmUnblock, onPress: () => unblock.mutate(b) },
+                ])}
+                testID="unblock"
+                style={styles.unblock}
+              />
             </View>
-            <Button variant="secondary" title={m.safety.unblock} disabled={unblock.isPending} onPress={() => unblock.mutate(b)} testID="unblock" />
-          </Card>
-        ))
+          ))}
+        </AccountGroup>
       )}
       <LoadMore query={blocks} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 8, padding: 12 },
+  person: { flex: 1, minWidth: 92, gap: 2 },
+  unblock: { paddingHorizontal: 12 },
+});

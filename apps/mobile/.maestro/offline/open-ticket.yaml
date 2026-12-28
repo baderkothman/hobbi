@@ -1,0 +1,22 @@
+# P2.1 step 1: with the API reachable, the approved ticket opens from Next up and is saved on the phone.
+appId: ${APP_ID}
+---
+- runFlow: ../launch-subflow.yaml
+- runFlow: ../sign-in-subflow.yaml
+- extendedWaitUntil:
+    visible:
+      id: discover-q
+    timeout: 60000
+- tapOn: Bookings
+- extendedWaitUntil:
+    visible:
+      id: next-up-ticket
+    timeout: 20000
+- tapOn:
+    id: next-up-ticket
+- extendedWaitUntil:
+    visible:
+      id: ticket-offline-ready
+    timeout: 20000
+- assertVisible: ".*${TITLE}.*"
+- takeScreenshot: screenshots/offline-ticket-saved

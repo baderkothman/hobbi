@@ -29,7 +29,7 @@ function QrCode({ value, label }: { value: string; label: string }) {
 }
 
 /**
- * E09: opaque material and full contrast so the code scans in sunlight (FD-05). The QR always renders
+ * E09: a solid surface at full contrast so the code scans in sunlight (FD-05). The QR always renders
  * black on white, whatever the theme.
  */
 export default function TicketPage() {
@@ -46,7 +46,7 @@ export default function TicketPage() {
       <PageHeader title={m.ticket.title} backHref={`/${locale}/bookings/${bookingId}`} />
       <QueryView query={ticket}>
         {(t) => (
-          <div data-material="opaque" className="mx-auto flex w-full max-w-sm flex-col items-center gap-4 rounded-[var(--hb-radius-xl)] border border-border bg-background p-6 text-center">
+          <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-4 rounded-[var(--hb-radius-xl)] border border-border bg-background p-6 text-center">
             <p className="text-xl font-semibold">
               <bdi>{t.activity.title}</bdi>
             </p>

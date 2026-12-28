@@ -158,7 +158,7 @@ function ClubStories({ clubId }: { clubId: string }) {
             <li key={s.id} className="flex w-32 shrink-0 flex-col gap-1" data-testid="club-story">
               {s.media.url ? (
                 // eslint-disable-next-line @next/next/no-img-element -- signed, expiring URLs
-                <img src={s.media.url} alt={s.caption ?? ''} className="aspect-[9/16] w-full rounded-[var(--hb-radius-m)] object-cover" />
+                <img src={s.media.url} alt={s.caption ?? ''} loading="lazy" decoding="async" className="aspect-[9/16] w-full rounded-[var(--hb-radius-m)] object-cover" />
               ) : (
                 <div className="aspect-[9/16] w-full rounded-[var(--hb-radius-m)] bg-muted" />
               )}

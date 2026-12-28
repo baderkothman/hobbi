@@ -6,6 +6,7 @@ import type {
   ClubBookingsQuery,
   CreateBookingRequest,
   MyBookingsQuery,
+  ParticipationList,
   TicketView,
 } from '@hobbi/validation';
 import { ProblemException } from '../../common/http/problem.exception.js';
@@ -13,7 +14,7 @@ import { Cursors } from '../../common/pagination/cursor.js';
 import { DRIZZLE, type Database, type Transaction } from '../../database/database.module.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { isUniqueViolation } from '../../database/errors.js';
-import { activities, activitySessions, bookings, clubLocations, userProfiles, waitlistEntries } from '../../database/schema/index.js';
+import { activities, activitySessions, attendanceRecords, bookings, clubLocations, userProfiles, waitlistEntries } from '../../database/schema/index.js';
 import { transactionWithRetry } from '../../database/transactions.js';
 import type { Principal } from '../auth/principal.js';
 import { ClubAccess, hasPermission } from '../clubs/club-access.service.js';
@@ -290,6 +291,57 @@ export class BookingsService {
       stamp: new Date(),
       cancelled: view!.session.status === 'cancelled',
     });
+  }
+
+  /**
+   * Where the explorer stands on each session: their latest booking (with attendance) and latest
+   * waitlist entry. One query per table for the whole batch; untouched sessions are left out. The
+   * server decides state, so every surface shows the same thing (UI-UX plan P0.1).
+   */
+  async participation(user: Principal, sessionIds: string[]): Promise<ParticipationList> {
+    const ids = [...new Set(sessionIds)];
+    const [bookingRows, entryRows] = await Promise.all([
+      this.db
+        .selectDistinctOn([bookings.sessionId], {
+          sessionId: bookings.sessionId,
+          id: bookings.id,
+          status: bookings.status,
+          attendance: attendanceRecords.status,
+        })
+        .from(bookings)
+        .leftJoin(attendanceRecords, eq(attendanceRecords.bookingId, bookings.id))
+        .where(and(eq(bookings.explorerId, user.id), inArray(bookings.sessionId, ids)))
+        .orderBy(bookings.sessionId, desc(bookings.createdAt), desc(bookings.id)),
+      this.db
+        .selectDistinctOn([waitlistEntries.sessionId], {
+          sessionId: waitlistEntries.sessionId,
+          id: waitlistEntries.id,
+          status: waitlistEntries.status,
+          offerExpiresAt: waitlistEntries.offerExpiresAt,
+          position: sql<number | null>`CASE WHEN ${waitlistEntries.status} = 'waiting' THEN (
+            SELECT count(*)::int + 1 FROM waitlist_entries w
+            WHERE w.session_id = ${waitlistEntries.sessionId} AND w.status = 'waiting'
+              AND (w.created_at, w.id) < (${waitlistEntries.createdAt}, ${waitlistEntries.id})
+          ) END`,
+        })
+        .from(waitlistEntries)
+        .where(and(eq(waitlistEntries.userId, user.id), inArray(waitlistEntries.sessionId, ids)))
+        .orderBy(waitlistEntries.sessionId, desc(waitlistEntries.createdAt), desc(waitlistEntries.id)),
+    ]);
+    const booking = new Map(bookingRows.map((r) => [r.sessionId, r]));
+    const entry = new Map(entryRows.map((r) => [r.sessionId, r]));
+    const data = ids
+      .filter((id) => booking.has(id) || entry.has(id))
+      .map((sessionId) => {
+        const b = booking.get(sessionId);
+        const w = entry.get(sessionId);
+        return {
+          sessionId,
+          booking: b ? { id: b.id, status: b.status, attendance: b.attendance ?? null } : null,
+          waitlist: w ? { id: w.id, status: w.status, position: w.position, offerExpiresAt: w.offerExpiresAt?.toISOString() ?? null } : null,
+        };
+      });
+    return { data };
   }
 
   /** The explorer's bookings: newest first, or `upcoming` (soonest first) / `past` (latest first). */

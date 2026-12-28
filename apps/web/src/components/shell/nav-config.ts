@@ -38,6 +38,8 @@ export interface NavItem {
   screen: string;
   /** Shown only when the screen is built (no dead links or placeholder pages). */
   ready: boolean;
+  /** Current only on this exact path: index items (club Dashboard, admin Overview) are a prefix of every page below them. */
+  exact?: boolean;
   /** Club items are hidden when the viewer lacks this permission; `owner` means owner only. */
   permission?: Permission | 'owner';
 }
@@ -46,11 +48,11 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-/** Explorer: Discover first, Profile last (UX law 12). */
+/** Explorer: Discover first, then the booking lifecycle, Profile last (UX law 12; UI-UX plan D2). */
 export const explorerNav: NavItem[] = [
   { label: 'discover', icon: CompassIcon, path: '/discover', screen: 'E01', ready: true },
-  { label: 'community', icon: UsersIcon, path: '/community', screen: 'E11', ready: true },
   { label: 'bookings', icon: CalendarDaysIcon, path: '/bookings', screen: 'E07', ready: true },
+  { label: 'community', icon: UsersIcon, path: '/community', screen: 'E11', ready: true },
   { label: 'messages', icon: MessageCircleIcon, path: '/messages', screen: 'E18', ready: true },
   { label: 'profile', icon: UserIcon, path: '/me', screen: 'E22', ready: true },
 ];
@@ -59,9 +61,10 @@ export const clubNav: NavGroup[] = [
   {
     label: 'groupOperate',
     items: [
-      { label: 'dashboard', icon: LayoutGridIcon, path: '/club/{clubId}', screen: 'C03', ready: true },
+      { label: 'dashboard', icon: LayoutGridIcon, path: '/club/{clubId}', screen: 'C03', ready: true, exact: true },
       { label: 'requests', icon: ListChecksIcon, path: '/club/{clubId}/bookings', screen: 'C10', ready: true, permission: 'bookings.manage' },
       { label: 'activities', icon: CalendarDaysIcon, path: '/club/{clubId}/activities', screen: 'C07', ready: true, permission: 'activities.manage' },
+      { label: 'sessions', icon: ClockIcon, path: '/club/{clubId}/sessions', screen: 'C27', ready: true, permission: 'bookings.manage' },
     ],
   },
   {
@@ -97,7 +100,7 @@ export const clubNav: NavGroup[] = [
 ];
 
 export const adminNav: NavGroup[] = [
-  { label: 'overview', items: [{ label: 'overview', icon: LayoutGridIcon, path: '/admin', screen: 'AD01', ready: true }] },
+  { label: 'overview', items: [{ label: 'overview', icon: LayoutGridIcon, path: '/admin', screen: 'AD01', ready: true, exact: true }] },
   {
     label: 'queues',
     items: [

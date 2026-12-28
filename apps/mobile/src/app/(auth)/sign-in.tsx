@@ -42,7 +42,7 @@ export default function SignIn() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen edges={['bottom']} contentStyle={{ paddingTop: 96 }}>
+      <Screen edges={['bottom']} contentStyle={{ paddingTop: 24 }}>
         <Text size="2xl" weight="bold" accessibilityRole="header">
           {m.signIn.title}
         </Text>

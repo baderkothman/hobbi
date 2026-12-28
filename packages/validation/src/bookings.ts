@@ -251,3 +251,62 @@ export const CheckInResult = z
     examples: [{ bookingId: EXAMPLE_BOOKING.id, explorer: EXAMPLE_PARTICIPANT.explorer, attendance: EXAMPLE_PARTICIPANT.attendance, alreadyCheckedIn: false }],
   });
 export type CheckInResult = z.infer<typeof CheckInResult>;
+
+// ------------------------------------------------------------ participation
+
+/** `?sessionId=a` gives a string and `?sessionId=a&sessionId=b` an array: normalise to an array. */
+const sessionIds = z.preprocess(
+  (value) => (value === undefined ? undefined : Array.isArray(value) ? value : [value]),
+  z.array(Uuid).min(1).max(50),
+);
+
+export const MyParticipationQuery = z.object({
+  sessionId: sessionIds.meta({ description: 'Up to 50 session ids; repeat the parameter' }),
+});
+export type MyParticipationQuery = z.infer<typeof MyParticipationQuery>;
+
+export const ParticipationView = z
+  .object({
+    sessionId: Uuid,
+    booking: z
+      .object({ id: Uuid, status: BookingStatus, attendance: AttendanceStatus.nullable() })
+      .nullable()
+      .meta({ description: 'The caller’s latest booking for the session' }),
+    waitlist: z
+      .object({
+        id: Uuid,
+        status: WaitlistStatus,
+        position: z.int().nullable().meta({ description: '1 = next in line; only while `waiting`' }),
+        offerExpiresAt: Timestamp.nullable(),
+      })
+      .nullable()
+      .meta({ description: 'The caller’s latest waitlist entry for the session' }),
+  })
+  .meta({
+    id: 'ParticipationView',
+    description: 'Where the caller stands on one session. Sessions they never touched are left out.',
+    examples: [
+      {
+        sessionId: '1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e',
+        booking: { id: '4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f', status: 'pending', attendance: null },
+        waitlist: null,
+      },
+    ],
+  });
+export type ParticipationView = z.infer<typeof ParticipationView>;
+
+export const ParticipationList = z.object({ data: z.array(ParticipationView) }).meta({
+  id: 'ParticipationList',
+  examples: [
+    {
+      data: [
+        {
+          sessionId: '1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e',
+          booking: { id: '4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f', status: 'pending', attendance: null },
+          waitlist: null,
+        },
+      ],
+    },
+  ],
+});
+export type ParticipationList = z.infer<typeof ParticipationList>;

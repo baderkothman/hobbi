@@ -10,12 +10,12 @@ Status: **Approved 2026-12-24** (decisions FD-01 to FD-14 in [DECISIONS.md](DECI
   - `@hobbi/api-client`: errors, single-flight refresh, query and realtime helpers.
 - **Web:**
   - shadcn/ui on Radix with `rtl: true`. Utilities come from `cn` (shadcn's maintained replacement for clsx plus tailwind-merge).
-  - Glass is a set of Tailwind utilities: `glass`, `glass-chrome`, `glass-regular`, `glass-thick`, `glass-calm`.
+  - Surfaces are solid Tailwind utilities, `surface` and `surface-raised` (FD-15 removed glass).
   - `/{lang}` uses `next/root-params`. `dynamicParams` isn't available with Cache Components, so unknown locales get `notFound()`.
 - **Native:**
   - Role groups use `Stack.Protected`.
   - **NativeTabs are deferred to Phase 4.** Phase 3 has a single signed-in screen per role, and a one-tab bar would be misleading. `expo-router/native-tabs` is present in 58.1.2.
-  - Glass follows LIQUID_GLASS §2: `GlassView` on iOS 26, `BlurView` with `BlurTargetView` on Android 12+, opaque elsewhere.
+  - Surfaces are solid `View`s on theme colours (FD-15 removed glass).
 - **Deviations caused by findings:**
   - Native realtime ran over long-polling until G-15 was fixed on the API; it is WebSocket-first again, proven on both simulators with the polling fallback removed.
   - Native Intl comes from the `@formatjs` polyfills (G-16, resolved).
@@ -90,11 +90,10 @@ apps/web/src/
 │       ├── (public)/             # P01–P03, E02/E03/E05/E06 anonymous variants: server-rendered, anonymous fetch
 │       ├── (auth)/               # A02–A07
 │       ├── (explorer)/           # client-guarded explorer shell (top nav ≥ md, bottom bar < md)
-│       ├── club/[clubId]/        # club shell (glass sidebar ≥ lg, bottom bar < lg)
+│       ├── club/[clubId]/        # club shell (sidebar ≥ lg, bottom bar < lg)
 │       ├── admin/                # admin shell (sidebar, dense tables)
 │       └── dev/gallery/          # X03, notFound() in production
 ├── components/ui/                # shadcn/ui primitives (generated, owned)
-├── components/glass/             # GlassSurface, GlassBar, GlassSheet… variants over shadcn
 ├── features/<domain>/            # screens' building blocks + hooks (useBookings…), per backend tag
 ├── lib/{api,query,realtime,i18n,theme,format}/
 └── messages/{en,ar}.json         # app-specific strings (domain strings from @hobbi/i18n if FD-06)
@@ -120,14 +119,13 @@ apps/mobile/src/
 │   ├── (club)/(tabs)/              # dashboard, requests, activities, inbox, more
 │   ├── activity/[activityId].tsx, club/[clubId].tsx, booking/[bookingId]/…, conversation/[id].tsx …
 │   └── dev/gallery.tsx             # __DEV__ only
-├── components/glass/               # Glass (iOS GlassView | Android BlurView | opaque), GlassBar, Sheet
 ├── components/ui/                  # Button, TextField, Chip, Badge, ListRow, Skeleton…
 ├── features/<domain>/
 └── lib/{api,query,realtime,i18n,theme,secure-session,haptics}/
 ```
 
 - Expo Router's role groups are chosen from `accountType` in `accounts.getMe`. A club account never mounts the explorer group, and an admin on native sees a "Use the web console" screen (FD-03).
-- The tabs use `expo-router/native-tabs` (SDK 58 import path). On iOS 26 they render the system Liquid Glass tab bar, and on Android Material tabs (maximum 5). The glass matrix explains the fallbacks.
+- The tabs use Expo Router's JavaScript `Tabs` on a solid bar (maximum 5). `NativeTabs` is not used because iOS 26 always draws it as Liquid Glass (FD-15).
 
 ### 4.3 Authentication and session
 
@@ -198,7 +196,9 @@ apps/mobile/src/
 
 ## 6. Design tokens: supplied plus proposed extensions (FD-05)
 
-**Supplied (authoritative, unchanged):**
+> **FD-15 (2026-12-28):** the colours, radii and shadows below were replaced by the Google Stitch design system. Current values: primary teal `#006B62` (hover `#00534D`); light `bg #F9FAFB`, `surface #FFFFFF`, `surface-2 #F4F4F5`, `ink #18181B`, `muted #52525B`, `line #E4E4E7`, `line-strong #A1A1AA`; dark `bg #18181B`, `surface #222225`, `surface-2 #27272A`, `ink #FAFAFA`, `muted #D4D4D8`, `line #3F3F46`; radii `s` 8, `m` 12, `l` 12, `xl` 16; shadows are hairline-first (cards have none, overlays `0 8px 24px rgba(24,24,27,.08)`). Coral, yellow, the category pairs, Inter and Noto Sans Arabic are unchanged. `packages/design-tokens/src/tokens.ts` is the source of truth. The tables below are the original Phase 1 record.
+
+**Supplied (authoritative at the time):**
 
 - Brand colours: teal `#087F72`, teal-dark `#06625A`, coral `#FF8066`/coral-ink `#AD3B24`, yellow `#FFC857`/yellow-ink `#6E4C00`, mint `#F4FAF7`, forest `#203832`, plus the 100/50 tints.
 - Neutrals: the colour neutrals in `tokens.json`.
@@ -225,7 +225,7 @@ apps/mobile/src/
 
 ## 7. Theming and preferences
 
-- **Appearance:** light, dark or system (default system), plus a separate **Reduce transparency** switch (FD-10). Reduce transparency starts from `prefers-reduced-transparency` where the browser supports it (Chromium today) and from `AccessibilityInfo.isReduceTransparencyEnabled()` on iOS. It is always available manually.
+- **Appearance:** light, dark or system (default system), There is no transparency setting: FD-15 removed glass, which supersedes FD-10's "Reduce transparency" switch.
 - **Web:**
   - Stored in the cookies `hobbi_theme` and `hobbi_material`.
   - An inline script in `<head>` sets `data-theme` and `data-material` before the first paint.
@@ -235,8 +235,8 @@ apps/mobile/src/
 ## 8. Accessibility baseline
 
 - WCAG 2.2 AA:
-  - Text contrast is at least 4.5:1, measured against the **worst case** behind a glass surface, so its tint has a minimum opacity.
-  - Focus rings are 2 px teal with an offset, and always visible on glass.
+  - Text contrast is at least 4.5:1, measured against the solid surface it sits on.
+  - Focus rings are 2 px teal with an offset, and always visible on every surface.
   - Targets are at least 44×44.
 - Every interactive control has a name. Status is never shown by colour alone: each badge has a label plus an icon shape.
 - **Web:** keyboard support for every flow. Dialogs and sheets use Radix focus traps. A skip link. `aria-live` for toasts and realtime counts.
@@ -269,7 +269,6 @@ apps/mobile/src/
 | `next/font/google` (built in): Inter, Noto Sans Arabic | web | Brand fonts, self-hosted by Next | n/a |
 | `expo-secure-store` | mobile | Refresh token | yes |
 | `expo-localization` | mobile | Locale and RTL | yes |
-| `expo-blur` | mobile | Android and iOS < 26 glass fallback (`BlurTargetView`, `dimezisBlurView`) | yes |
 | `expo-haptics` | mobile | Confirmation and error feedback | yes |
 | `expo-notifications`, `expo-device` (installed) | mobile | Push registration | **no** (development build) |
 | `expo-updates` | mobile | `reloadAsync` after an RTL change, and EAS Update | partial |
@@ -311,7 +310,6 @@ apps/mobile/src/
 
 - **Next 16 / Cache Components:** authenticated client islands inside cached layouts need `Suspense` boundaries. Each new layout is verified with `next build`.
 - **shadcn with Tailwind 4 through the Turbopack loader:** the setup is done by hand, and `next build` verifies it.
-- **Android blur performance:** limited to chrome and overlays, never per list item. Below API 31 the material is opaque (see the glass matrix).
 - **TypeScript versions:** web uses 5.x, mobile 6.x and the packages 5.9. Shared packages keep emitting declarations that TypeScript 5 can read (D-012).
 - **Expo Go limits:** push, RTL reload and possibly `native-tabs` details need a development build. QA plans for EAS development builds.
 - **Native socket Origin:**

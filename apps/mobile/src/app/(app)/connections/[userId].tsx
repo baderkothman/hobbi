@@ -2,10 +2,10 @@ import { apiKey, flattenPages, nextCursor, unwrap } from '@hobbi/api-client';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Chip, Empty, LoadMore, VerifiedMark } from '@/components/kit';
 import { Notice, Screen, Text } from '@/components/ui';
-import { PersonRow } from '@/features/social';
+import { Avatar, PersonRow } from '@/features/social';
 import { useI18n } from '@/lib/i18n';
 import { api, useMe } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
@@ -20,7 +20,8 @@ export default function Connections() {
   const me = useMe();
   const own = me.data?.id === userId;
   const tabs: Tab[] = own ? ['followers', 'following', 'friends'] : ['followers', 'following'];
-  const [tab, setTab] = useState<Tab>(initial && tabs.includes(initial) ? initial : 'followers');
+  const [selected, setTab] = useState<Tab>(initial ?? 'followers');
+  const tab = tabs.includes(selected) ? selected : 'followers';
   const [type, setType] = useState<'person' | 'club'>('person');
   const params = { path: { userId } };
   const followers = useInfiniteQuery({
@@ -50,7 +51,7 @@ export default function Connections() {
   const followed = tab === 'following' ? flattenPages(following.data?.pages) : [];
   const empty = tab === 'following' ? followed.length === 0 : people.length === 0;
   return (
-    <Screen>
+    <Screen contentStyle={{ paddingHorizontal: 20 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {tabs.map((t) => (
           <Chip key={t} label={labels[t]} active={tab === t} onPress={() => setTab(t)} testID={`connections-${t}`} />
@@ -82,10 +83,11 @@ export default function Connections() {
               key={`c-${item.club.id}`}
               accessibilityRole="link"
               onPress={() => router.push({ pathname: '/clubs/[clubId]', params: { clubId: item.club!.id } })}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.line }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line }}
               testID="connection"
             >
-              <Text weight="medium">{item.club.name}</Text>
+              <Avatar name={item.club.name} />
+              <Text weight="semibold" style={{ flexShrink: 1 }}>{item.club.name}</Text>
               {item.club.verified ? <VerifiedMark /> : null}
             </Pressable>
           ) : null,

@@ -72,7 +72,7 @@ export default async function PublicHome() {
           {m.publicHome.upcoming}
         </h2>
         {activities ? (
-          <ul className="grid gap-3 md:grid-cols-2" data-testid="home-activities">
+          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="home-activities">
             {activities.data.map((a) => (
               <li key={a.id}>
                 <ActivityCard activity={a} href={`/${locale}/activities/${a.id}`} />

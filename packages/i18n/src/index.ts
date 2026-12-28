@@ -38,3 +38,4 @@ export { deviceTimeZone, utcToZonedLocal, zonedToUtc } from './time.js';
 export function categoryName(locale: Locale, slug: string, apiName?: string): string {
   return (catalogs[locale].categories as Record<string, string>)[slug] ?? apiName ?? slug;
 }
+export * from './areas.js';

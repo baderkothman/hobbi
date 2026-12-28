@@ -140,7 +140,7 @@ export function Thread({ conversationId, backHref }: { conversationId: string; b
           <AlertDescription>{m.messages.readOnly}</AlertDescription>
         </Alert>
       ) : (
-        <form onSubmit={submit} className="glass glass-chrome sticky bottom-[calc(0.75rem+var(--hb-bottom-bar,0px))] flex items-end gap-2 rounded-[var(--hb-radius-l)] p-2">
+        <form onSubmit={submit} className="surface sticky bottom-[calc(0.75rem+var(--hb-bottom-bar,0px))] flex items-end gap-2 rounded-[var(--hb-radius-l)] p-2">
           <label htmlFor="message-body" className="sr-only">
             {m.messages.placeholder}
           </label>
@@ -152,7 +152,7 @@ export function Thread({ conversationId, backHref }: { conversationId: string; b
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 e.currentTarget.form?.requestSubmit();
               }
@@ -161,11 +161,11 @@ export function Thread({ conversationId, backHref }: { conversationId: string; b
             dir="auto"
           />
           <Button type="submit" size="icon" aria-label={m.messages.send} disabled={!text.trim()} data-testid="message-send">
-            <SendIcon aria-hidden />
+            <SendIcon className="rtl:-scale-x-100" aria-hidden />
           </Button>
         </form>
       )}
-      {send.error && !drafts.some((d) => d.failed) ? <p className="text-sm text-destructive">{errorMessage(send.error)}</p> : null}
+      {send.error && !drafts.some((d) => d.failed) ? <p role="alert" className="text-sm text-destructive">{errorMessage(send.error)}</p> : null}
     </Page>
   );
 }

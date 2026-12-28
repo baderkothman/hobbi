@@ -18,7 +18,7 @@ export default async function SignInPage() {
   return (
     <main id="main" className="relative grid min-h-dvh place-items-center overflow-hidden px-4 py-10">
       <BrandField />
-      <div className="glass glass-thick relative w-full max-w-md rounded-[var(--hb-radius-xl)] p-6 sm:p-8">
+      <div className="surface surface-raised relative w-full max-w-md rounded-[var(--hb-radius-xl)] p-6 sm:p-8">
         <div className="mb-6 flex flex-col gap-3">
           <Wordmark className="h-7 text-foreground" />
           <h1 className="text-2xl font-semibold">{m.signIn.title}</h1>

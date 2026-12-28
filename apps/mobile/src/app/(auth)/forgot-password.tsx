@@ -16,7 +16,7 @@ export default function ForgotPassword() {
   const send = useMutation({ mutationFn: () => unwrap(api.POST('/v1/auth/password/forgot', { body: { email: email.trim() } })) });
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-      <Screen edges={['top', 'bottom']}>
+      <Screen edges={['bottom']} contentStyle={{ paddingTop: 24 }}>
         <Text size="2xl" weight="semibold" accessibilityRole="header">
           {m.recovery.forgotTitle}
         </Text>
