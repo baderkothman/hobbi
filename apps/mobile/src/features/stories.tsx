@@ -2,7 +2,7 @@ import { apiKey, flattenPages, nextCursor, unwrap, type components, type MediaVi
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
+import { AccessibilityInfo, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Notice, Text, TextField } from '@/components/ui';
 import { useFormat } from '@/lib/format';
@@ -10,7 +10,7 @@ import { useI18n } from '@/lib/i18n';
 import { api, useMe } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
 import { pickFile, uploadPicked } from '@/lib/upload';
-import { Avatar } from './social';
+import { Avatar, SocialAction } from './social';
 
 type Story = components['schemas']['StoryView'];
 type Group = { key: string; name: string; avatar: string | null; stories: Story[]; mine: boolean };
@@ -36,6 +36,7 @@ function groupStories(stories: Story[], meId: string | undefined): Group[] {
  */
 export function StoriesRail() {
   const { m, f } = useI18n();
+  const { colors } = useTheme();
   const me = useMe();
   const stories = useInfiniteQuery({
     queryKey: apiKey('/v1/stories'),
@@ -48,11 +49,11 @@ export function StoriesRail() {
   const [composing, setComposing] = useState(false);
   return (
     <View accessibilityLabel={m.explore.stories}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
         {me.data?.accountType === 'explorer' ? (
           <Pressable accessibilityRole="button" accessibilityLabel={m.explore.addStory} onPress={() => setComposing(true)} style={{ width: 64, alignItems: 'center', gap: 4 }} testID="story-add">
-            <View style={{ width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' }}>
-              <Text size="xl">+</Text>
+            <View style={{ width: 60, height: 60, borderRadius: 30, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+              <Text size="xl" tone="accent">+</Text>
             </View>
             <Text size="xs" numberOfLines={1}>
               {m.explore.addStory}
@@ -68,7 +69,9 @@ export function StoriesRail() {
             style={{ width: 64, alignItems: 'center', gap: 4 }}
             testID={g.mine ? 'story-ring-mine' : 'story-ring'}
           >
-            <Avatar name={g.name || '?'} url={g.avatar} size={60} />
+            <View style={{ padding: 2, borderWidth: 2, borderColor: colors.accentText, borderRadius: 30 }}>
+              <Avatar name={g.name || '?'} url={g.avatar} size={52} />
+            </View>
             <Text size="xs" numberOfLines={1}>
               {g.mine ? m.explore.you : g.name}
             </Text>
@@ -131,18 +134,20 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
   const nextZone = <Pressable key="next" accessibilityRole="button" accessibilityLabel={m.explore.next} style={{ flex: 2 }} onPress={() => step(1)} testID="story-next" />;
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} presentationStyle="fullScreen">
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#000' }} testID="story-viewer">
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#18181B' }} testID="story-viewer">
         <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: 12, paddingTop: 8 }}>
           {group.stories.map((s, i) => (
             <View key={s.id} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i <= pos.s ? '#fff' : 'rgba(255,255,255,0.3)' }} />
           ))}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12, gap: 8 }}>
-          <Text weight="semibold" style={{ color: '#fff', flex: 1 }}>
-            {`${group.name} · ${fmt.date(story.createdAt, { timeStyle: 'short' })}`}
-          </Text>
-          <Button variant="ghost" title={paused ? m.explore.play : m.explore.pause} onPress={() => setPaused((p) => !p)} testID="story-pause" />
-          <Button variant="ghost" title={m.explore.close} onPress={onClose} testID="story-close" />
+          <Avatar name={group.name} url={group.avatar} size={36} />
+          <View style={{ flex: 1 }}>
+            <Text weight="semibold" style={{ color: '#fff' }}>{group.name}</Text>
+            <Text size="xs" style={{ color: '#e4e4e7' }}>{fmt.date(story.createdAt, { timeStyle: 'short' })}</Text>
+          </View>
+          <SocialAction icon={paused ? 'play' : 'pause'} label={paused ? m.explore.play : m.explore.pause} onPress={() => setPaused((p) => !p)} testID="story-pause" inverted />
+          <SocialAction icon="close" label={m.explore.close} onPress={onClose} testID="story-close" inverted />
         </View>
         <View style={{ flex: 1 }}>
           {story.media.url ? (
@@ -216,20 +221,20 @@ function StoryComposer({ visible, onClose }: { visible: boolean; onClose: () => 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
-          <Text size="xl" weight="semibold" accessibilityRole="header">
-            {m.explore.addStory}
-          </Text>
-          <Button variant="secondary" title={m.explore.pickPhoto} loading={uploading} onPress={() => void choose()} testID="story-pick" />
-          {media ? (
-            <View testID="story-photo-ready">
-              <Notice text={m.explore.photoReady} />
-            </View>
-          ) : null}
-          <TextField label={m.explore.storyCaption} value={caption} onChangeText={setCaption} maxLength={200} testID="story-caption-input" />
-          <Button title={m.explore.publishStory} loading={publish.isPending} disabled={!media || uploading} onPress={() => publish.mutate()} testID="story-publish" />
-          <Button variant="ghost" title={m.common.cancel} onPress={close} />
-        </ScrollView>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+            <Text size="2xl" weight="bold" accessibilityRole="header">{m.explore.addStory}</Text>
+            <Button variant="secondary" title={m.explore.pickPhoto} loading={uploading} onPress={() => void choose()} testID="story-pick" />
+            {media ? (
+              <View testID="story-photo-ready"><Notice text={m.explore.photoReady} /></View>
+            ) : null}
+            <TextField label={m.explore.storyCaption} value={caption} onChangeText={setCaption} maxLength={200} returnKeyType="done" testID="story-caption-input" />
+          </ScrollView>
+          <View style={{ paddingHorizontal: 20, paddingVertical: 12, gap: 4, borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.surface }}>
+            <Button title={m.explore.publishStory} loading={publish.isPending} disabled={!media || uploading} onPress={() => publish.mutate()} testID="story-publish" />
+            <Button variant="ghost" title={m.common.cancel} onPress={close} />
+          </View>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

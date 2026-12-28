@@ -1,6 +1,7 @@
 import { apiKey, flattenPages, nextCursor, unwrap } from '@hobbi/api-client';
 import { categoryName } from '@hobbi/i18n';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
@@ -9,10 +10,12 @@ import { Card, Notice, Screen, Text, TextField } from '@/components/ui';
 import { useCategories } from '@/features/club';
 import { useI18n } from '@/lib/i18n';
 import { api } from '@/lib/session';
+import { useTheme } from '@/lib/theme';
 
 /** E05 on native: clubs by name, category and verification; opened from Discover. */
 export default function ClubSearch() {
   const { m, locale, errorMessage } = useI18n();
+  const { colors } = useTheme();
   const categories = useCategories();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
@@ -32,8 +35,9 @@ export default function ClubSearch() {
   const list = flattenPages(clubs.data?.pages);
   return (
     <Screen>
-      <TextField label={m.explore.searchClubs} value={text} onChangeText={setText} autoCorrect={false} returnKeyType="search" testID="clubs-search" />
+      <TextField label={m.explore.searchClubs} placeholder={m.explore.searchClubs} hideLabel value={text} onChangeText={setText} autoCorrect={false} returnKeyType="search" testID="clubs-search" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <Chip label={m.discover.all} active={!categoryId} onPress={() => setCategoryId(null)} />
         <Chip label={m.explore.verifiedOnly} active={verifiedOnly} onPress={() => setVerifiedOnly((v) => !v)} testID="clubs-verified" />
         {(categories.data?.data ?? []).map((c) => (
           <Chip key={c.id} label={categoryName(locale, c.slug, c.name)} active={categoryId === c.id} onPress={() => setCategoryId(categoryId === c.id ? null : c.id)} />
@@ -48,16 +52,21 @@ export default function ClubSearch() {
       ) : (
         list.map((c) => (
           <Pressable key={c.id} accessibilityRole="link" onPress={() => router.push({ pathname: '/clubs/[clubId]', params: { clubId: c.id } })} testID="club-result">
-            <Card style={{ gap: 4 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text weight="semibold">{c.name}</Text>
-                {c.verified ? <VerifiedMark /> : null}
+            <Card style={{ minHeight: 80, flexDirection: 'row', alignItems: 'center' }}>
+              {c.logo?.status === 'approved' && c.logo.url ? (
+                <Image source={{ uri: c.logo.url, cacheKey: c.logo.mediaId }} style={{ width: 48, height: 48, borderRadius: 12 }} contentFit="cover" accessibilityIgnoresInvertColors />
+              ) : (
+                <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: colors.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text size="l" weight="bold" tone="accent" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{c.name.trim().slice(0, 1)}</Text>
+                </View>
+              )}
+              <View style={{ flex: 1, gap: 4 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                  <Text weight="semibold" style={{ flexShrink: 1 }}>{c.name}</Text>
+                  {c.verified ? <VerifiedMark /> : null}
+                </View>
+                {c.description ? <Text size="s" tone="muted" numberOfLines={2}>{c.description}</Text> : null}
               </View>
-              {c.description ? (
-                <Text size="s" tone="muted" numberOfLines={2}>
-                  {c.description}
-                </Text>
-              ) : null}
             </Card>
           </Pressable>
         ))

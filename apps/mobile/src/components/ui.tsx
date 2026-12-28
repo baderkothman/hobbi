@@ -44,10 +44,10 @@ export function Text({
   style,
   ...props
 }: TextProps & { size?: keyof typeof SIZE; weight?: Weight; tone?: 'ink' | 'muted' | 'accent' | 'danger' | 'onPrimary' }) {
-  const { colors } = useTheme();
+  const { colors, explorer } = useTheme();
   const { locale } = useI18n();
   const color = { ink: colors.ink, muted: colors.muted, accent: colors.accentText, danger: colors.coralInk, onPrimary: colors.onPrimary }[tone];
-  const fontSize = SIZE[size];
+  const fontSize = explorer && size === '2xl' ? 28 : explorer && size === 'm' ? 16 : SIZE[size];
   return (
     <RNText
       {...props}
@@ -69,13 +69,14 @@ export function Text({
 
 /** A screen with the page background, safe areas and an Android blur target for glass bars. */
 export function Screen({ children, scroll = true, edges = ['bottom'], contentStyle }: { children: ReactNode; scroll?: boolean; edges?: Edge[]; contentStyle?: StyleProp<ViewStyle> }) {
-  const { colors } = useTheme();
+  const { colors, explorer } = useTheme();
+  const padding = explorer ? 20 : 16;
   const body = scroll ? (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[{ padding: 16, gap: 16 }, contentStyle]}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[{ padding, gap: 16 }, contentStyle]}>
       {children}
     </ScrollView>
   ) : (
-    <View style={[{ flex: 1, padding: 16, gap: 16 }, contentStyle]}>{children}</View>
+    <View style={[{ flex: 1, padding, gap: 16 }, contentStyle]}>{children}</View>
   );
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -95,7 +96,7 @@ export function Button({
   style,
   ...props
 }: Omit<PressableProps, 'children' | 'style'> & { title: string; variant?: ButtonVariant; loading?: boolean; style?: StyleProp<ViewStyle> }) {
-  const { colors, scheme } = useTheme();
+  const { colors, scheme, explorer } = useTheme();
   const bg = { primary: colors.primary, secondary: colors.surface, ghost: 'transparent', destructive: colors.coralSoft }[variant];
   const fg = { primary: colors.onPrimary, secondary: colors.ink, ghost: colors.accentText, destructive: colors.coralInk }[variant];
   const isDisabled = disabled || loading;
@@ -109,7 +110,7 @@ export function Button({
         styles.button,
         { backgroundColor: bg, opacity: isDisabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
         variant === 'secondary' && { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.lineStrong },
-        variant === 'primary' && shadowStyle(scheme, 1),
+        explorer ? { borderRadius: 12 } : variant === 'primary' && shadowStyle(scheme, 1),
         style,
       ]}
     >
@@ -127,8 +128,8 @@ function RNTextButton({ title, color }: { title: string; color: string }) {
 }
 
 /** A labelled field with an inline error. Email, phone and codes are forced left-to-right. */
-export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputProps & { label: string; error?: string; ltr?: boolean }>(function TextField(
-  { label, error, ltr, style, ...props },
+export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputProps & { label: string; error?: string; ltr?: boolean; hideLabel?: boolean }>(function TextField(
+  { label, error, ltr, hideLabel, style, onFocus, onBlur, ...props },
   ref,
 ) {
   const { colors } = useTheme();
@@ -136,20 +137,18 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputPro
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
-      <Text weight="semibold" size="s">
-        {label}
-      </Text>
+      {hideLabel ? null : <Text weight="semibold" size="s">{label}</Text>}
       <TextInput
         ref={ref}
         accessibilityLabel={label}
         placeholderTextColor={colors.muted}
         onFocus={(e) => {
           setFocused(true);
-          props.onFocus?.(e);
+          onFocus?.(e);
         }}
         onBlur={(e) => {
           setFocused(false);
-          props.onBlur?.(e);
+          onBlur?.(e);
         }}
         {...props}
         style={[
@@ -177,9 +176,9 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputPro
 
 /** A section card on the opaque surface (forms and dense content stay solid). */
 export function Card({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
-  const { colors, scheme } = useTheme();
+  const { colors, scheme, explorer } = useTheme();
   return (
-    <View testID={testID} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }, shadowStyle(scheme, 1), style]}>
+    <View testID={testID} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }, explorer ? { borderRadius: 12, borderWidth: 1 } : shadowStyle(scheme, 1), style]}>
       {children}
     </View>
   );
@@ -187,9 +186,9 @@ export function Card({ children, style, testID }: { children: ReactNode; style?:
 
 /** A segmented choice (2–5 options). */
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  const { colors } = useTheme();
+  const { colors, explorer } = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segmented, { backgroundColor: colors.greySoft }]}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segmented, { backgroundColor: colors.greySoft }, explorer && { alignSelf: 'stretch', borderRadius: 12, flexWrap: 'wrap' }]}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -202,9 +201,13 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
               if (!on) void Haptics.selectionAsync();
               onChange(o.value);
             }}
-            style={[styles.segment, on && { backgroundColor: colors.surface, ...shadowStyleLite }]}
+            style={[
+              styles.segment,
+              explorer && { flexGrow: 1, minHeight: 44, borderRadius: 9, paddingHorizontal: 10 },
+              on && (explorer ? { backgroundColor: colors.primary } : { backgroundColor: colors.surface, ...shadowStyleLite }),
+            ]}
           >
-            <Text weight={on ? 'semibold' : 'medium'} tone={on ? 'ink' : 'muted'} size="s">
+            <Text weight={on ? 'semibold' : 'medium'} tone={on ? explorer ? 'onPrimary' : 'ink' : 'muted'} size="s">
               {o.label}
             </Text>
           </Pressable>

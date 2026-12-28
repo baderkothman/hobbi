@@ -1,9 +1,10 @@
 import { apiKey, unwrap } from '@hobbi/api-client';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'expo-router';
+import { Link, type Href } from 'expo-router';
 import { useState } from 'react';
-import { I18nManager, Pressable, Switch, View } from 'react-native';
+import { I18nManager, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { ArchArt, Button, Card, Notice, Screen, Segmented, Text } from '@/components/ui';
+import { AccountGroup, accountContent } from '@/features/explorer-account-ui';
 import { useSelectedClubId } from '@/features/club-picker';
 import { useI18n } from '@/lib/i18n';
 import { useRealtime } from '@/lib/realtime';
@@ -28,7 +29,7 @@ export function SettingsScreen() {
   const club = clubs.data?.data.find((c) => c.id === selectedId) ?? clubs.data?.data[0];
 
   return (
-    <Screen>
+    <Screen contentStyle={isClub ? undefined : accountContent}>
       {isClub ? (
         clubs.data && clubs.data.data.length > 0 ? (
           <Card>
@@ -47,8 +48,9 @@ export function SettingsScreen() {
         ) : null
       ) : null}
 
-      <Card>
-        <Text weight="semibold" size="l" accessibilityRole="header">
+      {!isClub ? <Text size="l" weight="semibold" accessibilityRole="header">{m.explore.preferences}</Text> : null}
+      <Card style={isClub ? undefined : styles.preference}>
+        <Text weight="semibold" size={isClub ? 'l' : 'm'} accessibilityRole="header">
           {m.settings.language}
         </Text>
         <Text tone="muted" size="s">
@@ -69,8 +71,8 @@ export function SettingsScreen() {
         {restart || rtl !== I18nManager.isRTL ? <Notice text={m.settings.restartNeeded} /> : null}
       </Card>
 
-      <Card>
-        <Text weight="semibold" size="l" accessibilityRole="header">
+      <Card style={isClub ? undefined : styles.preference}>
+        <Text weight="semibold" size={isClub ? 'l' : 'm'} accessibilityRole="header">
           {m.settings.appearance}
         </Text>
         <Segmented<ThemePreference>
@@ -83,37 +85,38 @@ export function SettingsScreen() {
           ]}
           onChange={theme.setPreference}
         />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text weight="medium">{m.settings.transparency}</Text>
-            <Text tone="muted" size="s">
-              {m.settings.transparencyHint}
-            </Text>
-          </View>
-          <Switch
-            testID="reduce-transparency"
-            accessibilityLabel={m.settings.transparency}
-            value={theme.reduceTransparency}
-            onValueChange={(on) => theme.setMaterialPreference(on ? 'opaque' : 'glass')}
-            trackColor={{ true: theme.colors.primary, false: theme.colors.lineStrong }}
-          />
-        </View>
+        {isClub ? <Transparency /> : null}
       </Card>
 
-      <Link href="/(app)/security" asChild>
-        <Pressable accessibilityRole="link" style={{ minHeight: 52, justifyContent: 'center' }}>
-          <Text tone="accent" weight="semibold">
-            {m.settings.securityLink}
-          </Text>
-        </Pressable>
-      </Link>
-      <Link href="/(app)/blocked" asChild>
-        <Pressable accessibilityRole="link" style={{ minHeight: 52, justifyContent: 'center' }} testID="settings-blocked">
-          <Text tone="accent" weight="semibold">
-            {m.safety.blockedTitle}
-          </Text>
-        </Pressable>
-      </Link>
+      {isClub ? (
+        <>
+          <Link href="/(app)/security" asChild>
+            <Pressable accessibilityRole="link" style={styles.clubLink}>
+              <Text tone="accent" weight="semibold">{m.settings.securityLink}</Text>
+            </Pressable>
+          </Link>
+          <Link href="/(app)/blocked" asChild>
+            <Pressable accessibilityRole="link" style={styles.clubLink} testID="settings-blocked">
+              <Text tone="accent" weight="semibold">{m.safety.blockedTitle}</Text>
+            </Pressable>
+          </Link>
+        </>
+      ) : (
+        <>
+          <AccountGroup>
+            <SettingsLink href="/interests" label={m.explore.interests} />
+          </AccountGroup>
+          <Text size="l" weight="semibold" accessibilityRole="header">{m.explore.privacy}</Text>
+          <AccountGroup>
+            <Transparency grouped />
+            <SettingsLink href="/(app)/blocked" label={m.safety.blockedTitle} testID="settings-blocked" />
+          </AccountGroup>
+          <Text size="l" weight="semibold" accessibilityRole="header">{m.explore.account}</Text>
+          <AccountGroup>
+            <SettingsLink href="/(app)/security" label={m.settings.securityLink} />
+          </AccountGroup>
+        </>
+      )}
       {__DEV__ ? (
         <Link href="/dev/gallery" asChild>
           <Pressable accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>
@@ -130,3 +133,43 @@ export function SettingsScreen() {
     </Screen>
   );
 }
+
+function Transparency({ grouped = false }: { grouped?: boolean }) {
+  const { m } = useI18n();
+  const theme = useTheme();
+  return (
+    <View style={[styles.switchRow, grouped && [styles.row, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.colors.line }]]}>
+      <View style={styles.detail}>
+        <Text weight="medium">{m.settings.transparency}</Text>
+        <Text tone="muted" size="s">{m.settings.transparencyHint}</Text>
+      </View>
+      <Switch
+        testID="reduce-transparency"
+        accessibilityLabel={m.settings.transparency}
+        value={theme.reduceTransparency}
+        onValueChange={(on) => theme.setMaterialPreference(on ? 'opaque' : 'glass')}
+        trackColor={{ true: theme.colors.primary, false: theme.colors.lineStrong }}
+      />
+    </View>
+  );
+}
+
+function SettingsLink({ href, label, testID }: { href: Href; label: string; testID?: string }) {
+  const { rtl } = useI18n();
+  return (
+    <Link href={href} asChild>
+      <Pressable accessibilityRole="link" testID={testID} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}>
+        <Text weight="semibold" style={styles.detail}>{label}</Text>
+        <Text tone="muted" aria-hidden>{rtl ? '‹' : '›'}</Text>
+      </Pressable>
+    </Link>
+  );
+}
+
+const styles = StyleSheet.create({
+  preference: { borderRadius: 12, elevation: 0, shadowOpacity: 0 },
+  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', padding: 12, gap: 12 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  detail: { flex: 1, gap: 2 },
+  clubLink: { minHeight: 52, justifyContent: 'center' },
+});

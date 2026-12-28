@@ -2,8 +2,9 @@ import { apiKey, unwrap } from '@hobbi/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { Button, Card, Notice, Screen, StatusBadge, Text, TextField } from '@/components/ui';
+import { AccountGroup, accountContent } from '@/features/explorer-account-ui';
 import { useI18n } from '@/lib/i18n';
 import { api, meKey, useMe, useSession } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
@@ -30,41 +31,56 @@ export default function Security() {
     onSettled: invalidate,
   });
   const list = sessions.data?.data ?? [];
+  const otherSessions = list.filter((s) => !s.current);
+  const updating = revoke.isPending || revokeOthers.isPending;
 
   return (
-    <Screen>
-      <Card>
-        <Text weight="semibold" size="l" accessibilityRole="header">
-          {m.security.sessions}
-        </Text>
-        {sessions.isPending ? <ActivityIndicator color={colors.accentText} /> : null}
-        {sessions.isError ? <Notice tone="danger" text={errorMessage(sessions.error)} /> : null}
-        {revoke.isError || revokeOthers.isError ? <Notice tone="danger" text={errorMessage(revoke.error ?? revokeOthers.error)} /> : null}
-        {list.map((s) => (
-          <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.line }}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text weight="medium">{s.kind === 'native' ? m.security.native : m.security.web}</Text>
-              {s.current ? <StatusBadge domain="account" status="active" /> : null}
-              <Text tone="muted" size="s">
-                {s.current ? m.security.thisDevice : f(m.security.lastActive, { time: formatRelative(s.lastActiveAt ?? s.createdAt) })}
-              </Text>
+    <Screen contentStyle={accountContent}>
+      <Text weight="semibold" size="l" accessibilityRole="header">{m.security.sessions}</Text>
+      {sessions.isPending ? <ActivityIndicator color={colors.accentText} accessibilityLabel={m.common.loading} /> : null}
+      {sessions.isError ? <Notice tone="danger" text={errorMessage(sessions.error)} /> : null}
+      {revoke.isError || revokeOthers.isError ? <Notice tone="danger" text={errorMessage(revoke.error ?? revokeOthers.error)} /> : null}
+      {list.filter((s) => s.current).map((s) => (
+        <AccountGroup key={s.id}>
+          <View style={styles.session}>
+            <View style={styles.sessionCopy}>
+              <Text weight="semibold">{s.kind === 'native' ? m.security.native : m.security.web}</Text>
+              <Text tone="muted" size="s">{m.security.thisDevice}</Text>
             </View>
-            {!s.current ? <Button variant="ghost" title={m.security.revoke} onPress={() => revoke.mutate(s.id)} /> : null}
+            <StatusBadge domain="account" status="active" />
           </View>
-        ))}
-        {list.some((s) => !s.current) ? (
-          <Button
-            variant="destructive"
-            title={m.security.revokeOthers}
-            onPress={() =>
-              Alert.alert(m.security.revokeOthers, m.security.revokeOthersBody, [
-                { text: m.common.cancel, style: 'cancel' },
-                { text: m.security.revokeOthers, style: 'destructive', onPress: () => revokeOthers.mutate() },
-              ])
-            }
-          />
-        ) : null}
-      </Card>
+        </AccountGroup>
+      ))}
+      {otherSessions.length ? (
+        <>
+          <View style={styles.sectionHeading}>
+            <Text size="l" weight="semibold" accessibilityRole="header" style={styles.sessionCopy}>{m.explore.otherSessions}</Text>
+            <Button
+              variant="ghost"
+              title={m.security.revokeOthers}
+              disabled={updating}
+              onPress={() =>
+                Alert.alert(m.security.revokeOthers, m.security.revokeOthersBody, [
+                  { text: m.common.cancel, style: 'cancel' },
+                  { text: m.security.revokeOthers, style: 'destructive', onPress: () => revokeOthers.mutate() },
+                ])
+              }
+              style={styles.revokeAll}
+            />
+          </View>
+          <AccountGroup>
+            {otherSessions.map((s, index) => (
+              <View key={s.id} style={[styles.session, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
+                <View style={styles.sessionCopy}>
+                  <Text weight="semibold">{s.kind === 'native' ? m.security.native : m.security.web}</Text>
+                  <Text tone="muted" size="s">{f(m.security.lastActive, { time: formatRelative(s.lastActiveAt ?? s.createdAt) })}</Text>
+                </View>
+                <Button variant="ghost" title={m.security.revoke} disabled={updating} onPress={() => revoke.mutate(s.id)} style={styles.revoke} />
+              </View>
+            ))}
+          </AccountGroup>
+        </>
+      ) : null}
       <Button variant="secondary" title={m.common.signOut} onPress={() => void signOut()} />
       {me.data && me.data.accountType !== 'admin' ? <DeleteAccount /> : null}
     </Screen>
@@ -77,6 +93,7 @@ export default function Security() {
  */
 function DeleteAccount() {
   const { m, errorMessage } = useI18n();
+  const { colors } = useTheme();
   const queryClient = useQueryClient();
   const [password, setPassword] = useState('');
   const request = useMutation({
@@ -87,8 +104,8 @@ function DeleteAccount() {
     },
   });
   return (
-    <Card testID="delete-account-card" style={{ gap: 10 }}>
-      <Text size="l" weight="semibold" accessibilityRole="header">
+    <Card testID="delete-account-card" style={[styles.deletion, { borderColor: colors.coralInk }]}>
+      <Text size="l" tone="danger" weight="semibold" accessibilityRole="header">
         {m.deleteAccount.title}
       </Text>
       <Text tone="muted">{m.deleteAccount.body}</Text>
@@ -118,3 +135,12 @@ function DeleteAccount() {
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  session: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: 12 },
+  sessionCopy: { flex: 1, minWidth: 100, gap: 4 },
+  sectionHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  revoke: { paddingHorizontal: 8, minHeight: 44 },
+  revokeAll: { paddingHorizontal: 0, minHeight: 44, flexShrink: 1 },
+  deletion: { gap: 12, borderRadius: 12, shadowOpacity: 0, elevation: 0 },
+});

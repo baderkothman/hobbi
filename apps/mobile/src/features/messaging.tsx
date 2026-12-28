@@ -4,17 +4,20 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Empty, LoadMore } from '@/components/kit';
-import { Button, Notice, Screen, Text } from '@/components/ui';
+import { Empty, LoadMore, VerifiedMark } from '@/components/kit';
+import { NotificationsButton } from '@/components/notifications-button';
+import { Button, Notice, Screen, Segmented, Text, TextField } from '@/components/ui';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { api } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
 import { addMessage, conversationKey, messagesKey } from './message-cache';
 import { openReport } from './safety';
+import { Avatar, SocialAction } from './social';
 
 type Message = components['schemas']['MessageView'];
 type Conversation = components['schemas']['ConversationView'];
+type InboxFilter = 'all' | 'unread' | 'clubs';
 type Draft = { clientMessageId: string; body: string; failed: boolean };
 
 export function counterpartName(c: Conversation, unknown: string): string {
@@ -23,7 +26,7 @@ export function counterpartName(c: Conversation, unknown: string): string {
 
 /** E18, and C18 with `asClubId`: most recent first, unread counts, the last message. */
 export function Inbox({ asClubId }: { asClubId?: string }) {
-  const { m, f } = useI18n();
+  const { m, f, locale } = useI18n();
   const { colors } = useTheme();
   const fmt = useFormat();
   const query = asClubId ? { asClubId } : {};
@@ -33,49 +36,101 @@ export function Inbox({ asClubId }: { asClubId?: string }) {
     queryFn: ({ pageParam }) => unwrap(api.GET('/v1/conversations', { params: { query: { ...query, cursor: pageParam, limit: 30 } } })),
     getNextPageParam: nextCursor,
   });
+  const [filter, setFilter] = useState<InboxFilter>('all');
+  const [searching, setSearching] = useState(false);
+  const [search, setSearch] = useState('');
   const items = flattenPages(list.data?.pages);
+  const searchTerm = search.trim().toLocaleLowerCase(locale);
+  const visible = asClubId
+    ? items
+    : items.filter((c) => {
+        if (filter === 'unread' && c.unreadCount === 0) return false;
+        if (filter === 'clubs' && c.counterpart.type !== 'club') return false;
+        return !searchTerm || counterpartName(c, m.messages.unknownPerson).toLocaleLowerCase(locale).includes(searchTerm);
+      });
+  const toggleSearch = () => {
+    setSearching(!searching);
+    if (searching) setSearch('');
+  };
   if (list.isPending) return <ActivityIndicator style={{ marginTop: 120 }} accessibilityLabel={m.common.loading} />;
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} contentStyle={asClubId ? undefined : { paddingHorizontal: 20 }}>
+      {!asClubId ? (
+        <>
+          <Stack.Screen
+            options={{
+              headerRight: () => (
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <SocialAction icon={searching ? 'close' : 'search'} label={searching ? m.messages.closeSearch : m.messages.search} onPress={toggleSearch} />
+                  <NotificationsButton />
+                </View>
+              ),
+            }}
+          />
+          {searching ? <TextField label={m.messages.search} value={search} onChangeText={setSearch} returnKeyType="search" autoFocus /> : null}
+          <Segmented<InboxFilter>
+            label={m.messages.title}
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: m.messages.all },
+              { value: 'unread', label: m.messages.unreadOnly },
+              { value: 'clubs', label: m.explore.clubs },
+            ]}
+          />
+        </>
+      ) : null}
       {list.isError ? (
         <Notice tone="danger" text={m.common.retry} />
       ) : items.length === 0 ? (
         <Empty title={asClubId ? m.messages.clubEmpty : m.messages.empty} body={asClubId ? m.messages.clubEmptyBody : m.messages.emptyBody} />
+      ) : visible.length === 0 ? (
+        <Empty title={m.messages.noMatches} />
       ) : (
-        items.map((c) => (
-          <Pressable
-            key={c.id}
-            accessibilityRole="link"
-            onPress={() => router.push({ pathname: '/conversation/[conversationId]', params: { conversationId: c.id } })}
-            testID="conversation"
-            style={({ pressed }) => [styles.row, { backgroundColor: colors.surface, borderColor: colors.line, opacity: pressed ? 0.85 : 1 }]}
-          >
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text weight={c.unreadCount ? 'semibold' : 'medium'} numberOfLines={1}>
-                {counterpartName(c, m.messages.unknownPerson)}
-              </Text>
-              {c.lastMessage ? (
-                <Text size="s" tone="muted" numberOfLines={1}>
-                  {`${c.lastMessage.mine ? `${m.messages.you}: ` : ''}${c.lastMessage.removed ? m.messages.removed : c.lastMessage.body}`}
-                </Text>
-              ) : null}
-            </View>
-            <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              {c.lastMessageAt ? (
-                <Text size="xs" tone="muted">
-                  {fmt.date(c.lastMessageAt)}
-                </Text>
-              ) : null}
-              {c.unreadCount ? (
-                <View style={[styles.badge, { backgroundColor: colors.primary }]} accessibilityLabel={f(m.messages.unread, { n: String(c.unreadCount) })} testID="conversation-unread">
-                  <Text size="xs" weight="bold" tone="onPrimary">
-                    {String(c.unreadCount)}
+        <View style={asClubId ? { gap: 16 } : undefined}>
+          {visible.map((c) => (
+            <Pressable
+              key={c.id}
+              accessibilityRole="link"
+              onPress={() => router.push({ pathname: '/conversation/[conversationId]', params: { conversationId: c.id } })}
+              testID="conversation"
+              style={({ pressed }) => [
+                styles.row,
+                !asClubId && styles.explorerRow,
+                { backgroundColor: asClubId || c.unreadCount ? colors.surface : colors.bg, borderColor: colors.line, opacity: pressed ? 0.7 : 1 },
+              ]}
+            >
+              {!asClubId ? <Avatar name={counterpartName(c, m.messages.unknownPerson)} url={c.counterpart.person?.avatar?.url} size={48} /> : null}
+              <View style={{ flex: 1, gap: 4 }}>
+                <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+                  <Text weight={c.unreadCount ? 'bold' : 'medium'} numberOfLines={1} style={{ flexShrink: 1 }}>
+                    {counterpartName(c, m.messages.unknownPerson)}
                   </Text>
+                  {!asClubId && c.counterpart.club?.verified ? <VerifiedMark /> : null}
                 </View>
-              ) : null}
-            </View>
-          </Pressable>
-        ))
+                {c.lastMessage ? (
+                  <Text size="s" tone="muted" numberOfLines={1}>
+                    {`${c.lastMessage.mine ? `${m.messages.you}: ` : ''}${c.lastMessage.removed ? m.messages.removed : c.lastMessage.body}`}
+                  </Text>
+                ) : null}
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                {c.lastMessageAt ? (
+                  <Text size="xs" tone="muted">
+                    {fmt.date(c.lastMessageAt)}
+                  </Text>
+                ) : null}
+                {c.unreadCount ? (
+                  <View style={[styles.badge, { backgroundColor: colors.primary }]} accessibilityLabel={f(m.messages.unread, { n: String(c.unreadCount) })} testID="conversation-unread">
+                    <Text size="xs" weight="bold" tone="onPrimary">
+                      {String(c.unreadCount)}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </Pressable>
+          ))}
+        </View>
       )}
       <LoadMore query={list} />
     </Screen>
@@ -90,7 +145,7 @@ export function Inbox({ asClubId }: { asClubId?: string }) {
  * A club's replies are sent and shown as the club (BR-MSG-2).
  */
 export function Thread({ conversationId }: { conversationId: string }) {
-  const { m, f, errorMessage } = useI18n();
+  const { m, f, errorMessage, rtl } = useI18n();
   const { colors } = useTheme();
   const fmt = useFormat();
   const insets = useSafeAreaInsets();
@@ -136,7 +191,31 @@ export function Thread({ conversationId }: { conversationId: string }) {
     send.mutate(draft);
   };
 
+  const mute = useMutation({
+    mutationFn: (muted: boolean) => muted
+      ? unwrap(api.DELETE('/v1/conversations/{conversationId}/mute', { params }))
+      : unwrap(api.PUT('/v1/conversations/{conversationId}/mute', { params })),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: conversationKey(conversationId) }),
+        queryClient.invalidateQueries({ queryKey: apiKey('/v1/conversations') }),
+      ]);
+    },
+    onError: (error) => Alert.alert(errorMessage(error)),
+  });
   const c = conversation.data;
+  const title = c ? counterpartName(c, m.messages.unknownPerson) : m.messages.title;
+  const openThreadActions = () => {
+    if (!c || mute.isPending) return;
+    const club = c.counterpart.club;
+    const person = c.counterpart.person;
+    Alert.alert(title, undefined, [
+      { text: m.common.cancel, style: 'cancel' },
+      { text: c.muted ? m.messages.unmute : m.messages.mute, onPress: () => mute.mutate(c.muted) },
+      ...(club ? [{ text: m.messages.viewProfile, onPress: () => router.push({ pathname: '/clubs/[clubId]', params: { clubId: club.id } }) }] : []),
+      ...(person ? [{ text: m.messages.viewProfile, onPress: () => router.push({ pathname: '/person/[userId]', params: { userId: person.id } }) }] : []),
+    ]);
+  };
   const readId = c?.counterpartRead?.lastReadMessageId;
   const readIndex = readId ? newest.findIndex((x) => x.id === readId) : -1; // newest-first
   const lastMine = newest.findIndex((x) => x.mine);
@@ -153,7 +232,19 @@ export function Thread({ conversationId }: { conversationId: string }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
-      <Stack.Screen options={{ title: c ? counterpartName(c, m.messages.unknownPerson) : m.messages.title }} />
+      <Stack.Screen options={{
+        title,
+        ...(c && !c.asClubId ? {
+          headerTitle: () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Avatar name={title} url={c.counterpart.person?.avatar?.url} size={32} />
+              <Text weight="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{title}</Text>
+              {c.counterpart.club?.verified ? <VerifiedMark /> : null}
+            </View>
+          ),
+          headerRight: () => <SocialAction icon="more" label={m.messages.actions} onPress={openThreadActions} />,
+        } : {}),
+      }} />
       {messages.isPending ? (
         <ActivityIndicator style={{ marginTop: 120 }} accessibilityLabel={m.common.loading} />
       ) : (
@@ -161,7 +252,7 @@ export function Thread({ conversationId }: { conversationId: string }) {
           inverted
           data={rows}
           keyExtractor={(r) => (r.kind === 'message' ? r.message.id : r.draft.clientMessageId)}
-          contentContainerStyle={{ padding: 16, gap: 10 }}
+          contentContainerStyle={{ padding: 20, gap: 14 }}
           onEndReached={() => messages.hasNextPage && void messages.fetchNextPage()}
           renderItem={({ item }) =>
             item.kind === 'message' ? (
@@ -189,7 +280,7 @@ export function Thread({ conversationId }: { conversationId: string }) {
               <View testID="message-pending" style={{ gap: 2 }}>
                 {bubble(true, item.draft.body, true)}
                 {item.draft.failed ? (
-                  <Pressable accessibilityRole="button" onPress={() => (setDrafts((all) => all.map((x) => (x.clientMessageId === item.draft.clientMessageId ? { ...x, failed: false } : x))), send.mutate(item.draft))} style={{ alignSelf: 'flex-end' }}>
+                  <Pressable accessibilityRole="button" onPress={() => (setDrafts((all) => all.map((x) => (x.clientMessageId === item.draft.clientMessageId ? { ...x, failed: false } : x))), send.mutate(item.draft))} style={{ alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' }}>
                     <Text size="xs" tone="danger" weight="semibold">
                       {m.messages.failed}
                     </Text>
@@ -218,7 +309,7 @@ export function Thread({ conversationId }: { conversationId: string }) {
             accessibilityLabel={m.messages.placeholder}
             multiline
             maxLength={4000}
-            style={[styles.input, { color: colors.ink, borderColor: colors.lineStrong }]}
+            style={[styles.input, { color: colors.ink, borderColor: colors.lineStrong, writingDirection: rtl ? 'rtl' : 'ltr' }]}
             testID="message-input"
           />
           <Button title={m.messages.send} disabled={!text.trim()} onPress={submit} testID="message-send" style={{ paddingHorizontal: 16 }} />
@@ -241,8 +332,9 @@ export function useOpenConversation() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, minHeight: 64 },
+  explorerRow: { minHeight: 76, paddingHorizontal: 8, borderWidth: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderRadius: 0 },
   badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
-  bubble: { maxWidth: '80%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
+  bubble: { maxWidth: '80%', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 9 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   input: { flex: 1, minHeight: 44, maxHeight: 120, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
 });

@@ -102,30 +102,31 @@ export default function Offer() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: entry.activity.title }} />
-      <View style={{ gap: 4 }}>
-        <Text size="xl" weight="semibold">
-          {entry.activity.title}
-        </Text>
-        <Text tone="muted">{`${entry.club.name} · ${fmt.sessionTime(entry.session.startsAt, entry.session.timezone)}`}</Text>
+      <Stack.Screen options={{ title: m.offer.title }} />
+      <Card style={{ gap: 8 }}>
         <StatusBadge domain="waitlist" status={expired ? 'expired' : entry.status} />
-      </View>
+        <Text size="2xl" weight="bold" accessibilityRole="header">{entry.activity.title}</Text>
+        <Text tone="muted">{entry.club.name}</Text>
+        <Text weight="semibold">{fmt.sessionTime(entry.session.startsAt, entry.session.timezone)}</Text>
+        {entry.session.location ? <Text size="s" tone="muted">{[entry.session.location.name, entry.session.location.city].join(' · ')}</Text> : null}
+      </Card>
       {expired ? (
         end(m.offer.expiredTitle, m.offer.expiredBody, <Button variant="secondary" title={m.offer.viewActivity} onPress={toActivity} />)
       ) : entry.status === 'offered' ? (
         <Card testID="offer-open">
           <Text>{m.offer.lead}</Text>
-          <View style={{ backgroundColor: colors.greySoft, borderRadius: 14, padding: 14, gap: 2 }}>
-            <Text size="xl" weight="bold" accessibilityRole="timer" testID="offer-countdown">
+          <View style={{ backgroundColor: colors.tealSoft, borderRadius: 12, padding: 14, gap: 4 }}>
+            <Text size="xl" weight="bold" tone="accent" accessibilityRole="timer" testID="offer-countdown">
               {f(m.offer.timeLeft, { time: duration(remaining ?? 0) })}
             </Text>
             {entry.offerExpiresAt ? <Text size="s">{f(m.offer.expiresAt, { time: fmt.date(entry.offerExpiresAt) })}</Text> : null}
           </View>
-          <Button title={m.offer.accept} loading={accept.isPending} onPress={() => accept.mutate()} testID="offer-accept" />
+          <Button title={m.offer.accept} loading={accept.isPending} disabled={decline.isPending} onPress={() => accept.mutate()} testID="offer-accept" />
           <Button
             variant="secondary"
             title={m.offer.decline}
             loading={decline.isPending}
+            disabled={accept.isPending}
             testID="offer-decline"
             onPress={() =>
               Alert.alert(m.offer.declineTitle, m.offer.declineBody, [

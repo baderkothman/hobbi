@@ -41,8 +41,17 @@ appId: ${APP_ID}
 - tapOn:
     id: story-caption-input
 - inputText: Morning at the crag
-- hideKeyboard:
-    optional: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard:
+          optional: true
 - tapOn:
     id: story-publish
 - extendedWaitUntil:

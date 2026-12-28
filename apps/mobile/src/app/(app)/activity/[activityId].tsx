@@ -2,7 +2,7 @@ import { ApiError, apiKey, flattenPages, idempotencyKey, nextCursor, unwrap, typ
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass, GlassBackdrop } from '@/components/glass';
 import { Cover, Empty, VerifiedMark } from '@/components/kit';
@@ -26,7 +26,7 @@ type Booking = components['schemas']['BookingView'];
 export default function ActivityScreen() {
   const { activityId } = useLocalSearchParams<{ activityId: string }>();
   const { m, f, errorMessage } = useI18n();
-  const { colors } = useTheme();
+  const { colors, explorer } = useTheme();
   const fmt = useFormat();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -138,12 +138,12 @@ export default function ActivityScreen() {
   return (
     <GlassBackdrop>
       <Stack.Screen options={{ title: a.title }} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 140 + insets.bottom }}>
-        <View style={{ height: 200, borderRadius: 28, overflow: 'hidden' }}>
-          <Cover activity={a} height={200} />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: explorer ? 20 : 16, gap: 16, paddingBottom: 160 + insets.bottom }}>
+        <View style={{ borderRadius: explorer ? 12 : 28, overflow: 'hidden' }}>
+          <Cover activity={a} height={explorer ? 224 : 200} />
         </View>
         <View style={{ gap: 6 }}>
-          <Text size="2xl" weight="semibold" accessibilityRole="header" testID="activity-title">
+          <Text size="2xl" weight="bold" accessibilityRole="header" testID="activity-title">
             {a.title}
           </Text>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -180,7 +180,7 @@ export default function ActivityScreen() {
                   accessibilityState={{ checked: on }}
                   onPress={() => setSelected(s.id)}
                   testID="session-option"
-                  style={[styles.session, { backgroundColor: colors.surface, borderColor: on ? colors.primary : colors.line, borderWidth: on ? 2 : StyleSheet.hairlineWidth }]}
+                  style={[styles.session, { backgroundColor: colors.surface, borderColor: on ? colors.primary : colors.line, borderWidth: on ? 2 : 1 }]}
                 >
                   <Text weight="medium" style={{ flexShrink: 1 }}>
                     {fmt.sessionTime(s.startsAt, s.timezone)}
@@ -208,7 +208,7 @@ export default function ActivityScreen() {
         {isExplorer ? <ReportButton targetType="activity" targetId={a.id} testID="activity-report" /> : null}
       </ScrollView>
 
-      <Glass material="regular" style={[styles.bar, { bottom: Math.max(insets.bottom, 12) }]}>
+      <Glass material="regular" style={[styles.bar, explorer && { borderRadius: 12, backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 }, { bottom: Math.max(insets.bottom, 12) }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Text size="xl" weight="bold">
             {fmt.money(a.price)}
@@ -223,55 +223,66 @@ export default function ActivityScreen() {
       </Glass>
 
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
-        <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
-          {sent ? (
-            <View style={{ gap: 12, alignItems: 'center', paddingTop: 24 }} testID="booking-sent">
-              <Text size="2xl" weight="semibold" accessibilityRole="header">
-                {m.activity.sentTitle}
-              </Text>
-              <Text tone="muted" style={{ textAlign: 'center' }}>
-                {f(m.activity.sentBody, { club: a.club.name })}
-              </Text>
-              <StatusBadge domain="booking" status={sent.status} />
-              <Button
-                title={m.activity.viewBooking}
-                style={{ alignSelf: 'stretch' }}
-                testID="view-booking"
-                onPress={() => {
-                  setOpen(false);
-                  router.push({ pathname: '/booking/[bookingId]', params: { bookingId: sent.id } });
-                }}
-              />
-            </View>
-          ) : (
-            <>
-              <View style={{ gap: 4 }}>
-                <Text size="xl" weight="semibold" accessibilityRole="header">
-                  {m.activity.sheetTitle}
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+            {sent ? (
+              <View style={{ gap: 12, alignItems: 'center', paddingTop: 24 }} testID="booking-sent">
+                <Text size="2xl" weight="semibold" accessibilityRole="header">
+                  {m.activity.sentTitle}
                 </Text>
-                <Text tone="muted">{session ? `${a.title} · ${fmt.sessionTime(session.startsAt, session.timezone)}` : a.title}</Text>
-              </View>
-              {book.error ? <Notice tone="danger" text={errorMessage(book.error)} /> : null}
-              {book.error instanceof ApiError && book.error.code === 'WAITLIST_OFFER_PENDING' ? (
+                <Text tone="muted" style={{ textAlign: 'center' }}>
+                  {f(m.activity.sentBody, { club: a.club.name })}
+                </Text>
+                <StatusBadge domain="booking" status={sent.status} />
                 <Button
-                  variant="secondary"
-                  title={m.offer.viewWaitlist}
+                  title={m.activity.viewBooking}
+                  style={{ alignSelf: 'stretch' }}
+                  testID="view-booking"
                   onPress={() => {
                     setOpen(false);
-                    router.navigate('/bookings');
+                    router.push({ pathname: '/booking/[bookingId]', params: { bookingId: sent.id } });
                   }}
                 />
-              ) : null}
-              <TextField label={m.activity.note} value={note} onChangeText={setNote} maxLength={500} multiline placeholder={m.activity.notePlaceholder} testID="booking-note" style={{ minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }} />
-              <Card style={{ gap: 4 }}>
-                <Text weight="semibold">{m.activity.next}</Text>
-                <Text size="s">{f(m.activity.nextBody, { club: a.club.name })}</Text>
-              </Card>
+              </View>
+            ) : (
+              <>
+                <Text size="2xl" weight="bold" accessibilityRole="header">{m.activity.sheetTitle}</Text>
+                <Card style={{ gap: 8 }}>
+                  <Text size="l" weight="bold">{a.title}</Text>
+                  <Text size="s" tone="muted">{a.club.name}</Text>
+                  {session ? <Text weight="semibold">{fmt.sessionTime(session.startsAt, session.timezone)}</Text> : null}
+                  {a.location ? <Text size="s" tone="muted">{[a.location.name, a.location.city].join(' · ')}</Text> : null}
+                  <View style={{ borderTopWidth: 1, borderColor: colors.line, paddingTop: 8, flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                    <Text>{m.activity.price}</Text>
+                    <Text weight="bold">{fmt.money(a.price)}</Text>
+                  </View>
+                </Card>
+                {book.error ? <Notice tone="danger" text={errorMessage(book.error)} /> : null}
+                {book.error instanceof ApiError && book.error.code === 'WAITLIST_OFFER_PENDING' ? (
+                  <Button
+                    variant="secondary"
+                    title={m.offer.viewWaitlist}
+                    onPress={() => {
+                      setOpen(false);
+                      router.navigate('/bookings');
+                    }}
+                  />
+                ) : null}
+                <TextField label={m.activity.note} value={note} onChangeText={setNote} maxLength={500} multiline placeholder={m.activity.notePlaceholder} testID="booking-note" style={{ minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }} />
+                <Card style={{ gap: 4 }}>
+                  <Text weight="semibold">{m.activity.next}</Text>
+                  <Text size="s">{f(m.activity.nextBody, { club: a.club.name })}</Text>
+                </Card>
+              </>
+            )}
+          </ScrollView>
+          {!sent ? (
+            <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12), gap: 4, borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.surface }}>
               <Button title={m.activity.send} loading={book.isPending} disabled={!session} onPress={() => book.mutate()} testID="send-booking" />
               <Button variant="ghost" title={m.common.cancel} onPress={() => setOpen(false)} />
-            </>
-          )}
-        </ScrollView>
+            </View>
+          ) : null}
+        </KeyboardAvoidingView>
       </Modal>
     </GlassBackdrop>
   );

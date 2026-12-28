@@ -10,7 +10,7 @@ export interface TicketCopy {
   holderName: string;
   activity: { title: string };
   club: { name: string };
-  session: { startsAt: string; timezone: string };
+  session: { startsAt: string; timezone: string; venue?: string };
 }
 export interface SavedTicket {
   ticket: TicketCopy;
@@ -34,7 +34,11 @@ export function toCopy(t: Ticket): TicketCopy {
     holderName: t.holderName,
     activity: { title: t.activity.title },
     club: { name: t.club.name },
-    session: { startsAt: t.session.startsAt, timezone: t.session.timezone },
+    session: {
+      startsAt: t.session.startsAt,
+      timezone: t.session.timezone,
+      venue: t.session.location ? [t.session.location.name, t.session.location.city].join(', ') : undefined,
+    },
   };
 }
 

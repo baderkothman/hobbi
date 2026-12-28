@@ -1,10 +1,12 @@
 import { ApiError, apiKey, flattenPages, nextCursor, unwrap } from '@hobbi/api-client';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 import { ActivityCard, Empty, LoadMore, VerifiedMark } from '@/components/kit';
-import { Button, Notice, Screen, Segmented, Text } from '@/components/ui';
+import { Button, Card, Notice, Screen, Segmented, Text } from '@/components/ui';
+import { useLocations } from '@/features/club';
 import { Composer, PostCard } from '@/features/community';
 import { useOpenConversation } from '@/features/messaging';
 import { useI18n } from '@/lib/i18n';
@@ -26,6 +28,7 @@ export default function ClubProfile() {
   const [tab, setTab] = useState<Tab>(initialTab === 'reviews' ? 'reviews' : 'about');
   const [composing, setComposing] = useState(false);
   const params = { path: { clubId } };
+  const locations = useLocations(tab === 'about' && me.data?.accountType === 'explorer' ? clubId : undefined);
   const club = useQuery({ queryKey: apiKey('/v1/clubs/{clubId}', params), queryFn: () => unwrap(api.GET('/v1/clubs/{clubId}', { params })) });
   const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: apiKey('/v1/clubs/{clubId}', params) }), queryClient.invalidateQueries({ queryKey: apiKey('/v1/feed') })]);
   const onError = (e: unknown) => Alert.alert(errorMessage(e));
@@ -78,11 +81,17 @@ export default function ClubProfile() {
   return (
     <Screen>
       <Stack.Screen options={{ title: c.name }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text size="2xl" weight="semibold" accessibilityRole="header" testID="club-name" style={{ flexShrink: 1 }}>
-          {c.name}
-        </Text>
-        {c.verified ? <VerifiedMark /> : null}
+      {isExplorer && c.cover?.status === 'approved' && c.cover.url ? (
+        <Image source={{ uri: c.cover.url, cacheKey: c.cover.mediaId }} style={{ width: '100%', height: 182, borderRadius: 12 }} contentFit="cover" accessibilityIgnoresInvertColors />
+      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {isExplorer && c.logo?.status === 'approved' && c.logo.url ? (
+          <Image source={{ uri: c.logo.url, cacheKey: c.logo.mediaId }} style={{ width: 56, height: 56, borderRadius: 28 }} contentFit="cover" accessibilityIgnoresInvertColors />
+        ) : null}
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text size="2xl" weight="bold" accessibilityRole="header" testID="club-name">{c.name}</Text>
+          {c.verified ? <VerifiedMark /> : null}
+        </View>
       </View>
       {!isExplorer ? (
         <Text size="s" tone="muted" testID="clubs-cant-follow">
@@ -134,10 +143,16 @@ export default function ClubProfile() {
       )}
       <Segmented label={c.name} value={tab} onChange={setTab} options={(['about', 'activities', 'posts', 'reviews'] as const).map((t) => ({ value: t, label: m.clubProfile.tabs[t] }))} />
       {tab === 'about' ? (
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: 12 }}>
           {c.description ? <Text>{c.description}</Text> : null}
           {c.contactEmail ? <Text tone="accent">{c.contactEmail}</Text> : null}
           {c.website ? <Text tone="accent">{c.website}</Text> : null}
+          {locations.data?.data.map((location) => (
+            <Card key={location.id} style={{ gap: 4 }}>
+              <Text weight="semibold">{location.name}</Text>
+              <Text size="s" tone="muted">{[location.addressLine1, location.addressLine2, location.city].filter(Boolean).join(', ')}</Text>
+            </Card>
+          ))}
         </View>
       ) : tab === 'activities' ? (
         activities.isPending ? (

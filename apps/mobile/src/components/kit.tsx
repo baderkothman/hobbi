@@ -53,9 +53,9 @@ export function LoadMore({ query }: { query: Pick<UseInfiniteQueryResult, 'hasNe
   return <Button variant="ghost" title={m.ui.loadMore} loading={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} />;
 }
 
-/** A filter chip: 40 pt tall, pressed state announced. */
+/** Filter chip with its selection exposed to assistive technology. */
 export function Chip({ label, active, onPress, testID }: { label: string; active: boolean; onPress: () => void; testID?: string }) {
-  const { colors } = useTheme();
+  const { colors, explorer } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -63,7 +63,7 @@ export function Chip({ label, active, onPress, testID }: { label: string; active
       hitSlop={{ top: 2, bottom: 2 }}
       onPress={onPress}
       testID={testID}
-      style={[styles.chip, { backgroundColor: active ? colors.primary : colors.surface, borderColor: active ? colors.primary : colors.lineStrong }]}
+      style={[styles.chip, explorer && { minHeight: 44, borderWidth: 1 }, { backgroundColor: active ? colors.primary : colors.surface, borderColor: active ? colors.primary : colors.lineStrong }]}
     >
       <Text size="s" weight="medium" tone={active ? 'onPrimary' : 'ink'}>
         {label}
@@ -126,25 +126,31 @@ export function VerifiedMark({ explain = false }: { explain?: boolean }) {
 
 /** At most five facts: title, club with Verified, when, where, price with seats (UX law 4). */
 /** `status`: the explorer's own state on the next session (a `ParticipationBadge`); `statusLabel` is its text for screen readers. */
-export function ActivityCard({ activity, status, statusLabel }: { activity: S['ActivitySummary']; status?: ReactNode; statusLabel?: string }) {
+export function ActivityCard({ activity, status, statusLabel, featured = false }: { activity: S['ActivitySummary']; status?: ReactNode; statusLabel?: string; featured?: boolean }) {
   const { colors } = useTheme();
   const { locale, m } = useI18n();
   const fmt = useFormat();
   const session = activity.nextSession;
   const low = (session?.availableSeats ?? 99) <= 3;
-  // A custom label replaces the card's text for screen readers, so it carries every visible fact.
-  // It starts with the title (Maestro journeys match "<title>, …").
+  const location = activity.location?.city;
+  const distance = activity.distanceKm == null ? null : fmt.distance(activity.distanceKm);
+  const locationLabel = [location, distance].filter(Boolean).join(' · ');
+  // The custom label starts with the title, then includes the card's visible facts.
   const label = [
     activity.title,
     activity.club.verified ? `${activity.club.name}, ${m.ui.verified}` : activity.club.name,
     session ? fmt.sessionTime(session.startsAt, session.timezone) : null,
-    activity.location ? (activity.distanceKm != null ? `${activity.location.city}, ${fmt.distance(activity.distanceKm)}` : activity.location.city) : null,
+    locationLabel,
     fmt.money(activity.price),
     session ? fmt.seats(session.availableSeats) : null,
-    statusLabel ?? null,
-  ]
-    .filter(Boolean)
-    .join(', ');
+    statusLabel,
+  ].filter(Boolean).join(', ');
+  const price = (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 }}>
+      <Text size={featured ? 'l' : 's'} weight="bold">{fmt.money(activity.price)}</Text>
+      {session ? <Text size="s" weight="semibold" tone={low ? 'danger' : 'muted'}>{fmt.seats(session.availableSeats)}</Text> : null}
+    </View>
+  );
   return (
     <Link href={{ pathname: '/activity/[activityId]', params: { activityId: activity.id } }} asChild>
       <Pressable
@@ -152,37 +158,40 @@ export function ActivityCard({ activity, status, statusLabel }: { activity: S['A
         accessibilityLabel={label}
         accessibilityHint={categoryName(locale, activity.category.slug, activity.category.name)}
         testID="activity-card"
-        style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, borderColor: colors.line, opacity: pressed ? 0.85 : 1 }]}
+        style={({ pressed }) => [styles.card, featured && styles.featuredCard, { backgroundColor: colors.surface, borderColor: colors.line, opacity: pressed ? 0.85 : 1 }]}
       >
-        <View style={styles.thumb}>
-          <Cover activity={activity} height={96} />
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text weight="semibold" numberOfLines={1}>
-            {activity.title}
-          </Text>
-          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-            <Text size="s" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {activity.club.name}
-            </Text>
-            {activity.club.verified ? <VerifiedMark /> : null}
-          </View>
-          {session ? <Text size="s">{fmt.sessionTime(session.startsAt, session.timezone)}</Text> : null}
-          {activity.location ? (
-            <Text size="s" tone="muted">
-              {activity.distanceKm != null ? `${activity.location.city} · ${fmt.distance(activity.distanceKm)}` : activity.location.city}
-            </Text>
-          ) : null}
-          <Text size="s">
-            {fmt.money(activity.price)}
-            {session ? (
-              <Text size="s" weight="semibold" tone={low ? 'danger' : 'ink'}>
-                {`  ${fmt.seats(session.availableSeats)}`}
-              </Text>
-            ) : null}
-          </Text>
-          {status ? <View style={{ alignItems: 'flex-start', marginTop: 4 }}>{status}</View> : null}
-        </View>
+        {featured ? (
+          <>
+            <Cover activity={activity} height={190} />
+            <View style={{ padding: 16, gap: 8 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                <Text size="s" tone="muted" style={{ flexShrink: 1 }}>{[activity.club.name, locationLabel].filter(Boolean).join(' · ')}</Text>
+                {activity.club.verified ? <VerifiedMark /> : null}
+              </View>
+              <Text size="xl" weight="bold">{activity.title}</Text>
+              {session ? <Text size="s" tone="muted">{fmt.sessionTime(session.startsAt, session.timezone)}</Text> : null}
+              <View style={{ borderTopWidth: 1, borderColor: colors.line, paddingTop: 10, gap: 6 }}>
+                {price}
+                {status}
+              </View>
+            </View>
+          </>
+        ) : (
+          <>
+            <View style={styles.thumb}><Cover activity={activity} height={96} /></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text weight="semibold">{activity.title}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                <Text size="s" tone="muted" style={{ flexShrink: 1 }}>{activity.club.name}</Text>
+                {activity.club.verified ? <VerifiedMark /> : null}
+              </View>
+              {session ? <Text size="s">{fmt.sessionTime(session.startsAt, session.timezone)}</Text> : null}
+              {locationLabel ? <Text size="s" tone="muted">{locationLabel}</Text> : null}
+              {price}
+              {status ? <View style={{ alignItems: 'flex-start', marginTop: 4 }}>{status}</View> : null}
+            </View>
+          </>
+        )}
       </Pressable>
     </Link>
   );
@@ -196,8 +205,8 @@ export function QrCode({ value, label, size = 240 }: { value: string; label: str
     qr.make();
     const count = qr.getModuleCount();
     let path = '';
-    for (let r = 0; r < count; r++) for (let c = 0; c < count; c++) if (qr.isDark(r, c)) path += `M${c + 2} ${r + 2}h1v1h-1z`;
-    return { n: count + 4, d: path };
+    for (let r = 0; r < count; r++) for (let c = 0; c < count; c++) if (qr.isDark(r, c)) path += `M${c + 4} ${r + 4}h1v1h-1z`;
+    return { n: count + 8, d: path };
   }, [value]);
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${n} ${n}`} accessibilityLabel={label} testID="ticket-qr">
@@ -208,6 +217,7 @@ export function QrCode({ value, label, size = 240 }: { value: string; label: str
 }
 
 const styles = StyleSheet.create({
+  featuredCard: { flexDirection: 'column', padding: 0, gap: 0, borderRadius: 12, overflow: 'hidden', borderWidth: 1 },
   chip: { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   card: { flexDirection: 'row', gap: 12, padding: 10, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth },
   thumb: { width: 96, height: 96, borderRadius: 14, overflow: 'hidden' },

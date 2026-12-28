@@ -3,9 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { Empty } from '@/components/kit';
 import { Button, Card, Notice, Screen, Text, TextField } from '@/components/ui';
+import { AccountGroup, accountContent } from '@/features/explorer-account-ui';
+import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { api } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
@@ -18,6 +20,7 @@ export default function MediaStatus() {
   const { mediaId } = useLocalSearchParams<{ mediaId: string }>();
   const { m, f, errorMessage } = useI18n();
   const { colors } = useTheme();
+  const fmt = useFormat();
   const queryClient = useQueryClient();
   const params = { path: { mediaId } };
   const media = useQuery({ queryKey: apiKey('/v1/media/{mediaId}', params), queryFn: () => unwrap(api.GET('/v1/media/{mediaId}', { params })) });
@@ -40,10 +43,10 @@ export default function MediaStatus() {
     onError: (e) => Alert.alert(errorMessage(e)),
   });
 
-  if (media.isPending) return <ActivityIndicator style={{ marginTop: 120 }} accessibilityLabel={m.common.loading} />;
+  if (media.isPending) return <Screen contentStyle={accountContent}><ActivityIndicator accessibilityLabel={m.common.loading} /></Screen>;
   if (media.isError)
     return (
-      <Screen>
+      <Screen contentStyle={accountContent}>
         {media.error instanceof ApiError && media.error.failure.kind === 'not_found' ? (
           <Empty title={m.mediaStatus.gone} />
         ) : (
@@ -67,19 +70,28 @@ export default function MediaStatus() {
             ? f(m.mediaStatus.failedBody, { reason: x.failureReason ?? '' })
             : null;
   return (
-    <Screen>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <Text tone="muted">{m.mediaStatus.purposes[x.purpose]}</Text>
-        <View style={{ borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: colors.surface }}>
-          <Text size="s" weight="semibold" testID="media-status">
-            {label}
-          </Text>
+    <Screen contentStyle={accountContent}>
+      <AccountGroup>
+        {x.url && x.kind === 'image' ? (
+          <Image source={{ uri: x.url }} contentFit="contain" style={[styles.preview, { backgroundColor: colors.bg }]} accessibilityIgnoresInvertColors accessibilityLabel={m.mediaStatus.purposes[x.purpose]} />
+        ) : null}
+        <View style={styles.mediaCopy}>
+          <View style={styles.heading}>
+            <View style={styles.identity}>
+              <Text size="l" weight="semibold" accessibilityRole="header">{m.mediaStatus.purposes[x.purpose]}</Text>
+              <Text size="s" tone="muted">{fmt.date(x.createdAt, { dateStyle: 'medium' })}</Text>
+            </View>
+            <View style={[styles.badge, { backgroundColor: x.status === 'rejected' || x.status === 'failed' ? colors.coralSoft : colors.tealSoft }]}>
+              <Text size="s" tone={x.status === 'rejected' || x.status === 'failed' ? 'danger' : 'accent'} weight="semibold" testID="media-status">
+                {label}
+              </Text>
+            </View>
+          </View>
+          {body ? <Text tone="muted">{body}</Text> : null}
         </View>
-      </View>
-      {x.url && x.kind === 'image' ? <Image source={{ uri: x.url }} contentFit="contain" style={{ height: 240, borderRadius: 20, backgroundColor: colors.surface }} accessibilityIgnoresInvertColors /> : null}
-      {body ? <Text>{body}</Text> : null}
+      </AccountGroup>
       {x.status === 'rejected' && !x.appealStatus ? (
-        <Card testID="appeal-form">
+        <Card testID="appeal-form" style={styles.appeal}>
           <Text size="l" weight="semibold" accessibilityRole="header">
             {m.mediaStatus.appealTitle}
           </Text>
@@ -96,7 +108,8 @@ export default function MediaStatus() {
       ) : null}
       {x.status === 'rejected' || x.status === 'failed' ? (
         <Button
-          variant="ghost"
+          variant="destructive"
+          loading={remove.isPending}
           title={m.mediaStatus.delete}
           testID="media-delete"
           onPress={() =>
@@ -110,3 +123,12 @@ export default function MediaStatus() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  preview: { height: 240, borderTopStartRadius: 12, borderTopEndRadius: 12 },
+  mediaCopy: { gap: 12, padding: 14 },
+  heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 },
+  identity: { flexGrow: 1, flexBasis: 148, gap: 2 },
+  badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
+  appeal: { borderRadius: 12, elevation: 0, shadowOpacity: 0 },
+});

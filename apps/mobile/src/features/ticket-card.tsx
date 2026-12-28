@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { QrCode } from '@/components/kit';
 import { Notice, StatusBadge, Text } from '@/components/ui';
 import { useFormat } from '@/lib/format';
@@ -14,24 +14,28 @@ export function TicketCard({ ticket: t, savedAt, fromDevice, stored }: { ticket:
   const { m, f } = useI18n();
   const { colors } = useTheme();
   const fmt = useFormat();
+  const { width } = useWindowDimensions();
   return (
     <View style={{ gap: 12 }}>
       {/* Shown whenever Hobbi couldn't be reached, even if the phone reports a connection (venue wifi, captive portals). */}
       {fromDevice ? <Notice text={f(m.offline.ticketFromDevice, { time: fmt.date(savedAt) })} /> : null}
-      <View style={{ alignItems: 'center', gap: 12, padding: 20, borderRadius: 28, backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 }}>
-        <Text size="xl" weight="semibold" style={{ textAlign: 'center' }}>
-          {t.activity.title}
-        </Text>
-        <Text>{t.club.name}</Text>
-        <Text weight="semibold">{fmt.sessionTime(t.session.startsAt, t.session.timezone)}</Text>
-        <StatusBadge domain="booking" status="approved" />
-        <QrCode value={t.ticketCode} label={m.ticket.code} />
-        <Text size="s">{m.ticket.code}</Text>
-        <Text size="xl" weight="bold" selectable testID="ticket-code" style={{ letterSpacing: 1.5, writingDirection: 'ltr', textAlign: 'center' }}>
-          {t.ticketCode}
-        </Text>
-        <Text size="s">{`${m.ticket.holder}: ${t.holderName}`}</Text>
-        <Text size="s">{m.ticket.show}</Text>
+      <View style={{ gap: 16, padding: 20, borderRadius: 12, backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 }}>
+        <View style={{ gap: 6 }}>
+          <StatusBadge domain="booking" status="approved" />
+          <Text size="2xl" weight="bold" accessibilityRole="header">{t.activity.title}</Text>
+          <Text tone="muted">{t.club.name}</Text>
+          <Text weight="semibold">{fmt.sessionTime(t.session.startsAt, t.session.timezone)}</Text>
+          {t.session.venue ? <Text size="s" tone="muted">{t.session.venue}</Text> : null}
+          <Text size="s">{`${m.ticket.holder}: ${t.holderName}`}</Text>
+        </View>
+        <View style={{ alignItems: 'center', gap: 8, borderTopWidth: 1, borderColor: colors.line, paddingTop: 16 }}>
+          <Text weight="semibold" style={{ textAlign: 'center' }}>{m.ticket.show}</Text>
+          <QrCode value={t.ticketCode} label={m.ticket.code} size={Math.min(240, width - 88)} />
+          <Text size="s" tone="muted">{m.ticket.code}</Text>
+          <Text weight="bold" selectable testID="ticket-code" style={{ letterSpacing: 0.5, writingDirection: 'ltr', textAlign: 'center' }}>
+            {t.ticketCode}
+          </Text>
+        </View>
       </View>
       {!fromDevice && stored ? (
         <Text size="s" tone="muted" style={{ textAlign: 'center' }} testID="ticket-offline-ready">

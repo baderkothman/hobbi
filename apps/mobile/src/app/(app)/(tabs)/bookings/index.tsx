@@ -22,13 +22,13 @@ export default function MyBookings() {
   return (
     <Screen edges={[]}>
       <OfflineBanner />
-      <NextUp />
       <Segmented
         label={m.bookings.title}
         value={tab}
         onChange={setTab}
         options={(['upcoming', 'past', 'waitlist'] as const).map((t) => ({ value: t, label: m.bookings.tabs[t] }))}
       />
+      {tab === 'upcoming' ? <NextUp /> : null}
       {tab === 'waitlist' ? <Waitlist /> : <BookingList when={tab} />}
     </Screen>
   );
@@ -127,13 +127,12 @@ function Row({ booking: b }: { booking: Booking }) {
         style={({ pressed }) => [styles.row, { backgroundColor: colors.surface, borderColor: colors.line, opacity: pressed ? 0.85 : 1 }]}
       >
         <View style={{ flex: 1, gap: 2 }}>
-          <Text weight="semibold" numberOfLines={1}>
-            {b.activity.title}
-          </Text>
+          <Text size="l" weight="bold">{b.activity.title}</Text>
           <Text size="s" tone="muted" numberOfLines={1}>
             {b.club.name}
           </Text>
-          <Text size="s">{fmt.sessionTime(b.session.startsAt, b.session.timezone)}</Text>
+          <Text size="s" weight="semibold">{fmt.sessionTime(b.session.startsAt, b.session.timezone)}</Text>
+          {b.session.location ? <Text size="s" tone="muted">{b.session.location.city}</Text> : null}
         </View>
         <StatusBadge domain="booking" status={b.status} />
       </Pressable>

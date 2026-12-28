@@ -10,6 +10,7 @@ const THEME_KEY = 'hobbi.theme';
 const MATERIAL_KEY = 'hobbi.material';
 
 interface ThemeValue {
+  explorer: boolean;
   scheme: 'light' | 'dark';
   colors: ThemeColors;
   materials: MaterialSet;
@@ -24,6 +25,39 @@ interface ThemeValue {
   space: typeof space;
   fontSize: typeof fontSize;
 }
+
+const explorerColors: Record<'light' | 'dark', ThemeColors> = {
+  light: {
+    ...themes.light,
+    bg: '#F9FAFB',
+    surface2: '#F4F4F5',
+    ink: '#18181B',
+    muted: '#52525B',
+    line: '#E4E4E7',
+    lineStrong: '#A1A1AA',
+    primary: '#006B62',
+    primaryHover: '#00534D',
+    accentText: '#006B62',
+    accentTextStrong: '#00534D',
+    focus: '#006B62',
+    greySoft: '#F0F0F2',
+    greyInk: '#52525B',
+  },
+  dark: {
+    ...themes.dark,
+    bg: '#18181B',
+    surface: '#222225',
+    surface2: '#27272A',
+    ink: '#FAFAFA',
+    muted: '#D4D4D8',
+    line: '#3F3F46',
+    lineStrong: '#71717A',
+    primary: '#006B62',
+    primaryHover: '#00534D',
+    greySoft: '#303036',
+    greyInk: '#D4D4D8',
+  },
+};
 
 const ThemeContext = createContext<ThemeValue | null>(null);
 
@@ -63,6 +97,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ThemeValue>(
     () => ({
+      explorer: false,
       scheme,
       colors: themes[scheme],
       materials: materials[scheme],
@@ -85,6 +120,13 @@ export function useTheme(): ThemeValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error('useTheme must be used inside ThemeProvider');
   return ctx;
+}
+
+/** Applies the Explorer palette within the signed-in role navigator. */
+export function ExplorerTheme({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+  const theme = useTheme();
+  const value = useMemo(() => enabled ? { ...theme, explorer: true, colors: explorerColors[theme.scheme] } : theme, [enabled, theme]);
+  return <ThemeContext value={value}>{children}</ThemeContext>;
 }
 
 /** React Native shadow props from the supplied shadow scale (iOS shadow*, Android elevation). */

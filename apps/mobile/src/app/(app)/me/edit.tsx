@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { QueryState } from '@/components/kit';
 import { Button, Notice, Screen, Text, TextField } from '@/components/ui';
+import { AccountForm, accountContent } from '@/features/explorer-account-ui';
 import { Avatar } from '@/features/social';
 import { useI18n } from '@/lib/i18n';
 import { api, useMe } from '@/lib/session';
@@ -20,9 +21,10 @@ type Me = components['schemas']['MeResponse'];
  */
 export default function EditProfile() {
   const me = useMe();
+  if (me.data) return <ProfileForm key={me.data.id} me={me.data} />;
   return (
-    <Screen>
-      <QueryState query={me}>{(u) => <ProfileForm key={u.id} me={u} />}</QueryState>
+    <Screen contentStyle={accountContent}>
+      <QueryState query={me}>{() => null}</QueryState>
     </Screen>
   );
 }
@@ -90,11 +92,12 @@ function ProfileForm({ me }: { me: Me }) {
     }
   }
   return (
-    <>
-      <Text tone="muted">{m.explore.editLead}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <Avatar name={form.displayName || '?'} url={me.avatar?.url} size={72} />
-        <View style={{ flex: 1, gap: 8 }}>
+    <AccountForm
+      actions={<Button title={m.explore.save} loading={save.isPending} disabled={!form.displayName.trim()} onPress={() => save.mutate()} testID="profile-save" />}
+    >
+      <View style={{ alignItems: 'center', gap: 8 }}>
+        <Avatar name={form.displayName || '?'} url={me.avatar?.url} size={88} />
+        <View style={{ alignItems: 'center', gap: 4 }}>
           <Button variant="secondary" title={m.explore.changeAvatar} loading={uploading || avatar.isPending} onPress={() => void choosePhoto()} testID="avatar-pick" />
           {me.avatar ? <Button variant="ghost" title={m.explore.removeAvatar} onPress={() => avatar.mutate(null)} testID="avatar-remove" /> : null}
         </View>
@@ -104,6 +107,12 @@ function ProfileForm({ me }: { me: Me }) {
           <Notice text={m.explore.avatarInReview} />
         </View>
       ) : null}
+      {save.error ? <Notice tone="danger" text={errorMessage(save.error)} /> : null}
+      <TextField label={m.explore.displayName} value={form.displayName} onChangeText={set('displayName')} maxLength={60} testID="profile-name" />
+      <TextField label={m.explore.username} value={form.username} onChangeText={set('username')} maxLength={30} autoCapitalize="none" autoCorrect={false} ltr testID="profile-username" />
+      <TextField label={m.explore.bio} value={form.bio} onChangeText={set('bio')} maxLength={500} multiline submitBehavior="blurAndSubmit" returnKeyType="done" style={{ minHeight: 100, textAlignVertical: 'top', paddingTop: 12 }} testID="profile-bio" />
+      <TextField label={m.explore.phone} value={form.phone} onChangeText={set('phone')} keyboardType="phone-pad" placeholder="+36301234567" ltr testID="profile-phone" />
+      <TextField label={m.explore.city} value={form.city} onChangeText={set('city')} maxLength={100} testID="profile-city" />
       <View style={{ gap: 6 }} testID="profile-location">
         <Text weight="medium">{m.explore.location}</Text>
         <Text size="s" tone="muted" testID="profile-location-state">
@@ -114,13 +123,7 @@ function ProfileForm({ me }: { me: Me }) {
           {me.location ? <Button variant="ghost" title={m.explore.clearLocation} onPress={() => location.mutate(null)} testID="profile-location-clear" /> : null}
         </View>
       </View>
-      {save.error ? <Notice tone="danger" text={errorMessage(save.error)} /> : null}
-      <TextField label={m.explore.displayName} value={form.displayName} onChangeText={set('displayName')} maxLength={60} testID="profile-name" />
-      <TextField label={m.explore.username} value={form.username} onChangeText={set('username')} maxLength={30} autoCapitalize="none" autoCorrect={false} ltr testID="profile-username" />
-      <TextField label={m.explore.bio} value={form.bio} onChangeText={set('bio')} maxLength={500} multiline submitBehavior="blurAndSubmit" returnKeyType="done" style={{ minHeight: 100, textAlignVertical: 'top', paddingTop: 12 }} testID="profile-bio" />
-      <TextField label={m.explore.phone} value={form.phone} onChangeText={set('phone')} keyboardType="phone-pad" placeholder="+36301234567" ltr testID="profile-phone" />
-      <TextField label={m.explore.city} value={form.city} onChangeText={set('city')} maxLength={100} testID="profile-city" />
-      <Button title={m.explore.save} loading={save.isPending} disabled={!form.displayName.trim()} onPress={() => save.mutate()} testID="profile-save" />
-    </>
+      <Text tone="muted" size="s">{m.explore.editLead}</Text>
+    </AccountForm>
   );
 }

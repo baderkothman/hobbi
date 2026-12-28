@@ -76,6 +76,15 @@ Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend
 
 ## Native (Maestro, Expo Go, `apps/mobile/.maestro`)
 
+### Mobile Explorer redesign (2026-12-28)
+
+- iPhone 17 Pro simulator on iOS 26.5 with Expo Go and the isolated e2e API. J1 passed from Discover through request, approval, ticket, check-in and review. Visually checked the dark Discover and ticket layouts and the light Profile layout.
+- Profile editing, interests, review history, people search, connections and club search passed. The iOS keyboard-dismiss swipe initially closed the story composer. After giving the caption a Done key and moving Publish to the footer, the focused story flow passed publish, playback, pause and deletion, including the API check. The password recovery UI also passed.
+- J7 passed reporting, blocking, reporting from a read-only conversation, confirming unblock, and the downstream club and admin moderation steps. The Maestro flow now centers the club reports link before tapping so the floating tab bar cannot intercept it.
+- Mobile lint, TypeScript checking, and the screen matrix check passed.
+
+### Previous native runs
+
 | Flow | iOS 26.5 simulator (iPhone 17 Pro) | Android API 36 emulator (Pixel 9 Pro) |
 |---|---|---|
 | `explorer-session`: client validation, sign-in with tokens in SecureStore, settings, sessions list with "This device", back, sign-out with notice | ✅ | ✅ |

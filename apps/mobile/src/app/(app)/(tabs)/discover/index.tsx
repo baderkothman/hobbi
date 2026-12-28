@@ -5,6 +5,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { NotificationsButton } from '@/components/notifications-button';
 import { ActivityCard, Chip, Empty, LoadMore } from '@/components/kit';
 import { Button, Card, Notice, Screen, Text, TextField } from '@/components/ui';
 import { ParticipationBadge, participationAction, useParticipation, useParticipationLabel } from '@/features/participation';
@@ -119,7 +121,7 @@ export default function Discover() {
   const stateOf = (a: (typeof list)[number]) => (a.nextSession ? participationAction({ availableSeats: a.nextSession.availableSeats }, mine.get(a.nextSession.id)) : undefined);
   const card = (a: (typeof list)[number]) => {
     const st = stateOf(a);
-    return <ActivityCard key={a.id} activity={a} status={st?.badge ? <ParticipationBadge state={st} /> : undefined} statusLabel={st ? labelOf(st) : undefined} />;
+    return <ActivityCard key={a.id} activity={a} featured={!filtered} status={st?.badge ? <ParticipationBadge state={st} /> : undefined} statusLabel={st ? labelOf(st) : undefined} />;
   };
   const clear = () => {
     setText('');
@@ -162,11 +164,26 @@ export default function Discover() {
   );
 
   return (
-    <Screen edges={[]}>
+    <Screen edges={['top']}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={fl.area} accessibilityHint={placeLabel ?? myArea} onPress={() => setSheet(true)} style={{ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.accentText} strokeWidth={2} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+            <Circle cx={12} cy={10} r={2.5} />
+          </Svg>
+          <Text weight="semibold" style={{ flexShrink: 1 }}>{placeLabel ?? (me.data?.city || fl.area)}</Text>
+          <Svg width={14} height={14} viewBox="0 0 16 16" fill="none" stroke={colors.muted} strokeWidth={2} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Path d="m4 6 4 4 4-4" />
+          </Svg>
+        </Pressable>
+        <NotificationsButton />
+      </View>
+      <Text size="3xl" weight="bold" accessibilityRole="header">{m.tabs.discover}</Text>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
           <TextField
             label={d.search}
+            hideLabel
             value={text}
             onChangeText={setText}
             placeholder={d.searchPlaceholder}
@@ -177,7 +194,22 @@ export default function Discover() {
         </View>
         <Button title={d.search} onPress={() => setQ(text.trim())} testID="discover-search" style={{ paddingHorizontal: 16 }} />
       </View>
-      <Button variant="ghost" title={m.explore.findClubs} onPress={() => router.push('/clubs')} testID="discover-clubs" style={{ alignSelf: 'flex-start' }} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <Chip label={d.all} active={!categoryId} onPress={() => setCategoryId(null)} />
+        {(categories.data?.data ?? []).map((c) => (
+          <Chip key={c.id} label={categoryName(locale, c.slug, c.name)} active={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
+        ))}
+      </ScrollView>
+      {!filtered ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/clubs')} testID="discover-clubs">
+          <Card style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text size="l" weight="semibold">{m.explore.findClubs}</Text>
+            <Svg width={16} height={16} viewBox="0 0 16 16" fill="none" stroke={colors.muted} strokeWidth={2} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Path d={locale === 'ar' ? 'm10 3-5 5 5 5' : 'm6 3 5 5-5 5'} />
+            </Svg>
+          </Card>
+        </Pressable>
+      ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Chip label={filterCount ? f(fl.count, { n: String(filterCount) }) : fl.title} active={false} onPress={() => setSheet(true)} testID="discover-filters" />
         <Chip label={locating ? d.locating : d.near} active={!!near} onPress={() => void toggleNear()} testID="discover-near" />
@@ -219,7 +251,7 @@ export default function Discover() {
 
       {picks.length > 0 ? (
         <View style={{ gap: 8 }}>
-          <Text size="l" weight="semibold" accessibilityRole="header">
+          <Text size="xl" weight="bold" accessibilityRole="header">
             {d.forYou}
           </Text>
           {picks.map((a) => card(a))}
@@ -227,7 +259,7 @@ export default function Discover() {
       ) : null}
 
       <View style={{ gap: 8 }}>
-        <Text size="l" weight="semibold" accessibilityRole="header">
+        <Text size="xl" weight="bold" accessibilityRole="header">
           {filtered ? d.title : d.soon}
         </Text>
         {results.isPending ? (
