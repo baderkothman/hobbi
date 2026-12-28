@@ -55,7 +55,7 @@ export function LoadMore({ query }: { query: Pick<UseInfiniteQueryResult, 'hasNe
 
 /** Filter chip with its selection exposed to assistive technology. */
 export function Chip({ label, active, onPress, testID }: { label: string; active: boolean; onPress: () => void; testID?: string }) {
-  const { colors, explorer } = useTheme();
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -63,7 +63,7 @@ export function Chip({ label, active, onPress, testID }: { label: string; active
       hitSlop={{ top: 2, bottom: 2 }}
       onPress={onPress}
       testID={testID}
-      style={[styles.chip, explorer && { minHeight: 44, borderWidth: 1 }, { backgroundColor: active ? colors.primary : colors.surface, borderColor: active ? colors.primary : colors.lineStrong }]}
+      style={[styles.chip, { minHeight: 44, borderWidth: 1 }, { backgroundColor: active ? colors.primary : colors.surface, borderColor: active ? colors.primary : colors.lineStrong }]}
     >
       <Text size="s" weight="medium" tone={active ? 'onPrimary' : 'ink'}>
         {label}

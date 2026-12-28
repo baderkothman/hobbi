@@ -14,9 +14,9 @@ export default function Welcome() {
   return (
     <Screen scroll={false} edges={['top', 'bottom']} contentStyle={{ justifyContent: 'flex-end' }}>
       <Svg style={StyleSheet.absoluteFill} viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" accessibilityElementsHidden>
-        <Path d="M40 900V260a90 90 0 0 1 180 0v640" fill="none" stroke={colors.tealSoft} strokeWidth={80} strokeLinecap="round" />
-        <Path d="M250 900V420a60 60 0 0 1 120 0v480" fill="none" stroke={colors.yellowSoft} strokeWidth={56} strokeLinecap="round" />
-        <Circle cx={250} cy={150} r={26} fill={colors.coral} opacity={0.85} />
+        {/* Stitch A01: one quiet brand arch with the coral dot. */}
+        <Path d="M90 460V200a110 110 0 0 1 220 0v260Z" fill={colors.tealSoft} />
+        <Circle cx={292} cy={134} r={12} fill={colors.coral} opacity={0.85} />
       </Svg>
       <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.line }]}>
         <LogoMark size={56} />
@@ -37,5 +37,5 @@ export default function Welcome() {
 }
 
 const styles = StyleSheet.create({
-  panel: { borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 10 },
+  panel: { borderRadius: 20, borderWidth: 1, padding: 24, gap: 10 },
 });

@@ -3,8 +3,6 @@ import { useTicketSync } from '@/features/tickets';
 import { useHeaderOptions } from '@/lib/header';
 import { useI18n } from '@/lib/i18n';
 import { RealtimeProvider } from '@/lib/realtime';
-import { useMe } from '@/lib/session';
-import { ExplorerTheme } from '@/lib/theme';
 
 /**
  * Signed-in explorers and clubs: the role's tabs, plus detail screens pushed over them.
@@ -17,15 +15,6 @@ function TicketSync() {
 }
 
 export default function AppLayout() {
-  const explorer = useMe().data?.accountType === 'explorer';
-  return (
-    <ExplorerTheme enabled={explorer}>
-      <AppStack />
-    </ExplorerTheme>
-  );
-}
-
-function AppStack() {
   const header = useHeaderOptions();
   const { m } = useI18n();
   return (

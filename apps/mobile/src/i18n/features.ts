@@ -17,6 +17,8 @@ export const featuresEn = {
   ui: {
     next: 'Next',
     back: 'Back',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     create: 'Create',
     edit: 'Edit',
     delete: 'Delete',
@@ -918,6 +920,8 @@ export const featuresAr: typeof featuresEn = {
   ui: {
     next: 'التالي',
     back: 'رجوع',
+    showPassword: 'إظهار كلمة المرور',
+    hidePassword: 'إخفاء كلمة المرور',
     create: 'إنشاء',
     edit: 'تعديل',
     delete: 'حذف',

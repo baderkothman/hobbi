@@ -25,7 +25,7 @@ type Booking = components['schemas']['BookingView'];
 export default function ActivityScreen() {
   const { activityId } = useLocalSearchParams<{ activityId: string }>();
   const { m, f, errorMessage } = useI18n();
-  const { colors, explorer, scheme } = useTheme();
+  const { colors, scheme } = useTheme();
   const fmt = useFormat();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -137,9 +137,9 @@ export default function ActivityScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: a.title }} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: explorer ? 20 : 16, gap: 16, paddingBottom: 160 + insets.bottom }}>
-        <View style={{ borderRadius: explorer ? 12 : 28, overflow: 'hidden' }}>
-          <Cover activity={a} height={explorer ? 224 : 200} />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 160 + insets.bottom }}>
+        <View style={{ borderRadius: 12, overflow: 'hidden' }}>
+          <Cover activity={a} height={224} />
         </View>
         <View style={{ gap: 6 }}>
           <Text size="2xl" weight="bold" accessibilityRole="header" testID="activity-title">
@@ -207,7 +207,7 @@ export default function ActivityScreen() {
         {isExplorer ? <ReportButton targetType="activity" targetId={a.id} testID="activity-report" /> : null}
       </ScrollView>
 
-      <View style={[styles.bar, shadowStyle(scheme, 2), { backgroundColor: colors.surface, borderColor: colors.line }, explorer && { borderRadius: 12, borderWidth: 1 }, { bottom: Math.max(insets.bottom, 12) }]}>
+      <View style={[styles.bar, shadowStyle(scheme, 2), { backgroundColor: colors.surface, borderColor: colors.line }, { borderRadius: 12, borderWidth: 1 }, { bottom: Math.max(insets.bottom, 12) }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Text size="xl" weight="bold">
             {fmt.money(a.price)}

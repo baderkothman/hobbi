@@ -65,7 +65,7 @@ export default function Register() {
   }
 
   return (
-    <Screen edges={['bottom']} contentStyle={{ paddingTop: 124 }}>
+    <Screen edges={['bottom']} contentStyle={{ paddingTop: 24 }}>
       <Text size="2xl" weight="bold" accessibilityRole="header">
         {m.register.title}
       </Text>

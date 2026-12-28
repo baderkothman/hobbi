@@ -4,16 +4,19 @@
  * Supplied values (brand palette, neutrals, 8 category pairs, fonts, type scale, radii, shadows,
  * easing, gutter, tab bar) come from the approved design system (`hobbi-handoff/design/tokens.json`).
  * Extensions approved in FD-05 (DECISIONS.md Part C): dark theme, spacing, weights and line
- * heights, motion durations, status styles, 4 category pairs, glass materials, z-index.
+ * heights, motion durations, status styles, 4 category pairs, z-index.
+ * FD-15 (2026-12-28): the neutrals, primary, radii and shadows follow the Google Stitch design
+ * system ("Hobbi" / "Hobbi Web": zinc neutrals, teal #006B62, 12 px radius, hairlines instead of
+ * shadows), and the glass materials are gone.
  *
  * This module is the single source: web consumes the generated `tokens.css`, native consumes the
- * typed `themes`/`materials` objects. No component may hardcode a colour.
+ * typed `themes` object. No component may hardcode a colour.
  */
 
-/** Supplied brand palette. */
+/** Brand palette. Teal follows the Stitch design system (FD-15). */
 export const brand = {
-  teal: '#087F72',
-  tealDark: '#06625A',
+  teal: '#006B62',
+  tealDark: '#00534D',
   teal100: '#D3EDE5',
   teal50: '#E7F5F0',
   coral: '#FF8066',
@@ -72,7 +75,7 @@ export interface ThemeColors {
   surface: string;
   surface2: string;
   ink: string;
-  /** Secondary text. Only on `bg`, `surface`, `surface2`, the thick/opaque materials or the calm material over `bg`. */
+  /** Secondary text. Only on `bg`, `surface` or `surface2`. */
   muted: string;
   line: string;
   lineStrong: string;
@@ -100,13 +103,13 @@ export interface ThemeColors {
 
 export const themes: Record<ThemeName, ThemeColors> = {
   light: {
-    bg: brand.mint,
+    bg: '#F9FAFB',
     surface: '#FFFFFF',
-    surface2: '#F9FCFB',
-    ink: brand.forest,
-    muted: '#566E66',
-    line: '#DAE8E2',
-    lineStrong: '#BCD2CA',
+    surface2: '#F4F4F5',
+    ink: '#18181B',
+    muted: '#52525B',
+    line: '#E4E4E7',
+    lineStrong: '#A1A1AA',
     primary: brand.teal,
     primaryHover: brand.tealDark,
     onPrimary: '#FFFFFF',
@@ -121,21 +124,21 @@ export const themes: Record<ThemeName, ThemeColors> = {
     onYellow: '#3D2A00',
     yellowInk: brand.yellowInk,
     yellowSoft: brand.yellow100,
-    greySoft: '#E9EEEC',
-    greyInk: '#4C5C57',
+    greySoft: '#F0F0F2',
+    greyInk: '#52525B',
     focus: brand.teal,
-    scrim: 'rgba(14, 26, 23, 0.32)',
+    scrim: 'rgba(24, 24, 27, 0.32)',
   },
   dark: {
-    bg: '#0E1A17',
-    surface: '#15231F',
-    surface2: '#1C2D28',
-    ink: '#E6F1EC',
-    muted: '#9DB5AC',
-    line: '#2A3D37',
-    lineStrong: '#3A524B',
+    bg: '#18181B',
+    surface: '#222225',
+    surface2: '#27272A',
+    ink: '#FAFAFA',
+    muted: '#D4D4D8',
+    line: '#3F3F46',
+    lineStrong: '#71717A',
     primary: brand.teal,
-    primaryHover: '#077066',
+    primaryHover: brand.tealDark,
     onPrimary: '#FFFFFF',
     accentText: '#5FD3C3',
     accentTextStrong: '#5FD3C3',
@@ -148,8 +151,8 @@ export const themes: Record<ThemeName, ThemeColors> = {
     onYellow: '#3D2A00',
     yellowInk: '#FFD782',
     yellowSoft: '#3A3118',
-    greySoft: '#22332E',
-    greyInk: '#B5C7C0',
+    greySoft: '#303036',
+    greyInk: '#D4D4D8',
     focus: '#5FD3C3',
     scrim: 'rgba(0, 0, 0, 0.5)',
   },
@@ -174,57 +177,12 @@ export function categoryColors(slug: string, theme: ThemeName): { bg: string; in
   return { bg: mixHex(pair[1], themes.dark.bg, 0.45), ink: pair[0] };
 }
 
-/**
- * Glass materials (LIQUID_GLASS_CAPABILITY_MATRIX §3). `fill` is the translucent tint; the platform
- * adds the blur. `dense` variants are for Android's blur, which is weaker than iOS's.
- */
-export interface Material {
-  fill: string;
-  /** Web backdrop blur radius in px; on native, a 0–100 blur intensity is derived from it. */
-  blur: number;
-}
-export interface MaterialSet {
-  chrome: Material;
-  regular: Material;
-  thick: Material;
-  chromeDense: Material;
-  regularDense: Material;
-  rim: string;
-  highlight: string;
-  specular: string;
-  saturate: number;
-}
-
-export const materials: Record<ThemeName, MaterialSet> = {
-  light: {
-    chrome: { fill: 'rgba(244, 250, 247, 0.72)', blur: 24 },
-    regular: { fill: 'rgba(255, 255, 255, 0.66)', blur: 20 },
-    thick: { fill: 'rgba(255, 255, 255, 0.94)', blur: 32 },
-    chromeDense: { fill: 'rgba(244, 250, 247, 0.86)', blur: 24 },
-    regularDense: { fill: 'rgba(255, 255, 255, 0.8)', blur: 20 },
-    rim: 'rgba(255, 255, 255, 0.6)',
-    highlight: 'rgba(255, 255, 255, 0.75)',
-    specular: 'rgba(255, 255, 255, 0.38)',
-    saturate: 1.8,
-  },
-  dark: {
-    chrome: { fill: 'rgba(14, 26, 23, 0.7)', blur: 24 },
-    regular: { fill: 'rgba(21, 35, 31, 0.66)', blur: 20 },
-    thick: { fill: 'rgba(21, 35, 31, 0.94)', blur: 32 },
-    chromeDense: { fill: 'rgba(14, 26, 23, 0.86)', blur: 24 },
-    regularDense: { fill: 'rgba(21, 35, 31, 0.82)', blur: 20 },
-    rim: 'rgba(255, 255, 255, 0.1)',
-    highlight: 'rgba(255, 255, 255, 0.1)',
-    specular: 'rgba(255, 255, 255, 0.07)',
-    saturate: 1.8,
-  },
-};
-
 export const shadows: Record<ThemeName, { s1: string; s2: string; s3: string }> = {
+  // Stitch: cards and panels rely on hairlines; only overlays carry a soft shadow.
   light: {
-    s1: '0 1px 2px rgba(32, 56, 50, 0.05), 0 4px 14px rgba(32, 56, 50, 0.05)',
-    s2: '0 2px 4px rgba(32, 56, 50, 0.06), 0 14px 36px rgba(32, 56, 50, 0.11)',
-    s3: '0 24px 70px rgba(32, 56, 50, 0.26)',
+    s1: '0 1px 2px rgba(24, 24, 27, 0.04)',
+    s2: '0 4px 12px rgba(24, 24, 27, 0.06)',
+    s3: '0 8px 24px rgba(24, 24, 27, 0.08)',
   },
   dark: {
     s1: '0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25)',
@@ -244,8 +202,8 @@ export const font = {
 /** Supplied type scale, in px (the source is rem at 16 px). */
 export const fontSize = { xs: 12, s: 13, m: 15, l: 17, xl: 20, '2xl': 26, '3xl': 34, '4xl': 48 } as const;
 
-/** Supplied radii in px; `full` is a pill. */
-export const radius = { s: 10, m: 14, l: 20, xl: 28, full: 999 } as const;
+/** Radii in px; `full` is a pill. Stitch uses 12 for controls and cards (FD-15). */
+export const radius = { s: 8, m: 12, l: 12, xl: 16, full: 999 } as const;
 
 /** 4 px spacing scale (FD-05). */
 export const space = { 0: 0, 0.5: 2, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64 } as const;
