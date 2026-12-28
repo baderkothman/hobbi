@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { apiKey, flattenPages, nextCursor, participationAction, unwrap } from '@hobbi/api-client';
 import { areaName, categoryName, searchArea, searchAreas } from '@hobbi/i18n';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { MapPinIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react';
+import { ChevronRightIcon, MapPinIcon, NavigationIcon, SearchIcon, SlidersHorizontalIcon, UsersIcon, XIcon } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { cn } from 'cn';
@@ -246,37 +246,60 @@ export default function DiscoverPage() {
       ) : (
         <h1 className="text-2xl font-semibold md:text-3xl">{d.title}</h1>
       )}
-      <Link href={`/${locale}/clubs`} className="-mt-3 self-start text-sm font-medium underline-offset-4 hover:underline" data-testid="discover-clubs">
-        {m.explore.findClubs}
-      </Link>
       <form
         role="search"
-        className="surface flex items-center gap-2 rounded-full p-1.5 ps-4 focus-within:ring-3 focus-within:ring-ring/50"
+        className="flex items-center gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           setParam({ q: text.trim() || null });
         }}
       >
-        <SearchIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-        <label htmlFor="discover-q" className="sr-only">
-          {d.search}
-        </label>
-        <Input id="discover-q" name="q" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={d.searchPlaceholder} className="h-10 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0" />
-        <Button type="submit" size="sm">
+        <div className="relative flex-1">
+          <SearchIcon className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <label htmlFor="discover-q" className="sr-only">
+            {d.search}
+          </label>
+          <Input id="discover-q" name="q" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={d.searchPlaceholder} className="h-12 bg-surface ps-12" />
+        </div>
+        <Button type="submit" size="lg" className="h-12 px-6">
           {d.search}
         </Button>
       </form>
 
-      <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="hidden lg:block" aria-label={d.filters}>
-          <div className="sticky top-20">{filters('rail')}</div>
-        </aside>
+      {/* Stitch W02: categories as one row of quick chips; the full set of filters opens in a sheet. */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0" role="group" aria-label={d.category}>
+        {chip(!categoryId, d.all, () => setParam({ category: null }))}
+        {(categories.data?.data ?? []).map((c) => (
+          <span key={c.id} className="contents">
+            {chip(categoryId === c.id, categoryName(locale, c.slug, c.name), () => setParam({ category: categoryId === c.id ? null : c.id }))}
+          </span>
+        ))}
+      </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
+      <Link
+        href={`/${locale}/clubs`}
+        className="flex items-center gap-4 rounded-[var(--hb-radius-l)] border border-border bg-surface p-4 transition-colors hover:bg-muted"
+        data-testid="discover-clubs"
+      >
+        <span className="grid size-11 shrink-0 place-items-center rounded-[var(--hb-radius-m)] bg-teal-soft text-accent-strong">
+          <UsersIcon className="size-5" aria-hidden />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-semibold">{m.explore.findClubs}</span>
+          <span className="text-sm text-muted-foreground">{m.explore.clubsLead}</span>
+        </span>
+        <ChevronRightIcon className="size-5 shrink-0 text-muted-foreground rtl:-scale-x-100" aria-hidden />
+      </Link>
+
+        <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" className="lg:hidden" onClick={() => setSheet(true)} data-testid="discover-filters">
+            <Button variant="secondary" onClick={() => setSheet(true)} data-testid="discover-filters">
               <SlidersHorizontalIcon data-icon="inline-start" aria-hidden />
               {filterCount ? f(d.filtersCount, { n: filterCount }) : d.filters}
+            </Button>
+            <Button variant="secondary" aria-pressed={!!near && !areaParam} onClick={toggleNear} className={cn(!!near && !areaParam && 'border-primary bg-teal-soft text-accent-strong')}>
+              <NavigationIcon data-icon="inline-start" aria-hidden />
+              {locating ? d.locating : d.near}
             </Button>
             {point ? (
               <div className="ms-auto flex items-center gap-2">
@@ -342,10 +365,10 @@ export default function DiscoverPage() {
 
           {isExplorer && !filtered && picks.length > 0 ? (
             <section className="flex flex-col gap-3" aria-labelledby="for-you">
-              <h2 id="for-you" className="text-lg font-semibold">
+              <h2 id="for-you" className="text-xl font-semibold">
                 {d.forYou}
               </h2>
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {picks.map((a) => (
                   <ActivityCard key={a.id} activity={a} href={`/${locale}/activities/${a.id}`} status={status(a)} />
                 ))}
@@ -354,7 +377,7 @@ export default function DiscoverPage() {
           ) : null}
 
           <section className="flex flex-col gap-3" aria-labelledby="results">
-            <h2 id="results" className="text-lg font-semibold">
+            <h2 id="results" className="text-xl font-semibold">
               {filtered ? d.title : d.soon}
             </h2>
             {results.isPending ? (
@@ -374,7 +397,7 @@ export default function DiscoverPage() {
                 }
               />
             ) : (
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {list.map((a) => (
                   <ActivityCard key={a.id} activity={a} href={`/${locale}/activities/${a.id}`} status={status(a)} />
                 ))}
@@ -383,7 +406,6 @@ export default function DiscoverPage() {
             <LoadMore query={results} />
           </section>
         </div>
-      </div>
 
       <Sheet open={sheet} onOpenChange={setSheet}>
         <SheetContent side={dir === 'rtl' ? 'left' : 'right'} className="surface surface-raised flex w-full flex-col gap-4 overflow-y-auto p-6 sm:max-w-md">

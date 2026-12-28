@@ -39,7 +39,8 @@ function useHref() {
   return (path: string, clubId?: string) => `/${locale}${clubId ? path.replace('{clubId}', clubId) : path}`;
 }
 
-function NavLink({ item, clubId, compact }: { item: NavItem; clubId?: string; compact?: boolean }) {
+/** `side`: sidebar row; `top`: top-bar link with an underline when active; `bottom`: phone tab. */
+function NavLink({ item, clubId, variant = 'side' }: { item: NavItem; clubId?: string; variant?: 'side' | 'top' | 'bottom' }) {
   const { m } = useI18n();
   const pathname = usePathname();
   const href = useHref()(item.path, clubId);
@@ -50,52 +51,63 @@ function NavLink({ item, clubId, compact }: { item: NavItem; clubId?: string; co
       href={href}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex min-h-11 items-center gap-3 rounded-full px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted',
-        active && 'bg-teal-soft font-semibold text-accent-strong',
-        compact && 'flex-col justify-center gap-0.5 px-2 text-xs',
+        variant === 'side' && [
+          'flex min-h-11 items-center gap-3 rounded-[var(--hb-radius-m)] px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted',
+          active && 'bg-teal-soft font-semibold text-accent-strong',
+        ],
+        variant === 'top' && [
+          'relative flex h-16 items-center px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground',
+          active && 'font-semibold text-accent-text after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary',
+        ],
+        variant === 'bottom' && [
+          'flex min-h-11 min-w-14 flex-col items-center justify-center gap-0.5 px-2 text-xs font-medium text-muted-foreground',
+          active && 'font-semibold text-accent-text',
+        ],
       )}
     >
-      <Icon className="size-5 shrink-0" aria-hidden />
+      {variant === 'top' ? null : <Icon className="size-5 shrink-0" aria-hidden />}
       <span>{m.nav[item.label]}</span>
     </Link>
   );
 }
 
-/** Explorer: floating top bar on md+, floating bottom bar below md (UX law 3). */
+/** Explorer: a solid top bar with a hairline (Stitch W02); a solid bottom tab bar below md (UX law 3). */
 export function ExplorerShell({ me, children }: { me: Me; children: ReactNode }) {
   const { m } = useI18n();
   const items = visibleItems(explorerNav);
   return (
     // --hb-bottom-bar: the bottom tab bar's height plus its gap, so a page's own fixed bar sits above it.
-    <div className={cn('flex min-h-dvh flex-col', items.length > 0 && '[--hb-bottom-bar:4.75rem] md:[--hb-bottom-bar:0px]')}>
+    <div className={cn('flex min-h-dvh flex-col', items.length > 0 && '[--hb-bottom-bar:4rem] md:[--hb-bottom-bar:0px]')}>
       <SkipLink />
       <OfflineBanner />
-      <header className="surface sticky top-2 z-[var(--hb-z-nav)] mx-2 mt-2 flex h-14 items-center gap-4 rounded-full px-4 md:mx-4">
-        <Link href={useHref()('/home')} aria-label={m.common.appName} className="text-foreground">
-          <Wordmark />
-        </Link>
-        {items.length > 0 ? (
-          <nav aria-label={m.nav.main} className="hidden items-center gap-1 md:flex">
-            {items.map((item) => (
-              <NavLink key={item.screen} item={item} />
-            ))}
-          </nav>
-        ) : null}
-        <div className="ms-auto flex items-center gap-1">
-          <NotificationsBell />
-          <UserMenu me={me} />
+      <header className="sticky top-0 z-[var(--hb-z-nav)] border-b border-border bg-surface">
+        <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center gap-6 px-4 md:px-6">
+          <Link href={useHref()('/home')} aria-label={m.common.appName} className="text-foreground">
+            <Wordmark />
+          </Link>
+          {items.length > 0 ? (
+            <nav aria-label={m.nav.main} className="hidden items-center md:flex">
+              {items.map((item) => (
+                <NavLink key={item.screen} item={item} variant="top" />
+              ))}
+            </nav>
+          ) : null}
+          <div className="ms-auto flex items-center gap-1">
+            <NotificationsBell />
+            <UserMenu me={me} />
+          </div>
         </div>
       </header>
-      <main id="main" className="flex-1 pb-24 md:pb-8">
+      <main id="main" className="flex-1 pb-20 md:pb-8">
         {children}
       </main>
       {items.length > 0 ? (
         <nav
           aria-label={m.nav.main}
-          className="surface fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[var(--hb-z-nav)] flex h-16 items-center justify-around rounded-full px-2 md:hidden"
+          className="fixed inset-x-0 bottom-0 z-[var(--hb-z-nav)] flex h-[calc(4rem+env(safe-area-inset-bottom))] items-start justify-around border-t border-border bg-surface px-2 pt-2 pb-[env(safe-area-inset-bottom)] md:hidden"
         >
           {items.map((item) => (
-            <NavLink key={item.screen} item={item} compact />
+            <NavLink key={item.screen} item={item} variant="bottom" />
           ))}
         </nav>
       ) : null}
@@ -137,10 +149,10 @@ function SidebarLayout({ title, me, nav, children }: { title: ReactNode; me: Me;
   return (
     <div className="flex min-h-dvh">
       <SkipLink />
-      <aside className="surface sticky top-0 hidden h-dvh w-64 shrink-0 rounded-none border-y-0 border-s-0 lg:block">{nav}</aside>
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-e border-border bg-surface lg:block">{nav}</aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <OfflineBanner />
-        <header className="surface sticky top-0 z-[var(--hb-z-nav)] flex h-16 items-center gap-3 rounded-none border-x-0 border-t-0 px-4 lg:px-6">
+        <header className="sticky top-0 z-[var(--hb-z-nav)] flex h-16 items-center gap-3 border-b border-border bg-surface px-4 lg:px-6">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="lg:hidden" aria-label={m.common.menu}>

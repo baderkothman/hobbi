@@ -3,7 +3,7 @@
 import { ApiError, uploadMedia, UPLOAD_LIMITS, type MediaView, type UploadPurpose, type components } from '@hobbi/api-client';
 import { categoryName } from '@hobbi/i18n';
 import type { UseQueryResult, UseInfiniteQueryResult } from '@tanstack/react-query';
-import { ChevronLeftIcon, ImageUpIcon, LockIcon, MapPinIcon, ShieldCheckIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
+import { ChevronLeftIcon, ImageUpIcon, LockIcon, ShieldCheckIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
@@ -47,7 +47,7 @@ export function PageHeader({ title, lead, actions, backHref, level = 1 }: { titl
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <Heading className="text-2xl font-semibold md:text-3xl">{title}</Heading>
+          <Heading className="text-2xl font-semibold tracking-tight md:text-[32px] md:leading-10">{title}</Heading>
           {lead ? <p className="max-w-[65ch] text-muted-foreground">{lead}</p> : null}
         </div>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -57,7 +57,8 @@ export function PageHeader({ title, lead, actions, backHref, level = 1 }: { titl
 }
 
 export function Page({ children, wide }: { children: ReactNode; wide?: boolean }) {
-  return <div className={cn('mx-auto flex w-full flex-col gap-6 p-4 md:p-8', wide ? 'max-w-6xl' : 'max-w-3xl')}>{children}</div>;
+  // `wide` lines up with the 1200 px top bar (Stitch W02); narrow pages keep a readable 768 px column.
+  return <div className={cn('mx-auto flex w-full flex-col gap-6 px-4 py-6 md:px-6 md:py-8', wide ? 'max-w-[1200px]' : 'max-w-3xl')}>{children}</div>;
 }
 
 // ------------------------------------------------------------------ formatting
@@ -388,54 +389,60 @@ function hash(s: string) {
   return Math.abs(h);
 }
 
-/** At most five facts: title, club with Verified, when, where, price with seats (UX law 4). */
-/** `status`: the explorer's own state on the next session (a `ParticipationBadge`), shown under the facts. */
+/**
+ * Stitch W01/W02 card: image on top, club · city with Verified, title, when, a hairline, then price
+ * and seats. At most five facts (UX law 4). The whole card is one link, so it has no inner button.
+ * `status`: the explorer's own state on the next session (a `ParticipationBadge`).
+ */
 export function ActivityCard({ activity, href, status }: { activity: S['ActivitySummary']; href: string; status?: React.ReactNode }) {
   const f = useFormat();
   const session = activity.nextSession;
   return (
     <Link
       href={href}
-      className="surface shadow-none group flex gap-3 rounded-[var(--hb-radius-l)] p-2.5 transition-colors hover:bg-[color-mix(in_oklab,var(--hb-surface),var(--hb-ink)_4%)]"
+      className="group flex flex-col overflow-hidden rounded-[var(--hb-radius-l)] border border-border bg-surface transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2"
       data-testid="activity-card"
     >
-      <div className="size-24 shrink-0 overflow-hidden rounded-[var(--hb-radius-m)]">
+      <div className="aspect-[16/9] w-full overflow-hidden bg-muted">
         {activity.cover?.url && activity.cover.status === 'approved' ? (
           // eslint-disable-next-line @next/next/no-img-element -- signed, expiring URLs
-          <img src={activity.cover.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+          <img src={activity.cover.url} alt="" loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
         ) : (
           <CategoryArt slug={activity.category.slug} seed={hash(activity.id)} />
         )}
       </div>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <bdi className="truncate font-semibold">{activity.title}</bdi>
-        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+      <div className="flex flex-1 flex-col gap-1 p-4">
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <bdi className="truncate">{activity.club.name}</bdi>
+          {activity.location ? (
+            <>
+              <span aria-hidden>·</span>
+              <bdi className="truncate">{activity.location.city}</bdi>
+            </>
+          ) : null}
+          {activity.distanceKm != null ? <span suppressHydrationWarning>· {f.distance(activity.distanceKm)}</span> : null}
           {activity.club.verified ? <VerifiedMark /> : null}
         </span>
+        <bdi className="line-clamp-2 text-[17px] leading-6 font-semibold">{activity.title}</bdi>
         {/* Intl output can differ between the server (Node) and the browser (e.g. Safari's AM/PM spacing) on
             server-rendered pages (P01); the browser's own formatting replaces it after hydration. */}
         {session ? (
-          <span className="text-sm" suppressHydrationWarning>
+          <span className="text-sm text-muted-foreground" suppressHydrationWarning>
             {f.sessionTime(session.startsAt, session.timezone)}
           </span>
         ) : null}
-        {activity.location ? (
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
-            <MapPinIcon className="size-3.5" aria-hidden />
-            <bdi>{activity.location.city}</bdi>
-            {activity.distanceKm != null ? <span suppressHydrationWarning>· {f.distance(activity.distanceKm)}</span> : null}
+        {status ? <span className="mt-1">{status}</span> : null}
+        <span aria-hidden className="min-h-2 flex-1" />
+        <div className="flex items-baseline gap-2 border-t border-border pt-3">
+          <span className="font-semibold" suppressHydrationWarning>
+            {f.money(activity.price)}
           </span>
-        ) : null}
-        <span className="text-sm">
-          <span suppressHydrationWarning>{f.money(activity.price)}</span>
           {session ? (
-            <span className={cn('ms-2 font-semibold', (session.availableSeats ?? 99) <= 3 && 'text-coral-ink')} suppressHydrationWarning>
+            <span className={cn('text-xs text-muted-foreground', (session.availableSeats ?? 99) <= 3 && 'font-semibold text-coral-ink')} suppressHydrationWarning>
               {f.seats(session.availableSeats)}
             </span>
           ) : null}
-        </span>
-        {status ? <span className="mt-1">{status}</span> : null}
+        </div>
       </div>
     </Link>
   );
