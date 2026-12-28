@@ -134,7 +134,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputPro
   ref,
 ) {
   const { colors } = useTheme();
-  const { locale, m, rtl } = useI18n();
+  const { locale, m } = useI18n();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   return (
@@ -157,7 +157,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputPro
         secureTextEntry={secureTextEntry && !revealed}
         style={[
           styles.input,
-          secureTextEntry ? (rtl ? { paddingLeft: 48 } : { paddingRight: 48 }) : null,
+          secureTextEntry ? { paddingEnd: 48 } : null,
           {
             color: colors.ink,
             backgroundColor: colors.surface,
@@ -176,7 +176,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputPro
           accessibilityLabel={revealed ? m.ui.hidePassword : m.ui.showPassword}
           onPress={() => setRevealed((r) => !r)}
           hitSlop={4}
-          style={[styles.reveal, rtl ? { left: 0 } : { right: 0 }]}
+          style={[styles.reveal, { end: 0 }]}
         >
           <SymbolView name={revealed ? { ios: 'eye.slash', android: 'visibility_off' } : { ios: 'eye', android: 'visibility' }} tintColor={colors.muted} size={20} />
         </Pressable>
@@ -271,7 +271,7 @@ export function AttendedBadge() {
 export function LogoMark({ size = 40 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 120 120" accessibilityLabel="hobbi">
-      <Rect width="120" height="120" rx="30" fill="#087F72" />
+      <Rect width="120" height="120" rx="30" fill="#006B62" />
       <Path d="M41 30V90M41 67a19.5 19.5 0 0 1 39 0V90" fill="none" stroke="#FFFFFF" strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" />
       <Circle cx="81.5" cy="31" r="8.5" fill="#FFC857" />
     </Svg>

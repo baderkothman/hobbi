@@ -41,7 +41,7 @@ test.describe('theme bootstrap', () => {
     await page.goto('/en/sign-in');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     // Retried: WebKit once answered with the light colour while recalculating style under load.
-    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(14, 26, 23)');
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(24, 24, 27)');
   });
 
   test('follows the OS colour scheme when set to system', async ({ browser }) => {
@@ -183,7 +183,7 @@ test.describe('component gallery (X03)', () => {
       );
       expect(filters).toEqual([]);
       // Text inside a themed subtree uses that subtree's ink, not the page's.
-      for (const [id, ink] of [['dark', 'rgb(230, 241, 236)'], ['light', 'rgb(32, 56, 50)']] as const) {
+      for (const [id, ink] of [['dark', 'rgb(250, 250, 250)'], ['light', 'rgb(24, 24, 27)']] as const) {
         const color = await page.getByTestId(`swatch-${id}`).locator('bdi').first().evaluate((el) => getComputedStyle(el).color);
         expect(color, id).toBe(ink);
       }
