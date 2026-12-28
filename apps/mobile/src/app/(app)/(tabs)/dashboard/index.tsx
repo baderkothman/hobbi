@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { Chip, Empty, QueryState } from '@/components/kit';
+import { Chip, Empty, QueryState, VerifiedMark } from '@/components/kit';
+import { LinkGroup, LinkRow } from '@/features/explorer-account-ui';
 import { Button, Card, Notice, Screen, StatusBadge, Text } from '@/components/ui';
 import { useClubActivities, useDashboard, useMyClub } from '@/features/club';
 import { useSelectClub } from '@/features/club-picker';
@@ -58,9 +59,12 @@ export default function Dashboard() {
           ];
           return (
             <>
-              <Text size="xl" weight="semibold" testID="dashboard-club-name">
-                {d.club.name}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text size="l" weight="semibold" testID="dashboard-club-name" style={{ flexShrink: 1 }}>
+                  {d.club.name}
+                </Text>
+                {verified ? <VerifiedMark /> : null}
+              </View>
               <TodaySessions today={today} />
               {/* Analytics need an active subscription (Q-07); the dashboard reports it to owners. */}
               {d.subscription?.status === 'active' ? <Overview clubId={club.id} /> : null}
@@ -111,26 +115,27 @@ export default function Dashboard() {
                   ))}
                 </Card>
               ) : null}
-              <Button variant="secondary" title={m.members.title} onPress={() => router.push('/club/members')} testID="dashboard-members" />
-              <Button variant="secondary" title={m.safety.clubReportsTitle} onPress={() => router.push('/club/reports')} testID="dashboard-reports" />
-              <Button variant="secondary" title={m.locations.title} onPress={() => router.push('/club/locations')} />
-              {(
-                [
-                  [m.clubManage.community, '/club/community', 'dashboard-community'],
-                  [m.clubManage.broadcast, '/club/broadcast', 'dashboard-broadcast'],
-                  [m.clubManage.reviews, '/club/reviews', 'dashboard-reviews'],
-                  [m.clubManage.campaigns, '/club/campaigns', 'dashboard-campaigns'],
-                  [m.clubManage.audience, '/club/audience', 'dashboard-audience'],
-                  [m.clubManage.analytics, '/club/analytics', 'dashboard-analytics'],
-                  [m.clubManage.exports, '/club/exports', 'dashboard-exports'],
-                  [m.clubManage.profile, '/club/profile', 'dashboard-profile'],
-                  [m.clubManage.team, '/club/team', 'dashboard-team'],
-                  [m.clubManage.subscription, '/club/subscription', 'dashboard-subscription'],
-                  [m.clubManage.settings, '/club/settings', 'dashboard-settings'],
-                ] as const
-              ).map(([title, href, id]) => (
-                <Button key={id} variant="secondary" title={title} onPress={() => router.push(href)} testID={id} />
-              ))}
+              {/* Stitch M05/M10: management links as grouped lists instead of a stack of buttons. */}
+              <LinkGroup title={m.clubHome.groupCommunity}>
+                <LinkRow href="/club/members" label={m.members.title} testID="dashboard-members" />
+                <LinkRow href="/club/community" label={m.clubManage.community} testID="dashboard-community" />
+                <LinkRow href="/club/reports" label={m.safety.clubReportsTitle} testID="dashboard-reports" />
+                <LinkRow href="/club/reviews" label={m.clubManage.reviews} testID="dashboard-reviews" />
+                <LinkRow href="/club/broadcast" label={m.clubManage.broadcast} testID="dashboard-broadcast" />
+              </LinkGroup>
+              <LinkGroup title={m.clubHome.groupGrow}>
+                <LinkRow href="/club/audience" label={m.clubManage.audience} testID="dashboard-audience" />
+                <LinkRow href="/club/campaigns" label={m.clubManage.campaigns} testID="dashboard-campaigns" />
+                <LinkRow href="/club/analytics" label={m.clubManage.analytics} testID="dashboard-analytics" />
+                <LinkRow href="/club/exports" label={m.clubManage.exports} testID="dashboard-exports" />
+              </LinkGroup>
+              <LinkGroup title={m.clubHome.groupClub}>
+                <LinkRow href="/club/profile" label={m.clubManage.profile} testID="dashboard-profile" />
+                <LinkRow href="/club/locations" label={m.locations.title} testID="dashboard-locations" />
+                <LinkRow href="/club/team" label={m.clubManage.team} testID="dashboard-team" />
+                <LinkRow href="/club/subscription" label={m.clubManage.subscription} testID="dashboard-subscription" />
+                <LinkRow href="/club/settings" label={m.clubManage.settings} testID="dashboard-settings" />
+              </LinkGroup>
             </>
           );
         }}

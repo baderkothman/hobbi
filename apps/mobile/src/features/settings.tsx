@@ -1,10 +1,10 @@
 import { apiKey, unwrap } from '@hobbi/api-client';
 import { useQuery } from '@tanstack/react-query';
-import { Link, type Href } from 'expo-router';
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import { I18nManager, Pressable, StyleSheet } from 'react-native';
 import { ArchArt, Button, Card, Notice, Screen, Segmented, Text } from '@/components/ui';
-import { AccountGroup, accountContent } from '@/features/explorer-account-ui';
+import { AccountGroup, LinkGroup, LinkRow, accountContent } from '@/features/explorer-account-ui';
 import { useSelectedClubId } from '@/features/club-picker';
 import { useI18n } from '@/lib/i18n';
 import { useRealtime } from '@/lib/realtime';
@@ -89,29 +89,24 @@ export function SettingsScreen() {
 
       {isClub ? (
         <>
-          <Link href="/(app)/security" asChild>
-            <Pressable accessibilityRole="link" style={styles.clubLink}>
-              <Text tone="accent" weight="semibold">{m.settings.securityLink}</Text>
-            </Pressable>
-          </Link>
-          <Link href="/(app)/blocked" asChild>
-            <Pressable accessibilityRole="link" style={styles.clubLink} testID="settings-blocked">
-              <Text tone="accent" weight="semibold">{m.safety.blockedTitle}</Text>
-            </Pressable>
-          </Link>
+          {/* Stitch M10: a grouped list instead of loose links. */}
+          <LinkGroup title={m.explore.account}>
+            <LinkRow href="/(app)/security" label={m.settings.securityLink} />
+            <LinkRow href="/(app)/blocked" label={m.safety.blockedTitle} testID="settings-blocked" />
+          </LinkGroup>
         </>
       ) : (
         <>
           <AccountGroup>
-            <SettingsLink href="/interests" label={m.explore.interests} />
+            <LinkRow href="/interests" label={m.explore.interests} />
           </AccountGroup>
           <Text size="l" weight="semibold" accessibilityRole="header">{m.explore.privacy}</Text>
           <AccountGroup>
-            <SettingsLink href="/(app)/blocked" label={m.safety.blockedTitle} testID="settings-blocked" />
+            <LinkRow href="/(app)/blocked" label={m.safety.blockedTitle} testID="settings-blocked" />
           </AccountGroup>
           <Text size="l" weight="semibold" accessibilityRole="header">{m.explore.account}</Text>
           <AccountGroup>
-            <SettingsLink href="/(app)/security" label={m.settings.securityLink} />
+            <LinkRow href="/(app)/security" label={m.settings.securityLink} />
           </AccountGroup>
         </>
       )}
@@ -132,21 +127,6 @@ export function SettingsScreen() {
   );
 }
 
-function SettingsLink({ href, label, testID }: { href: Href; label: string; testID?: string }) {
-  const { rtl } = useI18n();
-  return (
-    <Link href={href} asChild>
-      <Pressable accessibilityRole="link" testID={testID} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}>
-        <Text weight="semibold" style={styles.detail}>{label}</Text>
-        <Text tone="muted" aria-hidden>{rtl ? '‹' : '›'}</Text>
-      </Pressable>
-    </Link>
-  );
-}
-
 const styles = StyleSheet.create({
   preference: { borderRadius: 12, elevation: 0, shadowOpacity: 0 },
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', padding: 12, gap: 12 },
-  detail: { flex: 1, gap: 2 },
-  clubLink: { minHeight: 52, justifyContent: 'center' },
 });

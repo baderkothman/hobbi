@@ -203,7 +203,7 @@ export function ClubView() {
         ) : flattenPages(activities.data?.pages).length === 0 ? (
           <EmptyBlock title={m.clubProfile.noActivities} />
         ) : (
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {flattenPages(activities.data?.pages).map((a) => (
               <ActivityCard key={a.id} activity={a} href={`/${locale}/activities/${a.id}`} />
             ))}

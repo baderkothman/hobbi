@@ -348,6 +348,9 @@ export const featuresEn = {
   },
   clubHome: {
     title: 'Dashboard',
+    groupCommunity: 'Community',
+    groupGrow: 'Grow',
+    groupClub: 'Club',
     setup: 'Get ready to publish',
     stepVerify: 'Verify your club',
     stepVerifyDone: 'Club verified',
@@ -1251,6 +1254,9 @@ export const featuresAr: typeof featuresEn = {
   },
   clubHome: {
     title: 'لوحة التحكم',
+    groupCommunity: 'المجتمع',
+    groupGrow: 'النمو',
+    groupClub: 'النادي',
     setup: 'استعد للنشر',
     stepVerify: 'وثّق ناديك',
     stepVerifyDone: 'النادي موثّق',
