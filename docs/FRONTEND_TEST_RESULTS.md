@@ -4,7 +4,7 @@ Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend
 
 ## Stitch redesign and Liquid Glass removal (FD-15), 2026-12-28 — latest
 
-Branch `feat/stitch-redesign`. Designs: Stitch projects *Hobbi — Mobile Explorer Enhancements* (10 new mobile screens: A01–A03, E09, C03, C07, C08, C10, C11, C26) and *Hobbi — Web (Stitch redesign)* (12 desktop page types: P01, E01, E03, A02, E07, C03, C10, C08, AD09, AD10, E24, E18/E19). They were applied through the shared tokens and kits, with page-level changes where the layout differs.
+Branch `feat/stitch-redesign`. Designs: Stitch projects *Hobbi — Mobile Explorer Enhancements* (10 new mobile screens: A01–A03, E09, C03, C07, C08, C10, C11, C26) and *Hobbi — Web (Stitch redesign)* (12 desktop page types: P01, E01, E03, A02, E07, C03, C10, C08, AD09, AD10, E24, E18/E19). They were applied through the shared tokens and kits (every page). Page-level layout changes so far: web shell (top bar, phone tab bar, sidebar), Discover (E01), activity card grids (P01, E01, E06), tabs; mobile tab bar, auth (A01–A03 headers, A02), club dashboard and both settings screens (grouped lists). The other generated screens (web E03, C03 tiles, C10 table, C08, AD09/AD10, E24, E18/E19; mobile E09, C07, C08, C10, C11) are not yet compared one by one; they inherit the kit.
 
 | Check | Result |
 |---|---|
@@ -14,12 +14,12 @@ Branch `feat/stitch-redesign`. Designs: Stitch projects *Hobbi — Mobile Explor
 | `pnpm --filter web build` | ✅ pass |
 | `node scripts/check-screen-matrix.mjs` | ✅ 195 of 195 mapped |
 | `npx expo-doctor` | ✅ 20/20 |
-| iOS simulator (iPhone 17 Pro, iOS 26.5, Expo Go) | ✅ Explorer: solid tab bar and headers, Discover. Auth: Welcome and Sign in match A01/A02. Club: five club tabs (explorer tabs hidden), dashboard grouped lists, Verification, Settings, error notice |
-| Web at 1280 px, light and dark (dev server) | ✅ Discover, Bookings, Settings, public home, club dashboard: solid top bar and sidebar, no backdrop blur |
+| iOS simulator (iPhone 17 Pro, iOS 26.5, Expo Go) | ✅ Explorer: solid tab bar and headers, Discover. Auth: Welcome and Sign in match A01/A02. Club: five club tabs (explorer tabs hidden); Dashboard (light and dark), Activities, Requests, Settings with grouped lists; Verification and New activity forms; error notice. Maestro switches tabs by name (`tapOn: Requests` etc.) after giving each JS tab its plain accessibility label |
+| Web at 1280 px (dev server) | ✅ Light: Discover, Bookings, Settings, public home, club dashboard. Dark: Discover. Solid top bar and sidebar, no backdrop blur |
 | Web Playwright suite | ⚠️ **Not run.** It needs port 3000, which another local project's container holds, and the e2e API with `E2E_PASSWORD`. The gallery and theme assertions were updated to the new palette and the solid-surface rule. |
 | Maestro journeys | ⚠️ **Not run.** `gallery.yaml` now asserts the solid-surface gallery. |
 
-Known: on iOS 26+ the system still draws its own back-button capsule, alerts and menus in glass (FD-15 limit). Next.js reports that the public home (`/[lang]`) fetches outside `<Suspense>`; that predates this change.
+Known: on iOS 26+ the system still draws its own back-button capsule, alerts and menus in glass (FD-15 limit). Next.js dev reports that the public home (`/[lang]`) fetches outside `<Suspense>`; not investigated (this change only touched its grid classes).
 
 ## Workspace checks
 

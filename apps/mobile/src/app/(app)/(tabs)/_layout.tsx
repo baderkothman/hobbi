@@ -23,8 +23,20 @@ export default function TabsLayout() {
   const { m } = useI18n();
   const { colors } = useTheme();
   const club = useMe().data?.accountType === 'club';
-  const forExplorer = club ? { href: null } : {};
-  const forClub = club ? {} : { href: null };
+  const tab = (name: string, title: string, sf: SymbolName, role: 'explorer' | 'club') => (
+    <Tabs.Screen
+      key={name}
+      name={name}
+      options={{
+        ...((role === 'club') !== club ? { href: null } : {}),
+        title,
+        tabBarIcon: icon(sf),
+        // The plain title, not React Navigation's "Title, tab, 2 of 5": the button is found by its name (Maestro, VoiceOver).
+        tabBarAccessibilityLabel: title,
+        tabBarButtonTestID: `tab-${name}`,
+      }}
+    />
+  );
   return (
     <Tabs
       screenOptions={{
@@ -36,25 +48,16 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Tabs.Screen name="discover" options={{ ...forExplorer, title: m.tabs.discover, tabBarIcon: icon({ ios: 'safari', android: 'explore' }) }} />
-      <Tabs.Screen name="bookings" options={{ ...forExplorer, title: m.tabs.bookings, tabBarIcon: icon({ ios: 'calendar', android: 'event' }) }} />
-      <Tabs.Screen name="community" options={{ ...forExplorer, title: m.tabs.community, tabBarIcon: icon({ ios: 'person.3', android: 'groups' }) }} />
-      <Tabs.Screen
-        name="messages"
-        options={{ ...forExplorer, title: m.tabs.messages, tabBarIcon: icon({ ios: 'bubble.left.and.bubble.right', android: 'chat' }) }}
-      />
-      <Tabs.Screen name="dashboard" options={{ ...forClub, title: m.clubHome.title, tabBarIcon: icon({ ios: 'square.grid.2x2', android: 'dashboard' }) }} />
-      <Tabs.Screen
-        name="activities"
-        options={{ ...forClub, title: m.activities.title, tabBarIcon: icon({ ios: 'calendar.badge.plus', android: 'event_note' }) }}
-      />
-      <Tabs.Screen name="requests" options={{ ...forClub, title: m.tabs.requests, tabBarIcon: icon({ ios: 'checklist', android: 'pending_actions' }) }} />
-      <Tabs.Screen
-        name="inbox"
-        options={{ ...forClub, title: m.tabs.inbox, tabBarIcon: icon({ ios: 'bubble.left.and.bubble.right', android: 'chat' }) }}
-      />
-      <Tabs.Screen name="profile" options={{ ...forExplorer, title: m.tabs.profile, tabBarIcon: icon({ ios: 'person.crop.circle', android: 'account_circle' }) }} />
-      <Tabs.Screen name="settings" options={{ ...forClub, title: m.tabs.settings, tabBarIcon: icon({ ios: 'gearshape', android: 'settings' }) }} />
+      {tab('discover', m.tabs.discover, { ios: 'safari', android: 'explore' }, 'explorer')}
+      {tab('bookings', m.tabs.bookings, { ios: 'calendar', android: 'event' }, 'explorer')}
+      {tab('community', m.tabs.community, { ios: 'person.3', android: 'groups' }, 'explorer')}
+      {tab('messages', m.tabs.messages, { ios: 'bubble.left.and.bubble.right', android: 'chat' }, 'explorer')}
+      {tab('dashboard', m.clubHome.title, { ios: 'square.grid.2x2', android: 'dashboard' }, 'club')}
+      {tab('activities', m.activities.title, { ios: 'calendar.badge.plus', android: 'event_note' }, 'club')}
+      {tab('requests', m.tabs.requests, { ios: 'checklist', android: 'pending_actions' }, 'club')}
+      {tab('inbox', m.tabs.inbox, { ios: 'bubble.left.and.bubble.right', android: 'chat' }, 'club')}
+      {tab('profile', m.tabs.profile, { ios: 'person.crop.circle', android: 'account_circle' }, 'explorer')}
+      {tab('settings', m.tabs.settings, { ios: 'gearshape', android: 'settings' }, 'club')}
     </Tabs>
   );
 }
