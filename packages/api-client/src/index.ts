@@ -9,6 +9,7 @@ export * from './query.js';
 export * from './realtime.js';
 export * from './upload.js';
 export * from './notifications.js';
+export * from './participation.js';
 
 export type HobbiClient = Client<paths>;
 

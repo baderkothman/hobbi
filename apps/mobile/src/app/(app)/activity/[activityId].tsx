@@ -9,6 +9,7 @@ import { Cover, Empty, VerifiedMark } from '@/components/kit';
 import { Button, Card, Notice, StatusBadge, Text, TextField } from '@/components/ui';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
+import { ParticipationBadge, ParticipationPanel, participationAction, participationKey, useParticipation } from '@/features/participation';
 import { ClubReviews } from '@/features/reviews';
 import { ReportButton } from '@/features/safety';
 import { api, useMe } from '@/lib/session';
@@ -19,8 +20,8 @@ type Booking = components['schemas']['BookingView'];
 
 /**
  * E03 + E04 on native. A few facts first (UX law 4); club approval is explained once, in the request
- * sheet (UX law 5). No optimistic booking: Pending shows only after the API answers. A full session
- * offers the waitlist (SESSION_FULL). The request bar is the screen's single primary action.
+ * sheet (UX law 5). No optimistic booking: Pending shows only after the API answers. The request bar
+ * shows the explorer's own server state and one next action (`participationAction`, UI-UX plan P1.1).
  */
 export default function ActivityScreen() {
   const { activityId } = useLocalSearchParams<{ activityId: string }>();
@@ -44,7 +45,8 @@ export default function ActivityScreen() {
   const list = flattenPages(sessions.data?.pages).filter((s) => s.status === 'scheduled');
   const [selected, setSelected] = useState<string | null>(null);
   const session: Session | undefined = list.find((s) => s.id === selected) ?? list[0];
-  const full = session ? (session.availableSeats ?? 0) === 0 : false;
+  const mine = useParticipation(list.map((s) => s.id));
+  const stateOf = (s: Session) => participationAction({ availableSeats: s.availableSeats ?? 0 }, mine.get(s.id));
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
   const [sent, setSent] = useState<Booking | null>(null);
@@ -63,7 +65,11 @@ export default function ActivityScreen() {
     onSuccess: async (booking) => {
       setSent(booking);
       key.current = idempotencyKey();
-      await Promise.all([refreshSessions(), queryClient.invalidateQueries({ queryKey: apiKey('/v1/me/bookings') })]);
+      await Promise.all([
+        refreshSessions(),
+        queryClient.invalidateQueries({ queryKey: apiKey('/v1/me/bookings') }),
+        queryClient.invalidateQueries({ queryKey: participationKey }),
+      ]);
     },
     onError: async (e) => {
       if (e instanceof ApiError && e.code === 'SESSION_FULL') await refreshSessions();
@@ -73,7 +79,10 @@ export default function ActivityScreen() {
     mutationFn: () => unwrap(api.POST('/v1/sessions/{sessionId}/waitlist-entries', { params: { path: { sessionId: session!.id } } })),
     onSuccess: async () => {
       Alert.alert(m.activity.joinedWaitlist);
-      await queryClient.invalidateQueries({ queryKey: apiKey('/v1/me/waitlist-entries') });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: apiKey('/v1/me/waitlist-entries') }),
+        queryClient.invalidateQueries({ queryKey: participationKey }),
+      ]);
     },
     onError: (e) => Alert.alert(errorMessage(e)),
   });
@@ -111,16 +120,17 @@ export default function ActivityScreen() {
   const action = () => {
     if (!isExplorer) return <Text tone="muted">{m.activity.clubsCantBook}</Text>;
     if (!session) return null;
-    if (full) return <Button variant="secondary" title={m.activity.waitlist} loading={waitlist.isPending} onPress={() => waitlist.mutate()} testID="join-waitlist" />;
     return (
-      <Button
-        title={m.activity.request}
-        onPress={() => {
+      <ParticipationPanel
+        state={stateOf(session)}
+        clubName={a.club.name}
+        onRequest={() => {
           setSent(null);
           book.reset();
           setOpen(true);
         }}
-        testID="request-booking"
+        onJoinWaitlist={() => waitlist.mutate()}
+        joining={waitlist.isPending}
       />
     );
   };
@@ -142,7 +152,7 @@ export default function ActivityScreen() {
                 {a.club.name}
               </Text>
             </Pressable>
-            {a.club.verified ? <VerifiedMark /> : null}
+            {a.club.verified ? <VerifiedMark explain /> : null}
           </View>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -162,6 +172,7 @@ export default function ActivityScreen() {
             list.map((s) => {
               const on = s.id === session?.id;
               const left = s.availableSeats ?? 0;
+              const st = stateOf(s);
               return (
                 <Pressable
                   key={s.id}
@@ -174,9 +185,12 @@ export default function ActivityScreen() {
                   <Text weight="medium" style={{ flexShrink: 1 }}>
                     {fmt.sessionTime(s.startsAt, s.timezone)}
                   </Text>
-                  <Text size="s" weight="semibold" tone={left <= 3 ? 'danger' : 'ink'}>
-                    {fmt.seats(left)}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    {st.badge ? <ParticipationBadge state={st} /> : null}
+                    <Text size="s" weight="semibold" tone={left <= 3 ? 'danger' : 'ink'}>
+                      {fmt.seats(left)}
+                    </Text>
+                  </View>
                 </Pressable>
               );
             })
@@ -209,7 +223,7 @@ export default function ActivityScreen() {
       </Glass>
 
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
-        <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled">
+        <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
           {sent ? (
             <View style={{ gap: 12, alignItems: 'center', paddingTop: 24 }} testID="booking-sent">
               <Text size="2xl" weight="semibold" accessibilityRole="header">

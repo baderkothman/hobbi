@@ -1,10 +1,11 @@
 'use client';
 
 import { apiKey, flattenPages, nextCursor, unwrap, type components } from '@hobbi/api-client';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronRightIcon } from 'lucide-react';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronRightIcon, TicketIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmButton, EmptyBlock, ListSkeleton, LoadMore, Page, PageHeader, useFormat } from '@/components/kit';
 import { ErrorState } from '@/components/states';
@@ -12,6 +13,7 @@ import { StatusBadge } from '@/components/status-badge';
 import { AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { participationKey } from '@/features/participation';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
@@ -30,6 +32,7 @@ export default function MyBookingsPage() {
   return (
     <Page wide>
       <PageHeader title={m.bookings.title} />
+      <NextUp />
       <Tabs value={tab} onValueChange={(v) => router.replace(`${pathname}?tab=${v}`, { scroll: false })}>
         <TabsList>
           {TABS.map((t) => (
@@ -41,6 +44,67 @@ export default function MyBookingsPage() {
       </Tabs>
       {tab === 'waitlist' ? <WaitlistList /> : <BookingList when={tab} />}
     </Page>
+  );
+}
+
+/**
+ * What needs attention first (UI-UX plan P1.5): an open waitlist offer with its deadline, and the
+ * nearest approved session in the next 48 hours with its ticket. Both come from the same lists below.
+ */
+function NextUp() {
+  const { m, f, locale } = useI18n();
+  const fmt = useFormat();
+  const upcoming = useQuery({
+    queryKey: apiKey('/v1/me/bookings', { query: { when: 'upcoming', limit: 5 } }),
+    queryFn: () => unwrap(api().GET('/v1/me/bookings', { params: { query: { when: 'upcoming', limit: 5 } } })),
+  });
+  const offers = useQuery({
+    queryKey: apiKey('/v1/me/waitlist-entries', { query: { active: 'true', limit: 10 } }),
+    queryFn: () => unwrap(api().GET('/v1/me/waitlist-entries', { params: { query: { active: 'true', limit: 10 } } })),
+  });
+  const [now] = useState(() => Date.now());
+  const next = upcoming.data?.data.find((b) => b.status === 'approved' && Date.parse(b.session.startsAt) - now < 48 * 3_600_000);
+  const offer = offers.data?.data.find((e) => e.status === 'offered' && e.offerExpiresAt && Date.parse(e.offerExpiresAt) > now);
+  if (!next && !offer) return null;
+  return (
+    <section className="grid gap-3 md:grid-cols-2" aria-label={m.nextUp.label} data-testid="next-up">
+      {offer ? (
+        <div className="flex flex-col gap-3 rounded-[var(--hb-radius-l)] bg-yellow-soft p-4 text-yellow-ink" data-testid="next-up-offer">
+          <div className="flex items-start justify-between gap-2">
+            <span className="font-semibold">{m.nextUp.offerTitle}</span>
+            <StatusBadge domain="waitlist" status="offered" />
+          </div>
+          <span className="text-sm text-foreground">
+            <bdi>{offer.activity.title}</bdi> · {fmt.sessionTime(offer.session.startsAt, offer.session.timezone)}
+          </span>
+          <span className="text-sm font-semibold">{f(m.nextUp.offerBody, { time: fmt.date(offer.offerExpiresAt!) })}</span>
+          <Link href={`/${locale}/waitlist/${offer.id}?session=${offer.session.id}`} className={buttonVariants({ className: 'self-start' })}>
+            {m.nextUp.offerAction}
+          </Link>
+        </div>
+      ) : null}
+      {next ? (
+        <div className="flex flex-col gap-3 rounded-[var(--hb-radius-l)] border border-teal-100 bg-card p-4" data-testid="next-up-booking">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase rtl:tracking-normal">{m.nextUp.label}</span>
+            <StatusBadge domain="booking" status="approved" />
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <span className="font-semibold">
+              <bdi>{next.activity.title}</bdi>
+            </span>
+            <span className="text-sm">{fmt.sessionTime(next.session.startsAt, next.session.timezone)}</span>
+            <span className="text-sm text-muted-foreground">
+              <bdi>{next.club.name}</bdi>
+            </span>
+          </div>
+          <Link href={`/${locale}/bookings/${next.id}/ticket`} className={buttonVariants({ className: 'self-start' })} data-testid="next-up-ticket">
+            <TicketIcon data-icon="inline-start" aria-hidden />
+            {m.nextUp.ticket}
+          </Link>
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -123,6 +187,7 @@ function WaitlistList() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: apiKey('/v1/me/waitlist-entries') }),
       queryClient.invalidateQueries({ queryKey: apiKey('/v1/me/bookings') }),
+      queryClient.invalidateQueries({ queryKey: participationKey }),
     ]);
   const accept = useMutation({
     mutationFn: (e: Entry) => unwrap(api().POST('/v1/waitlist-entries/{entryId}/accept', { params: { path: { entryId: e.id } } })),

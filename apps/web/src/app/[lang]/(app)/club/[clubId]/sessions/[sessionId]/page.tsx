@@ -7,11 +7,12 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { EmptyBlock, ListSkeleton, LoadMore, Page, PageHeader } from '@/components/kit';
+import { EmptyBlock, ListSkeleton, LoadMore, Page, PageHeader, useFormat } from '@/components/kit';
 import { ErrorState } from '@/components/states';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useParticipants } from '@/features/club/hooks';
 import { api } from '@/lib/api';
@@ -23,6 +24,7 @@ type Attendance = components['schemas']['AttendanceStatus'];
 export default function RosterPage() {
   const { clubId, sessionId } = useParams<{ clubId: string; sessionId: string }>();
   const { m, f, locale, errorMessage } = useI18n();
+  const fmt = useFormat();
   const queryClient = useQueryClient();
   const participants = useParticipants(sessionId);
   const [code, setCode] = useState('');
@@ -60,6 +62,10 @@ export default function RosterPage() {
   });
 
   const list = flattenPages(participants.data?.pages);
+  const present = list.filter((p) => p.attendance?.status === 'present').length;
+  const [search, setSearch] = useState('');
+  const needle = search.trim().toLocaleLowerCase();
+  const shown = needle ? list.filter((p) => p.explorer.displayName.toLocaleLowerCase().includes(needle)) : list;
 
   return (
     <Page>
@@ -81,22 +87,38 @@ export default function RosterPage() {
         <label htmlFor="ticket-code" className="sr-only">
           {m.roster.checkin}
         </label>
-        <Input id="ticket-code" dir="ltr" className="h-11 flex-1 font-mono" placeholder={m.roster.checkin} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
+        <Input id="ticket-code" dir="ltr" className="h-11 flex-1 font-mono" placeholder={m.roster.checkin} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
         <Button type="submit" disabled={!code.trim() || checkIn.isPending} data-testid="checkin-submit">
           <ScanLineIcon data-icon="inline-start" aria-hidden />
           {m.roster.checkinButton}
         </Button>
       </form>
-      <h2 className="text-lg font-semibold">{m.roster.participants}</h2>
+      <div className="flex flex-col gap-1.5" data-testid="checkin-count">
+        <span className="font-semibold" aria-live="polite">
+          {f(m.roster.count, { n: fmt.number(present), total: `${fmt.number(list.length)}${participants.hasNextPage ? '+' : ''}` })}
+        </span>
+        <Progress value={list.length ? (present / list.length) * 100 : 0} aria-label={f(m.roster.count, { n: fmt.number(present), total: fmt.number(list.length) })} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">{m.roster.participants}</h2>
+        <div className="w-full sm:w-64">
+          <label htmlFor="roster-search" className="sr-only">
+            {m.roster.findName}
+          </label>
+          <Input id="roster-search" type="search" placeholder={m.roster.findName} value={search} onChange={(e) => setSearch(e.target.value)} className="h-10" data-testid="roster-search" />
+        </div>
+      </div>
       {participants.isPending ? (
         <ListSkeleton />
       ) : participants.isError ? (
         <ErrorState error={participants.error} onRetry={() => void participants.refetch()} />
       ) : list.length === 0 ? (
         <EmptyBlock title={m.roster.empty} />
+      ) : shown.length === 0 ? (
+        <p className="text-muted-foreground">{m.roster.noMatch}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-border rounded-[var(--hb-radius-l)] border border-border bg-card">
-          {list.map((p) => (
+          {shown.map((p) => (
             <li key={p.bookingId} className="flex flex-wrap items-center gap-3 p-3" data-testid="participant">
               <bdi className="min-w-0 flex-1 font-medium">{p.explorer.displayName}</bdi>
               <ToggleGroup

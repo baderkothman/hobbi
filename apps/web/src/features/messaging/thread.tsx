@@ -152,7 +152,7 @@ export function Thread({ conversationId, backHref }: { conversationId: string; b
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 e.currentTarget.form?.requestSubmit();
               }
@@ -161,11 +161,11 @@ export function Thread({ conversationId, backHref }: { conversationId: string; b
             dir="auto"
           />
           <Button type="submit" size="icon" aria-label={m.messages.send} disabled={!text.trim()} data-testid="message-send">
-            <SendIcon aria-hidden />
+            <SendIcon className="rtl:-scale-x-100" aria-hidden />
           </Button>
         </form>
       )}
-      {send.error && !drafts.some((d) => d.failed) ? <p className="text-sm text-destructive">{errorMessage(send.error)}</p> : null}
+      {send.error && !drafts.some((d) => d.failed) ? <p role="alert" className="text-sm text-destructive">{errorMessage(send.error)}</p> : null}
     </Page>
   );
 }

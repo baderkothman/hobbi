@@ -178,6 +178,45 @@ export const ActivitySessionsQuery = PageQuery.extend({
 });
 export type ActivitySessionsQuery = z.infer<typeof ActivitySessionsQuery>;
 
+const EXAMPLE_CLUB_SESSION = {
+  ...EXAMPLE_SESSION,
+  activity: { id: EXAMPLE_SESSION.activityId, title: 'Beginner bouldering', status: 'published' },
+  counts: { pending: 2, approved: 9, checkedIn: 4, waitlist: 1 },
+} as const;
+
+/** A club's sessions across all its activities, for a date range (UI-UX plan P3.1: Today, calendar). */
+export const ClubSessionsQuery = PageQuery.extend({
+  from: Timestamp.meta({ description: 'Sessions starting at or after this' }),
+  to: Timestamp.meta({ description: 'Sessions starting before this; at most 31 days after `from`' }),
+  status: ActivitySessionStatus.optional(),
+}).superRefine((v, ctx) => {
+  const span = Date.parse(v.to) - Date.parse(v.from);
+  if (!(span > 0)) ctx.addIssue({ code: 'custom', path: ['to'], message: '`to` must be after `from`' });
+  else if (span > 31 * 24 * 3_600_000) ctx.addIssue({ code: 'custom', path: ['to'], message: 'At most 31 days' });
+});
+export type ClubSessionsQuery = z.infer<typeof ClubSessionsQuery>;
+
+export const ClubSessionView = z
+  .object({
+    ...ActivitySessionView.shape,
+    activity: z.object({ id: Uuid, title: z.string(), status: ActivityStatus }),
+    counts: z
+      .object({
+        pending: z.int().meta({ description: 'Requests waiting for a decision' }),
+        approved: z.int(),
+        checkedIn: z.int().meta({ description: 'Approved bookings recorded present' }),
+        waitlist: z.int().meta({ description: 'Waiting or holding an offer' }),
+      })
+      .meta({ description: 'Live counts for the day-of view' }),
+  })
+  .meta({ id: 'ClubSessionView', examples: [EXAMPLE_CLUB_SESSION] });
+export type ClubSessionView = z.infer<typeof ClubSessionView>;
+
+export const ClubSessionPage = paged(ClubSessionView, 'ClubSessionPage', {
+  examples: [{ data: [EXAMPLE_CLUB_SESSION], page: { nextCursor: null, hasMore: false } }],
+});
+export type ClubSessionPage = z.infer<typeof ClubSessionPage>;
+
 export const CreateSessionRequest = z
   .strictObject({
     startsAt: Timestamp,

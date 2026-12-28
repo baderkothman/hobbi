@@ -1570,6 +1570,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/clubs/{clubId}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a club’s sessions by date
+         * @description Every session of the club’s activities that starts in the range (at most 31 days), soonest first, with live counts of pending and approved bookings, check-ins and the waitlist. For the day-of view and the session calendar.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Club staff with `bookings.manage` or `activities.manage` (the owner always has both).
+         */
+        get: operations["activities.listClubSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sessions/{sessionId}": {
         parameters: {
             query?: never;
@@ -2029,6 +2052,29 @@ export interface paths {
          *     **Access:** Explorer accounts; their own bookings.
          */
         get: operations["bookings.listMine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/participation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where I stand on these sessions
+         * @description For each listed session, the caller’s latest booking (with attendance) and latest waitlist entry, so every screen shows the same server state. Sessions the caller never booked or queued for are left out. Public activity and session lists stay the same for everyone.
+         *
+         *     **Authentication:** required (cookie session or bearer token)
+         *     **Access:** Explorer accounts; their own bookings and entries.
+         */
+        get: operations["bookings.participation"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6510,6 +6556,158 @@ export interface components {
          * @example {
          *       "data": [
          *         {
+         *           "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *           "activityId": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *           "seriesId": null,
+         *           "startsAt": "2027-01-20T17:30:00Z",
+         *           "endsAt": "2027-01-20T19:00:00Z",
+         *           "timezone": "Europe/Budapest",
+         *           "location": {
+         *             "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *             "name": "Main wall",
+         *             "addressLine1": "Váci út 1",
+         *             "addressLine2": null,
+         *             "city": "Budapest",
+         *             "region": null,
+         *             "postalCode": "1132",
+         *             "countryCode": "HU",
+         *             "location": {
+         *               "lat": 47.5136,
+         *               "lng": 19.0574
+         *             },
+         *             "createdAt": "2027-01-05T09:00:00Z"
+         *           },
+         *           "capacity": 12,
+         *           "availableSeats": 12,
+         *           "status": "scheduled",
+         *           "cancelledReason": null,
+         *           "activity": {
+         *             "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *             "title": "Beginner bouldering",
+         *             "status": "published"
+         *           },
+         *           "counts": {
+         *             "pending": 2,
+         *             "approved": 9,
+         *             "checkedIn": 4,
+         *             "waitlist": 1
+         *           }
+         *         }
+         *       ],
+         *       "page": {
+         *         "nextCursor": null,
+         *         "hasMore": false
+         *       }
+         *     }
+         */
+        ClubSessionPage: {
+            data: components["schemas"]["ClubSessionView"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+         *       "activityId": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *       "seriesId": null,
+         *       "startsAt": "2027-01-20T17:30:00Z",
+         *       "endsAt": "2027-01-20T19:00:00Z",
+         *       "timezone": "Europe/Budapest",
+         *       "location": {
+         *         "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+         *         "name": "Main wall",
+         *         "addressLine1": "Váci út 1",
+         *         "addressLine2": null,
+         *         "city": "Budapest",
+         *         "region": null,
+         *         "postalCode": "1132",
+         *         "countryCode": "HU",
+         *         "location": {
+         *           "lat": 47.5136,
+         *           "lng": 19.0574
+         *         },
+         *         "createdAt": "2027-01-05T09:00:00Z"
+         *       },
+         *       "capacity": 12,
+         *       "availableSeats": 12,
+         *       "status": "scheduled",
+         *       "cancelledReason": null,
+         *       "activity": {
+         *         "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+         *         "title": "Beginner bouldering",
+         *         "status": "published"
+         *       },
+         *       "counts": {
+         *         "pending": 2,
+         *         "approved": 9,
+         *         "checkedIn": 4,
+         *         "waitlist": 1
+         *       }
+         *     }
+         */
+        ClubSessionView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            activityId: string;
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            seriesId: string | null;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 timestamp in UTC
+             * @example 2027-03-01T17:00:00Z
+             */
+            endsAt: string;
+            /** @description IANA zone of the venue, for displaying local time */
+            timezone: string;
+            /** @description The session's own location, else the activity's */
+            location: components["schemas"]["LocationView"] | null;
+            capacity: number;
+            availableSeats: number;
+            status: components["schemas"]["ActivitySessionStatus"];
+            cancelledReason: string | null;
+            activity: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                id: string;
+                title: string;
+                status: components["schemas"]["ActivityStatus"];
+            };
+            /** @description Live counts for the day-of view */
+            counts: {
+                /** @description Requests waiting for a decision */
+                pending: number;
+                approved: number;
+                /** @description Approved bookings recorded present */
+                checkedIn: number;
+                /** @description Waiting or holding an offer */
+                waitlist: number;
+            };
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
          *           "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
          *           "club": {
          *             "id": "5d2e8c1a-9b7f-4e3d-8c2b-1a0f9e8d7c61",
@@ -7203,6 +7401,73 @@ export interface components {
         BookingPage: {
             data: components["schemas"]["BookingView"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "sessionId": "1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e",
+         *           "booking": {
+         *             "id": "4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f",
+         *             "status": "pending",
+         *             "attendance": null
+         *           },
+         *           "waitlist": null
+         *         }
+         *       ]
+         *     }
+         */
+        ParticipationList: {
+            data: components["schemas"]["ParticipationView"][];
+        };
+        /**
+         * @description Where the caller stands on one session. Sessions they never touched are left out.
+         * @example {
+         *       "sessionId": "1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e",
+         *       "booking": {
+         *         "id": "4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f",
+         *         "status": "pending",
+         *         "attendance": null
+         *       },
+         *       "waitlist": null
+         *     }
+         */
+        ParticipationView: {
+            /**
+             * Format: uuid
+             * @description UUID
+             * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+             */
+            sessionId: string;
+            /** @description The caller’s latest booking for the session */
+            booking: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                id: string;
+                status: components["schemas"]["BookingStatus"];
+                attendance: components["schemas"]["AttendanceStatus"] | null;
+            } | null;
+            /** @description The caller’s latest waitlist entry for the session */
+            waitlist: {
+                /**
+                 * Format: uuid
+                 * @description UUID
+                 * @example 3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90
+                 */
+                id: string;
+                status: components["schemas"]["WaitlistStatus"];
+                /** @description 1 = next in line; only while `waiting` */
+                position: number | null;
+                /**
+                 * Format: date-time
+                 * @description ISO 8601 timestamp in UTC
+                 * @example 2027-03-01T17:00:00Z
+                 */
+                offerExpiresAt: string | null;
+            } | null;
         };
         /**
          * @example {
@@ -15994,6 +16259,93 @@ export interface operations {
             };
         };
     };
+    "activities.listClubSessions": {
+        parameters: {
+            query: {
+                /** @description Page size (1–100, default 20) */
+                limit?: number;
+                /** @description Opaque cursor from `page.nextCursor` of the previous page */
+                cursor?: string;
+                /** @description Sessions starting at or after this */
+                from: string;
+                /** @description Sessions starting before this; at most 31 days after `from` */
+                to: string;
+                status?: components["schemas"]["ActivitySessionStatus"];
+            };
+            header?: never;
+            path: {
+                /** @description Club id */
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of sessions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubSessionPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `FORBIDDEN`: not this club’s staff, or missing both permissions */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `NOT_FOUND`: no such club */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "activities.updateSession": {
         parameters: {
             query?: never;
@@ -17819,6 +18171,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingPage"];
+                };
+            };
+            /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing, expired or revoked credentials (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited (`RATE_LIMITED`); see `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected error (`INTERNAL_ERROR`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "bookings.participation": {
+        parameters: {
+            query: {
+                /** @description Up to 50 session ids; repeat the parameter */
+                sessionId: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One item per session the caller has touched */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParticipationList"];
                 };
             };
             /** @description Validation failed (`VALIDATION_FAILED`) or malformed request */

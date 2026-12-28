@@ -81,7 +81,7 @@ export function PostCard({ post, link = true }: { post: Post; link?: boolean }) 
         </Text>
       </View>
       {post.body ? <Text>{post.body}</Text> : null}
-      {post.media.map((x) => (x.url ? <Image key={x.mediaId} source={{ uri: x.url }} style={[styles.image, x.status === 'pending_moderation' && { opacity: 0.6 }]} contentFit="cover" accessibilityIgnoresInvertColors /> : null))}
+      {post.media.map((x) => (x.url ? <Image key={x.mediaId} source={{ uri: x.url, cacheKey: x.mediaId }} style={[styles.image, x.status === 'pending_moderation' && { opacity: 0.6 }]} contentFit="cover" accessibilityIgnoresInvertColors /> : null))}
       {pending ? (
         <View testID="media-in-review">
           <Notice text={m.community.inReview} />
@@ -158,7 +158,7 @@ export function Composer({ community, actAs, visible, onClose }: { community?: {
   const options: Visibility[] = community ? ['members', 'followers', 'public'] : ['public', 'followers'];
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
         <Text size="xl" weight="semibold" accessibilityRole="header">
           {community ? f(m.community.composeIn, { club: community.name }) : m.community.compose}
         </Text>

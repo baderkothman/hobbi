@@ -164,7 +164,7 @@ export function ClubView() {
           <h1 className="text-2xl font-semibold md:text-3xl" data-testid="club-name">
             <bdi>{c.name}</bdi>
           </h1>
-          {c.verified ? <VerifiedMark /> : null}
+          {c.verified ? <VerifiedMark explain /> : null}
         </div>
         {actions()}
       </section>

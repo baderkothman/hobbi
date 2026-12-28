@@ -1,14 +1,17 @@
 import { apiKey, flattenPages, nextCursor, unwrap } from '@hobbi/api-client';
-import { categoryName } from '@hobbi/i18n';
+import { areaName, categoryName, searchArea, searchAreas } from '@hobbi/i18n';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Alert, ActivityIndicator, ScrollView, View } from 'react-native';
-import { ActivityCard, Chip, Empty, LoadMore } from '@/components/kit';
-import { Button, Notice, Screen, Text, TextField } from '@/components/ui';
-import { useI18n } from '@/lib/i18n';
-import { api } from '@/lib/session';
 import { router } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityCard, Chip, Empty, LoadMore } from '@/components/kit';
+import { Button, Card, Notice, Screen, Text, TextField } from '@/components/ui';
+import { ParticipationBadge, participationAction, useParticipation, useParticipationLabel } from '@/features/participation';
+import { useI18n } from '@/lib/i18n';
 import { currentPoint } from '@/lib/location';
+import { api, useMe } from '@/lib/session';
+import { useTheme } from '@/lib/theme';
 
 type When = 'any' | 'today' | 'weekend' | 'week';
 
@@ -36,22 +39,34 @@ function range(when: When): { from?: string; to?: string } {
 }
 
 /**
- * E01 + E02 on native: search, categories and a few date chips up front, the rest one step away
- * (UX law 2). Recommendations show while nothing is filtered. "Near me" uses the device's position
- * (25 km); typed places need geocoding (G-17).
+ * E01 + E02 on native. Search first; "Near me" and a Filters sheet with "Show results" (UI-UX plan
+ * P1.3); every applied filter is a removable chip. If the position isn't available, the person picks
+ * their profile area or a city instead (P1.2; no geocoder, G-17). Cards show the explorer's own state.
  */
 export default function Discover() {
-  const { m, locale, errorMessage } = useI18n();
+  const { m, f, locale, errorMessage } = useI18n();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const me = useMe();
+  const d = m.discover;
+  const fl = m.filters;
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [when, setWhen] = useState<When>('any');
-  const [more, setMore] = useState(false);
   const [free, setFree] = useState(false);
   const [available, setAvailable] = useState(false);
+  // `near`: the device's position; `area`: 'mine' (profile point) or a search-area id.
   const [near, setNear] = useState<{ lat: number; lng: number } | null>(null);
+  const [area, setArea] = useState<string | null>(null);
+  const [sortNearest, setSortNearest] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [locationOff, setLocationOff] = useState(false);
+  const [sheet, setSheet] = useState(false);
 
+  const profile = me.data?.location ? { lat: Math.round(me.data.location.lat * 100) / 100, lng: Math.round(me.data.location.lng * 100) / 100 } : null;
+  const city = searchArea(area);
+  const point = near ?? (area === 'mine' ? profile : city ? { lat: city.lat, lng: city.lng } : null);
   const categories = useQuery({ queryKey: apiKey('/v1/categories'), queryFn: () => unwrap(api.GET('/v1/categories')) });
   const query = {
     ...(q.length >= 2 ? { q } : {}),
@@ -59,7 +74,7 @@ export default function Discover() {
     ...range(when),
     ...(free ? { free: 'true' } : {}),
     ...(available ? { hasAvailability: 'true' } : {}),
-    ...(near ? { lat: near.lat, lng: near.lng, radiusKm: 25 } : {}),
+    ...(point ? { lat: point.lat, lng: point.lng, radiusKm: 25, sort: sortNearest ? ('distance' as const) : ('soonest' as const) } : {}),
   };
   const results = useInfiniteQuery({
     queryKey: apiKey('/v1/activities', { query }),
@@ -67,21 +82,45 @@ export default function Discover() {
     queryFn: ({ pageParam }) => unwrap(api.GET('/v1/activities', { params: { query: { ...query, cursor: pageParam, limit: 20 } } })),
     getNextPageParam: nextCursor,
   });
-  const filtered = Boolean(q || categoryId || when !== 'any' || free || available || near);
+  const filtered = Boolean(q || categoryId || when !== 'any' || free || available || point);
+  const clearPlace = () => {
+    setNear(null);
+    setArea(null);
+    setSortNearest(false);
+  };
   const toggleNear = async () => {
-    if (near) return setNear(null);
+    if (near) return clearPlace();
     setLocating(true);
-    const point = await currentPoint(2);
+    const found = await currentPoint(2);
     setLocating(false);
-    if (point) setNear(point);
-    else Alert.alert(m.discover.locationUnavailable);
+    if (found) {
+      setArea(null);
+      setNear(found);
+      setLocationOff(false);
+    } else setLocationOff(true);
+  };
+  const pickArea = (id: string | null) => {
+    setNear(null);
+    setArea(id);
+    setLocationOff(false);
+    if (!id) setSortNearest(false);
   };
   const recommended = useQuery({
     queryKey: apiKey('/v1/activities/recommended'),
     queryFn: () => unwrap(api.GET('/v1/activities/recommended', { params: { query: { limit: 6 } } })),
-    enabled: !filtered,
+    enabled: !filtered && me.data?.accountType === 'explorer',
   });
   const list = flattenPages(results.data?.pages);
+  const picks = !filtered ? (recommended.data?.data ?? []) : [];
+  // Picks and the paginated results are separate groups, so "Load more" only adds a batch.
+  const nextIds = (xs: readonly { nextSession?: { id: string } | null }[]) => xs.flatMap((a) => (a.nextSession ? [a.nextSession.id] : []));
+  const mine = useParticipation(nextIds(picks), nextIds(list));
+  const labelOf = useParticipationLabel();
+  const stateOf = (a: (typeof list)[number]) => (a.nextSession ? participationAction({ availableSeats: a.nextSession.availableSeats }, mine.get(a.nextSession.id)) : undefined);
+  const card = (a: (typeof list)[number]) => {
+    const st = stateOf(a);
+    return <ActivityCard key={a.id} activity={a} status={st?.badge ? <ParticipationBadge state={st} /> : undefined} statusLabel={st ? labelOf(st) : undefined} />;
+  };
   const clear = () => {
     setText('');
     setQ('');
@@ -89,60 +128,107 @@ export default function Discover() {
     setWhen('any');
     setFree(false);
     setAvailable(false);
-    setNear(null);
+    clearPlace();
   };
+
+  const myArea = me.data?.city ? f(fl.myAreaCity, { city: me.data.city }) : fl.myArea;
+  const placeLabel = near ? d.near : area === 'mine' ? f(fl.nearArea, { area: myArea }) : city ? f(fl.nearArea, { area: areaName(locale, city) }) : null;
+  const categoryLabel = categoryId ? (categories.data?.data ?? []).find((c) => c.id === categoryId) : undefined;
+  const applied = [
+    ...(q ? [{ key: 'q', label: f(fl.query, { q }), clear: () => (setQ(''), setText('')) }] : []),
+    ...(categoryLabel ? [{ key: 'category', label: categoryName(locale, categoryLabel.slug, categoryLabel.name), clear: () => setCategoryId(null) }] : []),
+    ...(when !== 'any' ? [{ key: 'when', label: d[when], clear: () => setWhen('any') }] : []),
+    ...(free ? [{ key: 'free', label: d.freeOnly, clear: () => setFree(false) }] : []),
+    ...(available ? [{ key: 'available', label: d.available, clear: () => setAvailable(false) }] : []),
+    ...(placeLabel ? [{ key: 'place', label: placeLabel, clear: clearPlace }] : []),
+  ];
+  const filterCount = applied.filter((a) => a.key !== 'q').length;
+
+  const areaChips = (
+    <>
+      {profile ? <Chip label={myArea} active={area === 'mine'} onPress={() => pickArea(area === 'mine' ? null : 'mine')} testID="area-mine" /> : null}
+      {searchAreas.map((a) => (
+        <Chip key={a.id} label={areaName(locale, a)} active={area === a.id} onPress={() => pickArea(area === a.id ? null : a.id)} testID={`area-${a.id}`} />
+      ))}
+    </>
+  );
+  const group = (label: string, children: React.ReactNode) => (
+    <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <Text weight="semibold" accessibilityRole="header">
+        {label}
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>
+    </View>
+  );
 
   return (
     <Screen edges={[]}>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
           <TextField
-            label={m.discover.search}
+            label={d.search}
             value={text}
             onChangeText={setText}
-            placeholder={m.discover.searchPlaceholder}
+            placeholder={d.searchPlaceholder}
             returnKeyType="search"
             onSubmitEditing={() => setQ(text.trim())}
             testID="discover-q"
           />
         </View>
-        <Button title={m.discover.search} onPress={() => setQ(text.trim())} testID="discover-search" style={{ paddingHorizontal: 16 }} />
+        <Button title={d.search} onPress={() => setQ(text.trim())} testID="discover-search" style={{ paddingHorizontal: 16 }} />
       </View>
       <Button variant="ghost" title={m.explore.findClubs} onPress={() => router.push('/clubs')} testID="discover-clubs" style={{ alignSelf: 'flex-start' }} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityLabel={m.discover.all}>
-        <Chip label={m.discover.all} active={!categoryId} onPress={() => setCategoryId(null)} />
-        {(categories.data?.data ?? []).map((c) => (
-          <Chip key={c.id} label={categoryName(locale, c.slug, c.name)} active={categoryId === c.id} onPress={() => setCategoryId(categoryId === c.id ? null : c.id)} />
-        ))}
-      </ScrollView>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {(['today', 'weekend', 'week'] as const).map((w) => (
-          <Chip key={w} label={m.discover[w]} active={when === w} onPress={() => setWhen(when === w ? 'any' : w)} />
-        ))}
-        <Chip label={m.discover.moreFilters} active={more} onPress={() => setMore((v) => !v)} />
+        <Chip label={filterCount ? f(fl.count, { n: String(filterCount) }) : fl.title} active={false} onPress={() => setSheet(true)} testID="discover-filters" />
+        <Chip label={locating ? d.locating : d.near} active={!!near} onPress={() => void toggleNear()} testID="discover-near" />
+        {point ? (
+          <>
+            <Chip label={fl.sortSoonest} active={!sortNearest} onPress={() => setSortNearest(false)} testID="sort-soonest" />
+            <Chip label={fl.sortNearest} active={sortNearest} onPress={() => setSortNearest(true)} testID="sort-nearest" />
+          </>
+        ) : null}
       </View>
-      {more ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Chip label={m.discover.freeOnly} active={free} onPress={() => setFree((v) => !v)} />
-          <Chip label={m.discover.available} active={available} onPress={() => setAvailable((v) => !v)} />
-          <Chip label={locating ? m.discover.locating : m.discover.near} active={!!near} onPress={() => void toggleNear()} testID="discover-near" />
-        </View>
+      {applied.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }} testID="applied-filters">
+          {applied.map((a) => (
+            <Pressable
+              key={a.key}
+              onPress={a.clear}
+              accessibilityRole="button"
+              accessibilityLabel={f(fl.remove, { label: a.label })}
+              style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.tealSoft, borderColor: colors.teal100, borderWidth: 1 }}
+            >
+              <Text size="s" weight="semibold" style={{ color: colors.accentTextStrong }}>
+                {`${a.label}  ✕`}
+              </Text>
+            </Pressable>
+          ))}
+          <Button variant="ghost" title={fl.clearAll} onPress={clear} testID="discover-clear" />
+        </ScrollView>
       ) : null}
 
-      {!filtered && (recommended.data?.data.length ?? 0) > 0 ? (
+      {locationOff ? (
+        <Card style={{ gap: 10 }} testID="location-off">
+          <Text weight="semibold">{fl.locOffTitle}</Text>
+          <Text size="s">{fl.locOffBody}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {areaChips}
+          </ScrollView>
+        </Card>
+      ) : null}
+
+      {picks.length > 0 ? (
         <View style={{ gap: 8 }}>
           <Text size="l" weight="semibold" accessibilityRole="header">
-            {m.discover.forYou}
+            {d.forYou}
           </Text>
-          {recommended.data!.data.map((a) => (
-            <ActivityCard key={a.id} activity={a} />
-          ))}
+          {picks.map((a) => card(a))}
         </View>
       ) : null}
 
       <View style={{ gap: 8 }}>
         <Text size="l" weight="semibold" accessibilityRole="header">
-          {filtered ? m.discover.title : m.discover.soon}
+          {filtered ? d.title : d.soon}
         </Text>
         {results.isPending ? (
           <ActivityIndicator accessibilityLabel={m.common.loading} />
@@ -152,12 +238,42 @@ export default function Discover() {
             <Button variant="secondary" title={m.common.retry} onPress={() => void results.refetch()} />
           </>
         ) : list.length === 0 ? (
-          <Empty title={m.discover.empty} body={m.discover.emptyBody} action={filtered ? <Button variant="secondary" title={m.discover.clear} onPress={clear} /> : undefined} />
+          <Empty title={d.empty} body={d.emptyBody} action={filtered ? <Button variant="secondary" title={d.clear} onPress={clear} /> : undefined} />
         ) : (
-          list.map((a) => <ActivityCard key={a.id} activity={a} />)
+          list.map((a) => card(a))
         )}
         <LoadMore query={results} />
       </View>
+
+      <Modal visible={sheet} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSheet(false)}>
+        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+          <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 24 }}>
+            <Text size="xl" weight="semibold" accessibilityRole="header">
+              {fl.title}
+            </Text>
+            {group(
+              fl.when,
+              (['any', 'today', 'weekend', 'week'] as const).map((w) => <Chip key={w} label={w === 'any' ? fl.anyTime : d[w]} active={when === w} onPress={() => setWhen(w)} />),
+            )}
+            {group(fl.area, areaChips)}
+            {group(fl.price, <Chip label={d.freeOnly} active={free} onPress={() => setFree((v) => !v)} />)}
+            {group(fl.availability, <Chip label={d.available} active={available} onPress={() => setAvailable((v) => !v)} />)}
+            {group(
+              fl.category,
+              <>
+                <Chip label={d.all} active={!categoryId} onPress={() => setCategoryId(null)} />
+                {(categories.data?.data ?? []).map((c) => (
+                  <Chip key={c.id} label={categoryName(locale, c.slug, c.name)} active={categoryId === c.id} onPress={() => setCategoryId(categoryId === c.id ? null : c.id)} />
+                ))}
+              </>,
+            )}
+          </ScrollView>
+          <View style={{ flexDirection: 'row', gap: 8, padding: 16, paddingBottom: 16 + insets.bottom, borderTopWidth: 1, borderColor: colors.line }}>
+            <Button variant="ghost" title={fl.clearAll} onPress={clear} />
+            <Button title={fl.showResults} style={{ flex: 1 }} onPress={() => setSheet(false)} testID="discover-show-results" />
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }

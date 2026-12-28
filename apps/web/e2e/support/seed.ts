@@ -55,17 +55,21 @@ export interface SeededClub {
   title: string;
 }
 
+/** Where a seeded venue is. Most specs use the default; area search needs a venue in a listed area. */
+export interface Venue {
+  addressLine1: string;
+  city: string;
+  countryCode: string;
+  location: { lat: number; lng: number };
+}
+const BUDAPEST: Venue = { addressLine1: 'Fő utca 2', city: 'Budapest', countryCode: 'HU', location: { lat: 47.5, lng: 19.04 } };
+export const BEIRUT: Venue = { addressLine1: 'Rue Hamra 12', city: 'Beirut', countryCode: 'LB', location: { lat: 33.8963, lng: 35.4823 } };
+
 /** A verified club (document upload, admin approval) with an active subscription and a published activity. */
-export async function seedPublishedActivity(title: string): Promise<SeededClub> {
+export async function seedPublishedActivity(title: string, venue: Venue = BUDAPEST): Promise<SeededClub> {
   const owner = await newAccount('club', 'Seeded Owner');
   const club = await post<{ id: string }>(owner.api, '/v1/clubs', { name: `Club ${title}` });
-  const location = await post<{ id: string }>(owner.api, `/v1/clubs/${club.id}/locations`, {
-    name: 'Main wall',
-    addressLine1: 'Fő utca 2',
-    city: 'Budapest',
-    countryCode: 'HU',
-    location: { lat: 47.5, lng: 19.04 },
-  });
+  const location = await post<{ id: string }>(owner.api, `/v1/clubs/${club.id}/locations`, { name: 'Main wall', ...venue });
   const categories = await get<{ data: { id: string; slug: string }[] }>(owner.api, '/v1/categories');
   const category = categories.data.find((c) => c.slug === 'sports') ?? categories.data[0]!;
   const activity = await post<{ id: string }>(owner.api, `/v1/clubs/${club.id}/activities`, {

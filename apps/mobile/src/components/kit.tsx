@@ -4,8 +4,9 @@ import { categoryName } from '@hobbi/i18n';
 import type { UseInfiniteQueryResult, UseQueryResult } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
+import { useNetworkState } from 'expo-network';
 import { useMemo, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import createQr from 'qrcode-generator';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useFormat } from '@/lib/format';
@@ -59,6 +60,7 @@ export function Chip({ label, active, onPress, testID }: { label: string; active
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
+      hitSlop={{ top: 2, bottom: 2 }}
       onPress={onPress}
       testID={testID}
       style={[styles.chip, { backgroundColor: active ? colors.primary : colors.surface, borderColor: active ? colors.primary : colors.lineStrong }]}
@@ -93,31 +95,61 @@ export function CategoryArt({ slug, seed = 0, width = 96, height = 96 }: { slug:
 
 export function Cover({ activity, height }: { activity: Pick<S['ActivitySummary'], 'id' | 'cover' | 'category'>; height: number }) {
   if (activity.cover?.url && activity.cover.status === 'approved')
-    return <Image source={{ uri: activity.cover.url }} style={{ width: '100%', height }} contentFit="cover" accessibilityIgnoresInvertColors />;
+    return <Image source={{ uri: activity.cover.url, cacheKey: activity.cover.mediaId }} style={{ width: '100%', height }} contentFit="cover" accessibilityIgnoresInvertColors />;
   return <CategoryArt slug={activity.category.slug} seed={hash(activity.id)} width="100%" height={height} />;
 }
 
-export function VerifiedMark() {
+/**
+ * The verified badge. With `explain`, tapping it says what Hobbi checked (UI-UX plan P1.4). Leave
+ * `explain` off inside pressable cards.
+ */
+export function VerifiedMark({ explain = false }: { explain?: boolean }) {
   const { m } = useI18n();
-  return (
-    <Text size="xs" weight="semibold" tone="accent">
+  const mark = (
+    <Text size="xs" weight="semibold" tone="accent" style={explain ? { textDecorationLine: 'underline', textDecorationStyle: 'dashed' } : undefined}>
       {`✓ ${m.ui.verified}`}
     </Text>
+  );
+  if (!explain) return mark;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={m.trust.whyVerified}
+      hitSlop={12}
+      onPress={() => Alert.alert(m.trust.verifiedTitle, m.trust.verifiedBody, [{ text: m.trust.gotIt }])}
+      testID="verified-explain"
+    >
+      {mark}
+    </Pressable>
   );
 }
 
 /** At most five facts: title, club with Verified, when, where, price with seats (UX law 4). */
-export function ActivityCard({ activity }: { activity: S['ActivitySummary'] }) {
+/** `status`: the explorer's own state on the next session (a `ParticipationBadge`); `statusLabel` is its text for screen readers. */
+export function ActivityCard({ activity, status, statusLabel }: { activity: S['ActivitySummary']; status?: ReactNode; statusLabel?: string }) {
   const { colors } = useTheme();
-  const { locale } = useI18n();
+  const { locale, m } = useI18n();
   const fmt = useFormat();
   const session = activity.nextSession;
   const low = (session?.availableSeats ?? 99) <= 3;
+  // A custom label replaces the card's text for screen readers, so it carries every visible fact.
+  // It starts with the title (Maestro journeys match "<title>, …").
+  const label = [
+    activity.title,
+    activity.club.verified ? `${activity.club.name}, ${m.ui.verified}` : activity.club.name,
+    session ? fmt.sessionTime(session.startsAt, session.timezone) : null,
+    activity.location ? (activity.distanceKm != null ? `${activity.location.city}, ${fmt.distance(activity.distanceKm)}` : activity.location.city) : null,
+    fmt.money(activity.price),
+    session ? fmt.seats(session.availableSeats) : null,
+    statusLabel ?? null,
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
     <Link href={{ pathname: '/activity/[activityId]', params: { activityId: activity.id } }} asChild>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`${activity.title}, ${activity.club.name}`}
+        accessibilityLabel={label}
         accessibilityHint={categoryName(locale, activity.category.slug, activity.category.name)}
         testID="activity-card"
         style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, borderColor: colors.line, opacity: pressed ? 0.85 : 1 }]}
@@ -138,7 +170,7 @@ export function ActivityCard({ activity }: { activity: S['ActivitySummary'] }) {
           {session ? <Text size="s">{fmt.sessionTime(session.startsAt, session.timezone)}</Text> : null}
           {activity.location ? (
             <Text size="s" tone="muted">
-              {activity.location.city}
+              {activity.distanceKm != null ? `${activity.location.city} · ${fmt.distance(activity.distanceKm)}` : activity.location.city}
             </Text>
           ) : null}
           <Text size="s">
@@ -149,6 +181,7 @@ export function ActivityCard({ activity }: { activity: S['ActivitySummary'] }) {
               </Text>
             ) : null}
           </Text>
+          {status ? <View style={{ alignItems: 'flex-start', marginTop: 4 }}>{status}</View> : null}
         </View>
       </Pressable>
     </Link>
@@ -179,3 +212,27 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', gap: 12, padding: 10, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth },
   thumb: { width: 96, height: 96, borderRadius: 14, overflow: 'hidden' },
 });
+
+/**
+ * A quiet, non-blocking strip while the device is offline (UI-UX plan P2.2). Cached content stays on
+ * screen; screen readers hear the change once.
+ */
+export function OfflineBanner({ text }: { text?: string }) {
+  const { colors } = useTheme();
+  const { m } = useI18n();
+  const net = useNetworkState();
+  const offline = net.isConnected === false || net.isInternetReachable === false;
+  if (!offline) return null;
+  return (
+    <View
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      testID="offline-banner"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: colors.greySoft }}
+    >
+      <Text size="s" weight="medium" style={{ color: colors.greyInk }}>
+        {text ?? m.offline.banner}
+      </Text>
+    </View>
+  );
+}

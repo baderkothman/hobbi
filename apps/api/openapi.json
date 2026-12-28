@@ -8514,6 +8514,174 @@
         ]
       }
     },
+    "/v1/clubs/{clubId}/sessions": {
+      "get": {
+        "description": "Every session of the club’s activities that starts in the range (at most 31 days), soonest first, with live counts of pending and approved bookings, check-ins and the waitlist. For the day-of view and the session calendar.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Club staff with `bookings.manage` or `activities.manage` (the owner always has both).",
+        "operationId": "activities.listClubSessions",
+        "parameters": [
+          {
+            "name": "clubId",
+            "required": true,
+            "in": "path",
+            "description": "Club id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "UUID",
+              "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1–100, default 20)",
+            "schema": {
+              "default": 20,
+              "description": "Page size (1–100, default 20)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from `page.nextCursor` of the previous page",
+            "schema": {
+              "description": "Opaque cursor from `page.nextCursor` of the previous page",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "Sessions starting at or after this",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "description": "Sessions starting at or after this",
+              "example": "2027-03-01T17:00:00Z"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "Sessions starting before this; at most 31 days after `from`",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "description": "Sessions starting before this; at most 31 days after `from`",
+              "example": "2027-03-01T17:00:00Z"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ActivitySessionStatus"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubSessionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`: not this club’s staff, or missing both permissions",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such club",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "List a club’s sessions by date",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
     "/v1/sessions/{sessionId}": {
       "patch": {
         "description": "Future scheduled sessions only. Capacity cannot drop below seats already reserved. A session from a series is then left alone by later series edits.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Club staff with `activities.manage` (the owner always has it).",
@@ -11129,6 +11297,107 @@
           }
         ],
         "summary": "My bookings",
+        "tags": [
+          "Bookings"
+        ]
+      }
+    },
+    "/v1/me/participation": {
+      "get": {
+        "description": "For each listed session, the caller’s latest booking (with attendance) and latest waitlist entry, so every screen shows the same server state. Sessions the caller never booked or queued for are left out. Public activity and session lists stay the same for everyone.\n\n**Authentication:** required (cookie session or bearer token)\n**Access:** Explorer accounts; their own bookings and entries.",
+        "operationId": "bookings.participation",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "query",
+            "description": "Up to 50 session ids; repeat the parameter",
+            "schema": {
+              "description": "Up to 50 session ids; repeat the parameter",
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "description": "UUID",
+                "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One item per session the caller has touched",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipationList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_FAILED`) or malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or revoked credentials (`UNAUTHENTICATED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted, or a cross-origin cookie request (`FORBIDDEN`, `CSRF_REJECTED`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`); see `Retry-After`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Where I stand on these sessions",
         "tags": [
           "Bookings"
         ]
@@ -27331,6 +27600,256 @@
           "defaultCapacity": 12
         }
       },
+      "ClubSessionPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClubSessionView"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+              "activityId": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+              "seriesId": null,
+              "startsAt": "2027-01-20T17:30:00Z",
+              "endsAt": "2027-01-20T19:00:00Z",
+              "timezone": "Europe/Budapest",
+              "location": {
+                "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+                "name": "Main wall",
+                "addressLine1": "Váci út 1",
+                "addressLine2": null,
+                "city": "Budapest",
+                "region": null,
+                "postalCode": "1132",
+                "countryCode": "HU",
+                "location": {
+                  "lat": 47.5136,
+                  "lng": 19.0574
+                },
+                "createdAt": "2027-01-05T09:00:00Z"
+              },
+              "capacity": 12,
+              "availableSeats": 12,
+              "status": "scheduled",
+              "cancelledReason": null,
+              "activity": {
+                "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+                "title": "Beginner bouldering",
+                "status": "published"
+              },
+              "counts": {
+                "pending": 2,
+                "approved": 9,
+                "checkedIn": 4,
+                "waitlist": 1
+              }
+            }
+          ],
+          "page": {
+            "nextCursor": null,
+            "hasMore": false
+          }
+        }
+      },
+      "ClubSessionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "activityId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "seriesId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 timestamp in UTC",
+            "example": "2027-03-01T17:00:00Z"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA zone of the venue, for displaying local time"
+          },
+          "location": {
+            "nullable": true,
+            "description": "The session's own location, else the activity's",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocationView"
+              }
+            ]
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "availableSeats": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "$ref": "#/components/schemas/ActivitySessionStatus"
+          },
+          "cancelledReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "activity": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "description": "UUID",
+                "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+              },
+              "title": {
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/components/schemas/ActivityStatus"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "pending": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Requests waiting for a decision"
+              },
+              "approved": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "checkedIn": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Approved bookings recorded present"
+              },
+              "waitlist": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Waiting or holding an offer"
+              }
+            },
+            "required": [
+              "pending",
+              "approved",
+              "checkedIn",
+              "waitlist"
+            ],
+            "additionalProperties": false,
+            "description": "Live counts for the day-of view"
+          }
+        },
+        "required": [
+          "id",
+          "activityId",
+          "seriesId",
+          "startsAt",
+          "endsAt",
+          "timezone",
+          "location",
+          "capacity",
+          "availableSeats",
+          "status",
+          "cancelledReason",
+          "activity",
+          "counts"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "8c1e3a5b-7d9f-4b2c-8e4a-6c8e0a2b4d6f",
+          "activityId": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+          "seriesId": null,
+          "startsAt": "2027-01-20T17:30:00Z",
+          "endsAt": "2027-01-20T19:00:00Z",
+          "timezone": "Europe/Budapest",
+          "location": {
+            "id": "7a3c5e1b-2d4f-4a6b-8c9d-0e1f2a3b4c5d",
+            "name": "Main wall",
+            "addressLine1": "Váci út 1",
+            "addressLine2": null,
+            "city": "Budapest",
+            "region": null,
+            "postalCode": "1132",
+            "countryCode": "HU",
+            "location": {
+              "lat": 47.5136,
+              "lng": 19.0574
+            },
+            "createdAt": "2027-01-05T09:00:00Z"
+          },
+          "capacity": 12,
+          "availableSeats": 12,
+          "status": "scheduled",
+          "cancelledReason": null,
+          "activity": {
+            "id": "3e5a7c9b-1d2f-4a6b-8c0d-2e4f6a8b0c1d",
+            "title": "Beginner bouldering",
+            "status": "published"
+          },
+          "counts": {
+            "pending": 2,
+            "approved": 9,
+            "checkedIn": 4,
+            "waitlist": 1
+          }
+        }
+      },
       "ActivityPage": {
         "type": "object",
         "properties": {
@@ -28425,6 +28944,132 @@
             "nextCursor": null,
             "hasMore": false
           }
+        }
+      },
+      "ParticipationList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipationView"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "data": [
+            {
+              "sessionId": "1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e",
+              "booking": {
+                "id": "4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f",
+                "status": "pending",
+                "attendance": null
+              },
+              "waitlist": null
+            }
+          ]
+        }
+      },
+      "ParticipationView": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "UUID",
+            "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+          },
+          "booking": {
+            "nullable": true,
+            "description": "The caller’s latest booking for the session",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "description": "UUID",
+                "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+              },
+              "status": {
+                "$ref": "#/components/schemas/BookingStatus"
+              },
+              "attendance": {
+                "nullable": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AttendanceStatus"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "attendance"
+            ],
+            "additionalProperties": false
+          },
+          "waitlist": {
+            "nullable": true,
+            "description": "The caller’s latest waitlist entry for the session",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "description": "UUID",
+                "example": "3f6c2a9e-8d41-4c1b-9f0a-2b7e5d4c1a90"
+              },
+              "status": {
+                "$ref": "#/components/schemas/WaitlistStatus"
+              },
+              "position": {
+                "nullable": true,
+                "description": "1 = next in line; only while `waiting`",
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "offerExpiresAt": {
+                "nullable": true,
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "description": "ISO 8601 timestamp in UTC",
+                "example": "2027-03-01T17:00:00Z"
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "position",
+              "offerExpiresAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "sessionId",
+          "booking",
+          "waitlist"
+        ],
+        "additionalProperties": false,
+        "description": "Where the caller stands on one session. Sessions they never touched are left out.",
+        "example": {
+          "sessionId": "1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e",
+          "booking": {
+            "id": "4d6f8a0c-2e4b-4c6d-8e0f-1a3c5e7b9d2f",
+            "status": "pending",
+            "attendance": null
+          },
+          "waitlist": null
         }
       },
       "PersonPage": {

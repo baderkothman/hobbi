@@ -148,7 +148,7 @@ function ProfileForm({ me }: { me: Me }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="p-phone">{m.explore.phone}</FieldLabel>
-            <Input id="p-phone" type="tel" value={form.phone} onChange={set('phone')} dir="ltr" placeholder="+36301234567" data-testid="profile-phone" />
+            <Input id="p-phone" type="tel" value={form.phone} onChange={set('phone')} dir="ltr" placeholder="+96171123456" data-testid="profile-phone" />
           </Field>
           <Field>
             <FieldLabel htmlFor="p-city">{m.explore.city}</FieldLabel>

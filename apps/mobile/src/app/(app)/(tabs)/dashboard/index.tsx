@@ -1,4 +1,4 @@
-import { apiKey, unwrap } from '@hobbi/api-client';
+import { apiKey, unwrap, type components } from '@hobbi/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
@@ -26,8 +26,10 @@ export default function Dashboard() {
   const dashboard = useDashboard(club?.id);
   const published = useClubActivities(club?.id, 'published');
   const drafts = useClubActivities(club?.id, 'draft');
+  // Loaded together with the dashboard, so the screen doesn't shift under a tap when it arrives.
+  const today = useTodaySessions(club?.id);
 
-  if (mine.isPending) return <ActivityIndicator style={{ marginTop: 120 }} accessibilityLabel={m.common.loading} />;
+  if (mine.isPending || (club && today.query.isPending && today.query.fetchStatus !== 'idle')) return <ActivityIndicator style={{ marginTop: 120 }} accessibilityLabel={m.common.loading} />;
   if (mine.isError)
     return (
       <Screen edges={[]}>
@@ -59,6 +61,7 @@ export default function Dashboard() {
               <Text size="xl" weight="semibold" testID="dashboard-club-name">
                 {d.club.name}
               </Text>
+              <TodaySessions today={today} />
               {/* Analytics need an active subscription (Q-07); the dashboard reports it to owners. */}
               {d.subscription?.status === 'active' ? <Overview clubId={club.id} /> : null}
               {mine.clubs.length > 1 ? (
@@ -177,3 +180,112 @@ function Overview({ clubId }: { clubId: string }) {
 const styles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
 });
+
+type ClubSession = components['schemas']['ClubSessionView'];
+
+/**
+ * Today and tomorrow first (UI-UX plan P3.2): each session with its fill, check-ins, pending requests
+ * and waitlist, and one tap to check people in or decide requests. Hidden for staff who can't run
+ * sessions (the API answers 403). The query is started by the dashboard (`useTodaySessions`).
+ */
+function useTodaySessions(clubId: string | undefined) {
+  const [range] = useState(() => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 2);
+    return { from: start.toISOString(), to: end.toISOString() };
+  });
+  const query = useQuery({
+    queryKey: apiKey('/v1/clubs/{clubId}/sessions', { path: { clubId: clubId ?? '' }, query: range }),
+    queryFn: () => unwrap(api.GET('/v1/clubs/{clubId}/sessions', { params: { path: { clubId: clubId! }, query: { ...range, limit: 50 } } })),
+    enabled: Boolean(clubId),
+    refetchInterval: 60_000,
+  });
+  return { query, range };
+}
+
+function TodaySessions({ today }: { today: ReturnType<typeof useTodaySessions> }) {
+  const { m, f } = useI18n();
+  const fmt = useFormat();
+  const t = m.clubToday;
+  const { query: sessions, range } = today;
+  if (sessions.isPending || sessions.isError) return null;
+  const tomorrow = new Date(range.from);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const groups = [
+    { label: t.today, items: sessions.data.data.filter((s) => Date.parse(s.startsAt) < tomorrow.getTime()) },
+    { label: t.tomorrow, items: sessions.data.data.filter((s) => Date.parse(s.startsAt) >= tomorrow.getTime()) },
+  ];
+  if (sessions.data.data.length === 0)
+    return (
+      <Card style={{ gap: 8 }} testID="today-empty">
+        <Text weight="semibold">{t.none}</Text>
+        <Button variant="secondary" title={t.plan} onPress={() => router.navigate('/activities')} />
+      </Card>
+    );
+  return (
+    <View style={{ gap: 10 }} testID="today-sessions">
+      {groups.map((g) =>
+        g.items.length ? (
+          <View key={g.label} style={{ gap: 8 }}>
+            <Text size="l" weight="semibold" accessibilityRole="header">
+              {g.label}
+            </Text>
+            {g.items.map((s) => (
+              <SessionCard key={s.id} s={s} time={fmt.sessionTime(s.startsAt, s.timezone, { hour: '2-digit', minute: '2-digit' })} f={f} />
+            ))}
+          </View>
+        ) : null,
+      )}
+    </View>
+  );
+}
+
+function SessionCard({ s, time, f }: { s: ClubSession; time: string; f: (t: string, v: Record<string, string>) => string }) {
+  const { m } = useI18n();
+  const { colors } = useTheme();
+  const fmt = useFormat();
+  const t = m.clubToday;
+  const booked = s.capacity - s.availableSeats;
+  const cancelled = s.status === 'cancelled';
+  return (
+    <Card style={{ gap: 8 }} testID="today-session">
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text weight="semibold">{s.activity.title}</Text>
+          <Text size="s" tone="muted">
+            {s.location ? `${time} · ${s.location.name}` : time}
+          </Text>
+        </View>
+        {!cancelled && s.counts.pending ? <StatusBadge domain="booking" status="pending" /> : null}
+      </View>
+      {cancelled ? (
+        <Text size="s" tone="muted">
+          {t.cancelled}
+        </Text>
+      ) : (
+        <>
+          <View accessible accessibilityRole="progressbar" accessibilityLabel={f(t.booked, { n: String(booked), cap: String(s.capacity) })} style={{ gap: 4 }}>
+            <Text size="s">{`${f(t.booked, { n: fmt.number(booked), cap: fmt.number(s.capacity) })} · ${f(t.checkedIn, { n: fmt.number(s.counts.checkedIn) })}`}</Text>
+            <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.greySoft, overflow: 'hidden' }}>
+              <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.primary, width: `${s.capacity ? (booked / s.capacity) * 100 : 0}%` }} />
+            </View>
+            {s.counts.pending || s.counts.waitlist ? (
+              <Text size="s" tone="muted">
+                {[s.counts.pending ? f(t.pending, { n: fmt.number(s.counts.pending) }) : null, s.counts.waitlist ? f(t.waitlist, { n: fmt.number(s.counts.waitlist) }) : null].filter(Boolean).join(' · ')}
+              </Text>
+            ) : null}
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Button title={t.checkIn} style={{ flexGrow: 1 }} onPress={() => router.push({ pathname: '/session/[sessionId]', params: { sessionId: s.id } })} testID="today-checkin" />
+            {s.counts.pending ? (
+              <Button variant="secondary" title={f(t.requests, { n: fmt.number(s.counts.pending) })} onPress={() => router.navigate({ pathname: '/requests', params: { session: s.id } })} testID="today-requests" />
+            ) : null}
+            <Button variant="secondary" title={t.manage} onPress={() => router.push({ pathname: '/club/activity/[activityId]/schedule', params: { activityId: s.activityId } })} testID="today-manage" />
+          </View>
+        </>
+      )}
+    </Card>
+  );
+}

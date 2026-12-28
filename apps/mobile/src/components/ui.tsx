@@ -195,6 +195,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
         return (
           <Pressable
             key={o.value}
+            hitSlop={{ top: 2, bottom: 2 }}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             onPress={() => {
@@ -232,6 +233,17 @@ export function StatusBadge<D extends Domain>({ domain, status }: { domain: D; s
       <Text size="xs" weight="semibold" style={{ color: colors[fg] }}>
         {`${icon} ${label}`}
       </Text>
+    </View>
+  );
+}
+
+/** "Attended" comes from attendance data, not a booking status (FD-12). */
+export function AttendedBadge() {
+  const { colors } = useTheme();
+  const { catalog } = useI18n();
+  return (
+    <View accessibilityRole="text" style={[styles.badge, { backgroundColor: 'transparent', borderColor: colors.ink, borderWidth: 1.5 }]}>
+      <Text size="xs" weight="semibold">{`✓ ${catalog.status.attended}`}</Text>
     </View>
   );
 }

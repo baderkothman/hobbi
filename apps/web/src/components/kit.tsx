@@ -26,13 +26,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
 import { intlLocale } from '@/i18n';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useI18n } from '@/lib/i18n-context';
 
 type S = components['schemas'];
 
 // ------------------------------------------------------------------ layout
 
-export function PageHeader({ title, lead, actions, backHref }: { title: ReactNode; lead?: ReactNode; actions?: ReactNode; backHref?: string }) {
+/** `level={2}` when the header sits inside another page (for example a case beside the admin queue), so the page keeps one `h1`. */
+export function PageHeader({ title, lead, actions, backHref, level = 1 }: { title: ReactNode; lead?: ReactNode; actions?: ReactNode; backHref?: string; level?: 1 | 2 }) {
+  const Heading = level === 1 ? 'h1' : 'h2';
   const { m } = useI18n();
   return (
     <header className="flex flex-col gap-2">
@@ -44,7 +47,7 @@ export function PageHeader({ title, lead, actions, backHref }: { title: ReactNod
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl font-semibold md:text-3xl">{title}</h1>
+          <Heading className="text-2xl font-semibold md:text-3xl">{title}</Heading>
           {lead ? <p className="max-w-[65ch] text-muted-foreground">{lead}</p> : null}
         </div>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -74,6 +77,7 @@ export function useFormat() {
     date: (iso: string, opts: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }) => new Intl.DateTimeFormat(tag, opts).format(new Date(iso)),
     seats: (n: number | null | undefined) => (n == null ? '' : n === 0 ? m.ui.full : n === 1 ? m.ui.oneSeatLeft : m.ui.seatsLeft.replace('{n}', new Intl.NumberFormat(tag).format(n))),
     number: (n: number) => new Intl.NumberFormat(tag).format(n),
+    distance: (km: number) => new Intl.NumberFormat(tag, { style: 'unit', unit: 'kilometer', maximumFractionDigits: km < 10 ? 1 : 0 }).format(km),
   };
 }
 
@@ -82,7 +86,7 @@ export function useFormat() {
 export function ListSkeleton({ rows = 4 }: { rows?: number }) {
   const { m } = useI18n();
   return (
-    <div className="flex flex-col gap-3" aria-busy="true" aria-label={m.common.loading}>
+    <div role="status" className="flex flex-col gap-3" aria-busy="true" aria-label={m.common.loading}>
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className="h-20 w-full rounded-[var(--hb-radius-l)]" />
       ))}
@@ -325,13 +329,36 @@ export function CategoryChip({ category, className }: { category: Pick<S['Catego
   );
 }
 
-export function VerifiedMark() {
+/**
+ * The verified badge. With `explain`, it is a button that says what Hobbi checked (UI-UX plan P1.4).
+ * Leave `explain` off inside links (cards), where a nested button isn't allowed.
+ */
+export function VerifiedMark({ explain = false }: { explain?: boolean }) {
   const { m } = useI18n();
-  return (
-    <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-accent-text">
+  const mark = (
+    <>
       <ShieldCheckIcon className="size-3.5" aria-hidden />
       {m.ui.verified}
-    </span>
+    </>
+  );
+  if (!explain) return <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-accent-text">{mark}</span>;
+  return (
+    <Popover>
+      <PopoverTrigger
+        className="inline-flex min-h-6 items-center gap-0.5 border-b border-dashed border-current text-xs font-semibold text-accent-text"
+        aria-label={m.trust.whyVerified}
+        data-testid="verified-explain"
+      >
+        {mark}
+      </PopoverTrigger>
+      <PopoverContent className="flex flex-col gap-2 text-sm" data-testid="verified-explanation">
+        <p className="flex items-center gap-1.5 font-semibold">
+          <ShieldCheckIcon className="size-4 text-accent-text" aria-hidden />
+          {m.trust.verifiedTitle}
+        </p>
+        <p>{m.trust.verifiedBody}</p>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -362,7 +389,8 @@ function hash(s: string) {
 }
 
 /** At most five facts: title, club with Verified, when, where, price with seats (UX law 4). */
-export function ActivityCard({ activity, href }: { activity: S['ActivitySummary']; href: string }) {
+/** `status`: the explorer's own state on the next session (a `ParticipationBadge`), shown under the facts. */
+export function ActivityCard({ activity, href, status }: { activity: S['ActivitySummary']; href: string; status?: React.ReactNode }) {
   const f = useFormat();
   const session = activity.nextSession;
   return (
@@ -374,7 +402,7 @@ export function ActivityCard({ activity, href }: { activity: S['ActivitySummary'
       <div className="size-24 shrink-0 overflow-hidden rounded-[var(--hb-radius-m)]">
         {activity.cover?.url && activity.cover.status === 'approved' ? (
           // eslint-disable-next-line @next/next/no-img-element -- signed, expiring URLs
-          <img src={activity.cover.url} alt="" className="size-full object-cover" />
+          <img src={activity.cover.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
         ) : (
           <CategoryArt slug={activity.category.slug} seed={hash(activity.id)} />
         )}
@@ -396,6 +424,7 @@ export function ActivityCard({ activity, href }: { activity: S['ActivitySummary'
           <span className="flex items-center gap-1 text-sm text-muted-foreground">
             <MapPinIcon className="size-3.5" aria-hidden />
             <bdi>{activity.location.city}</bdi>
+            {activity.distanceKm != null ? <span suppressHydrationWarning>· {f.distance(activity.distanceKm)}</span> : null}
           </span>
         ) : null}
         <span className="text-sm">
@@ -406,6 +435,7 @@ export function ActivityCard({ activity, href }: { activity: S['ActivitySummary'
             </span>
           ) : null}
         </span>
+        {status ? <span className="mt-1">{status}</span> : null}
       </div>
     </Link>
   );

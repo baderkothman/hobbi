@@ -43,7 +43,7 @@ function NavLink({ item, clubId, compact }: { item: NavItem; clubId?: string; co
   const { m } = useI18n();
   const pathname = usePathname();
   const href = useHref()(item.path, clubId);
-  const active = pathname === href || pathname.startsWith(`${href}/`);
+  const active = pathname === href || (!item.exact && pathname.startsWith(`${href}/`));
   const Icon = item.icon;
   return (
     <Link
@@ -71,7 +71,7 @@ export function ExplorerShell({ me, children }: { me: Me; children: ReactNode })
       <SkipLink />
       <OfflineBanner />
       <header className="glass glass-chrome sticky top-2 z-[var(--hb-z-nav)] mx-2 mt-2 flex h-14 items-center gap-4 rounded-full px-4 md:mx-4">
-        <Link href={useHref()('/settings')} aria-label={m.common.appName} className="text-foreground">
+        <Link href={useHref()('/home')} aria-label={m.common.appName} className="text-foreground">
           <Wordmark />
         </Link>
         {items.length > 0 ? (

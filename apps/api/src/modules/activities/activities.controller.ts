@@ -12,6 +12,8 @@ import {
   ActivityView,
   CancelSessionRequest,
   ClubActivitiesQuery,
+  ClubSessionPage,
+  ClubSessionsQuery,
   ClubSearchPage,
   ClubSearchQuery,
   CreateActivityRequest,
@@ -283,6 +285,7 @@ export class ClubDiscoveryController {
   constructor(
     private readonly activities: ActivitiesService,
     private readonly discovery: DiscoveryService,
+    private readonly sessions: SessionsService,
   ) {}
 
   @Get()
@@ -324,6 +327,28 @@ export class ClubDiscoveryController {
     @Body({ schema: CreateActivityRequest }) body: CreateActivityRequest,
   ) {
     return this.activities.create(user, clubId, body);
+  }
+
+  @Get(':clubId/sessions')
+  @Can.Anyone()
+  @CLUB
+  @ApiEndpoint({
+    tag: 'Activities',
+    operationId: 'activities.listClubSessions',
+    summary: 'List a club’s sessions by date',
+    description:
+      'Every session of the club’s activities that starts in the range (at most 31 days), soonest first, with live counts of pending and approved bookings, check-ins and the waitlist. For the day-of view and the session calendar.',
+    auth: 'required',
+    access: 'Club staff with `bookings.manage` or `activities.manage` (the owner always has both).',
+    success: { status: 200, description: 'A page of sessions', schema: ClubSessionPage },
+    errors: { 403: '`FORBIDDEN`: not this club’s staff, or missing both permissions', 404: '`NOT_FOUND`: no such club' },
+  })
+  listSessions(
+    @CurrentUser() user: Principal,
+    @Param('clubId', { schema: Uuid }) clubId: string,
+    @Query({ schema: ClubSessionsQuery }) query: ClubSessionsQuery,
+  ) {
+    return this.sessions.listForClub(user, clubId, query);
   }
 
   @Get(':clubId/activities')

@@ -33,8 +33,10 @@ export function UserMenu({ me }: { me: Me }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={m.common.account} className="rounded-full">
-          <Avatar className="size-9">
+        <Button variant="ghost" size="icon" className="rounded-full">
+          {/* The name is the visible word for screen readers; the initials are decoration (WCAG 2.5.3). */}
+          <span className="sr-only">{m.common.account}</span>
+          <Avatar className="size-9" aria-hidden>
             {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
             <AvatarFallback className="bg-teal-100 text-accent-strong text-sm font-semibold">{initials(me.displayName)}</AvatarFallback>
           </Avatar>

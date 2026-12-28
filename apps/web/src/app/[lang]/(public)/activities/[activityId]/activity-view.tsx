@@ -2,7 +2,7 @@
 
 import { ApiError, apiKey, flattenPages, idempotencyKey, unwrap, type components } from '@hobbi/api-client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CalendarIcon, ClockIcon, HourglassIcon, MapPinIcon, WalletIcon } from 'lucide-react';
+import { CalendarIcon, ClockIcon, MapPinIcon, WalletIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { useRef, useState } from 'react';
@@ -17,6 +17,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useActivity, useSessions } from '@/features/club/hooks';
+import { ParticipationBadge, ParticipationPanel, participationAction, participationKey, useParticipation } from '@/features/participation';
 import { ClubReviews } from '@/features/reviews/club-reviews';
 import { ReportButton } from '@/features/safety/report-dialog';
 import { api, useMe } from '@/lib/api';
@@ -27,7 +28,8 @@ type Session = components['schemas']['ActivitySessionView'];
 /**
  * E03 + E04 (also the public P02 view), with the club's latest reviews. At most a few facts above the fold (UX law 4); club approval
  * is explained once, at the moment of requesting (UX law 5). No optimistic booking: the pending state
- * appears only after the API answers. A full session offers the waitlist (SESSION_FULL).
+ * appears only after the API answers. The action comes from the explorer’s own server state
+ * (`participationAction`): request, waitlist, view request or ticket, accept an offer, or review.
  */
 export function ActivityView() {
   const { activityId } = useParams<{ activityId: string }>();
@@ -47,9 +49,10 @@ export function ActivityView() {
 
   const list = flattenPages(sessions.data?.pages).filter((s) => s.status === 'scheduled');
   const session: Session | undefined = list.find((s) => s.id === selected) ?? list[0];
-  const full = session ? (session.availableSeats ?? 0) === 0 : false;
   const signedOut = me.isError || (!me.isPending && !me.data);
   const isExplorer = me.data?.accountType === 'explorer';
+  const mine = useParticipation(list.map((s) => s.id));
+  const stateOf = (s: Session) => participationAction({ availableSeats: s.availableSeats ?? 0 }, mine.get(s.id));
 
   const book = useMutation({
     mutationFn: () =>
@@ -65,6 +68,7 @@ export function ActivityView() {
       key.current = idempotencyKey();
       await queryClient.invalidateQueries({ queryKey: apiKey('/v1/activities/{activityId}/sessions') });
       await queryClient.invalidateQueries({ queryKey: apiKey('/v1/me/bookings') });
+      await queryClient.invalidateQueries({ queryKey: participationKey });
     },
     onError: async (e) => {
       if (e instanceof ApiError && e.code === 'SESSION_FULL') await queryClient.invalidateQueries({ queryKey: apiKey('/v1/activities/{activityId}/sessions') });
@@ -72,7 +76,10 @@ export function ActivityView() {
   });
   const waitlist = useMutation({
     mutationFn: () => unwrap(api().POST('/v1/sessions/{sessionId}/waitlist-entries', { params: { path: { sessionId: session!.id } } })),
-    onSuccess: () => toast.success(m.activity.joinedWaitlist),
+    onSuccess: async () => {
+      toast.success(m.activity.joinedWaitlist);
+      await queryClient.invalidateQueries({ queryKey: participationKey });
+    },
     onError: (e) => toast.error(errorMessage(e)),
   });
 
@@ -95,17 +102,14 @@ export function ActivityView() {
       );
     if (me.data && !isExplorer) return <p className="text-sm text-muted-foreground">{m.activity.clubsCantBook}</p>;
     if (!session) return null;
-    if (full)
-      return (
-        <Button size="lg" variant="glass" className="w-full" onClick={() => waitlist.mutate()} disabled={waitlist.isPending}>
-          <HourglassIcon data-icon="inline-start" aria-hidden />
-          {m.activity.waitlist}
-        </Button>
-      );
     return (
-      <Button size="lg" className="w-full" onClick={() => (setSent(null), book.reset(), setOpen(true))} data-testid="request-booking">
-        {m.activity.request}
-      </Button>
+      <ParticipationPanel
+        state={stateOf(session)}
+        clubName={a.club.name}
+        onRequest={() => (setSent(null), book.reset(), setOpen(true))}
+        onJoinWaitlist={() => waitlist.mutate()}
+        joining={waitlist.isPending}
+      />
     );
   };
 
@@ -114,7 +118,7 @@ export function ActivityView() {
       <div className="relative h-56 overflow-hidden rounded-[var(--hb-radius-xl)] md:h-72">
         {a.cover?.url && a.cover.status === 'approved' ? (
           // eslint-disable-next-line @next/next/no-img-element -- signed, expiring URLs
-          <img src={a.cover.url} alt="" className="size-full object-cover" />
+          <img src={a.cover.url} alt="" fetchPriority="high" className="size-full object-cover" />
         ) : (
           <CategoryArt slug={a.category.slug} seed={a.title.length} />
         )}
@@ -130,7 +134,7 @@ export function ActivityView() {
               <Link href={`/${locale}/clubs/${a.club.id}`} className="font-semibold underline-offset-4 hover:underline" data-testid="activity-club">
                 <bdi>{a.club.name}</bdi>
               </Link>
-              {a.club.verified ? <VerifiedMark /> : null}
+              {a.club.verified ? <VerifiedMark explain /> : null}
             </div>
           </div>
           <dl className="grid gap-3 sm:grid-cols-3">
@@ -180,6 +184,7 @@ export function ActivityView() {
                 {list.map((s) => {
                   const on = s.id === session?.id;
                   const left = s.availableSeats ?? 0;
+                  const st = stateOf(s);
                   return (
                     <button
                       key={s.id}
@@ -194,7 +199,10 @@ export function ActivityView() {
                         <CalendarIcon className="size-4 text-muted-foreground" aria-hidden />
                         {fmt.sessionTime(s.startsAt, s.timezone)}
                       </span>
-                      <span className={cn('text-sm font-semibold', left <= 3 && 'text-coral-ink')}>{fmt.seats(left)}</span>
+                      <span className="flex items-center gap-2">
+                        {st.badge ? <ParticipationBadge state={st} /> : null}
+                        <span className={cn('text-sm font-semibold', left <= 3 && 'text-coral-ink')}>{fmt.seats(left)}</span>
+                      </span>
                     </button>
                   );
                 })}

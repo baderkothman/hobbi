@@ -35,7 +35,7 @@ const EXPECTED: Record<string, Role[]> = {
   'auth.requestPasswordReset': NONE, 'auth.resetPassword': NONE, 'auth.revokeOtherSessions': NONE, 'auth.revokeSession': NONE,
   // activities of club A
   'activities.cancelSession': ALL, 'activities.create': ALL, 'activities.createSeries': ALL, 'activities.createSession': ALL, 'activities.deleteDraft': ALL,
-  'activities.endSeries': ALL, 'activities.listForClub': NONE, 'activities.listSeries': ALL, 'activities.publish': ALL, 'activities.unpublish': ALL,
+  'activities.endSeries': ALL, 'activities.listClubSessions': ALL, 'activities.listForClub': NONE, 'activities.listSeries': ALL, 'activities.publish': ALL, 'activities.unpublish': ALL,
   'activities.update': ALL, 'activities.updateSeries': ALL, 'activities.updateSession': ALL,
   // administration
   'admin.approveModerationCase': ALL, 'admin.approveVerification': ALL, 'admin.dismissReport': ALL, 'admin.escalateModerationCase': ALL, 'admin.getClub': ALL,
@@ -50,7 +50,7 @@ const EXPECTED: Record<string, Role[]> = {
   // attendance and bookings (explorer A's booking at club A)
   'attendance.checkInByTicket': ALL, 'attendance.listParticipants': ALL, 'attendance.recordAttendance': ALL, 'attendance.sendAnnouncement': ALL,
   'bookings.approve': ALL, 'bookings.cancel': ALL, 'bookings.create': CLUBS, 'bookings.exportCalendarEvent': ALL, 'bookings.get': ALL,
-  'bookings.getTicket': ALL, 'bookings.listForClub': ALL, 'bookings.listMine': NONE, 'bookings.reject': ALL,
+  'bookings.getTicket': ALL, 'bookings.listForClub': ALL, 'bookings.listMine': NONE, 'bookings.participation': NONE, 'bookings.reject': ALL,
   // campaigns of club A
   'campaigns.cancelScheduled': ALL, 'campaigns.create': ALL, 'campaigns.deleteDraft': ALL, 'campaigns.get': ALL, 'campaigns.listForClub': ALL,
   'campaigns.send': ALL, 'campaigns.update': ALL,
@@ -139,7 +139,14 @@ describe('Authorization sweep (Phase 4)', () => {
   };
   const call = (op: Op, auth: Record<string, string> | null) => {
     const url = op.path.replace(/\{([^}]+)\}/g, (_, name: string) => idFor(name, op.path));
-    const query = op.path.includes('/analytics/') || op.path.includes('/exports/') ? { from: '2027-01-01', to: '2027-01-31' } : op.path === '/v1/admin/stats' ? { from: '2027-01-01', to: '2027-01-02' } : {};
+    const query =
+      op.path.includes('/analytics/') || op.path.includes('/exports/')
+        ? { from: '2027-01-01', to: '2027-01-31' }
+        : op.path === '/v1/admin/stats'
+          ? { from: '2027-01-01', to: '2027-01-02' }
+          : op.path === '/v1/clubs/{clubId}/sessions'
+            ? { from: '2027-01-01T00:00:00Z', to: '2027-01-08T00:00:00Z' }
+            : {};
     let req = request(http)[op.method as 'get'](url).query(query);
     if (auth) req = req.set(auth);
     const body = op.bodyRef ? spec.components.schemas[op.bodyRef]?.example : undefined;

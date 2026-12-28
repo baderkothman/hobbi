@@ -69,6 +69,14 @@
         {
           "locationWhenInUsePermission": "Hobbi uses your location to find activities near you and to set your profile area, only when you ask."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Hobbi uses the camera only when club staff scan ticket QR codes at check-in.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "experiments": {

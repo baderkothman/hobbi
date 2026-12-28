@@ -5,8 +5,10 @@ import {
   AttendanceView,
   BookingPage,
   BookingView,
+  ClubSessionPage,
   CheckInResult,
   ParticipantPage,
+  ParticipationList,
   ProblemDetails,
   RecommendationList,
   TicketView,
@@ -540,6 +542,101 @@ describe('Bookings, waitlists and attendance (M5)', () => {
   });
 
   // ---------------------------------------------------------------- attendance
+
+  describe('participation (UI-UX plan P0.1)', () => {
+    it('one call shows each session’s booking, attendance and waitlist state for the caller only', async () => {
+      const owner = await signUp('club');
+      const club = await makeClub(owner);
+      const [a, b] = [await signUp(), await signUp()];
+      const full = await makeSession(owner, club, { capacity: 1 });
+      const soon = await makeSession(owner, club, { startsInHours: 0.5 });
+      const untouched = await makeSession(owner, club);
+      const mine = (who: Account, ids: string[]) =>
+        request(http).get('/v1/me/participation').query(ids.map((id) => `sessionId=${id}`).join('&')).set(who.auth);
+
+      const pending = BookingView.parse((await book(a, full.sessionId).expect(201)).body);
+      const waiting = WaitlistEntryView.parse((await join(b.auth, full.sessionId).expect(201)).body);
+      const ids = [full.sessionId, soon.sessionId, untouched.sessionId];
+
+      expect(ParticipationList.parse((await mine(a, ids).expect(200)).body).data).toEqual([
+        { sessionId: full.sessionId, booking: { id: pending.id, status: 'pending', attendance: null }, waitlist: null },
+      ]);
+      expect(ParticipationList.parse((await mine(b, ids).expect(200)).body).data).toEqual([
+        { sessionId: full.sessionId, booking: null, waitlist: { id: waiting.id, status: 'waiting', position: 1, offerExpiresAt: null } },
+      ]);
+
+      // A frees the seat: B now holds an offer with a deadline; A sees the cancellation.
+      await cancel(a.auth, pending.id).expect(200);
+      const offer = ParticipationList.parse((await mine(b, [full.sessionId]).expect(200)).body).data[0]!;
+      expect(offer.waitlist).toMatchObject({ status: 'offered', position: null });
+      expect(Date.parse(offer.waitlist!.offerExpiresAt!)).toBeGreaterThan(Date.now());
+      expect(ParticipationList.parse((await mine(a, [full.sessionId]).expect(200)).body).data[0]!.booking?.status).toBe('cancelled');
+
+      // Attendance comes from attendance records (FD-12).
+      const approved = BookingView.parse((await book(a, soon.sessionId).expect(201)).body);
+      await approve(owner.auth, approved.id).expect(200);
+      await request(http).put(`/v1/bookings/${approved.id}/attendance`).set(owner.auth).send({ status: 'present' }).expect(200);
+      expect(ParticipationList.parse((await mine(a, [soon.sessionId]).expect(200)).body).data[0]!.booking).toEqual({
+        id: approved.id,
+        status: 'approved',
+        attendance: 'present',
+      });
+
+      // Explorers only; ids are validated and capped.
+      await mine(owner, ids).expect(403);
+      await request(http).get('/v1/me/participation').query({ sessionId: full.sessionId }).expect(401);
+      await mine(a, ['not-a-uuid']).expect(400);
+      await request(http).get('/v1/me/participation').set(a.auth).expect(400);
+      await mine(a, Array.from({ length: 51 }, () => randomUUID())).expect(400);
+    });
+  });
+
+  describe('club sessions by date (UI-UX plan P3.1)', () => {
+    it('lists every activity’s sessions in range, soonest first, with live counts, for bookings or activities staff', async () => {
+      const owner = await signUp('club');
+      const club = await makeClub(owner);
+      const [a, b, c] = [await signUp(), await signUp(), await signUp()];
+      const today = await makeSession(owner, club, { capacity: 2, startsInHours: 0.5, title: 'Today session' });
+      const tomorrow = await makeSession(owner, club, { startsInHours: 30, title: 'Tomorrow session' });
+      await makeSession(owner, club, { startsInHours: 24 * 40, title: 'Far session' });
+
+      const approved = BookingView.parse((await book(a, today.sessionId).expect(201)).body);
+      await approve(owner.auth, approved.id).expect(200);
+      await request(http).put(`/v1/bookings/${approved.id}/attendance`).set(owner.auth).send({ status: 'present' }).expect(200);
+      await book(b, today.sessionId).expect(201);
+      await join(c.auth, today.sessionId).expect(201);
+
+      const range = { from: new Date(Date.now() - HOUR).toISOString(), to: new Date(Date.now() + 2 * DAY).toISOString() };
+      const list = (auth: Auth, query: Record<string, unknown> = range) => request(http).get(`/v1/clubs/${club.clubId}/sessions`).query(query).set(auth);
+      const page = ClubSessionPage.parse((await list(owner.auth).expect(200)).body);
+      expect(page.data.map((x) => [x.id, x.activity.title])).toEqual([
+        [today.sessionId, 'Today session'],
+        [tomorrow.sessionId, 'Tomorrow session'],
+      ]);
+      expect(page.data[0]).toMatchObject({ capacity: 2, availableSeats: 0, counts: { pending: 1, approved: 1, checkedIn: 1, waitlist: 1 } });
+      expect(page.data[1]!.counts).toEqual({ pending: 0, approved: 0, checkedIn: 0, waitlist: 0 });
+
+      // Pages without repeats.
+      const first = ClubSessionPage.parse((await list(owner.auth, { ...range, limit: 1 }).expect(200)).body);
+      expect(first.page.hasMore).toBe(true);
+      const second = ClubSessionPage.parse((await list(owner.auth, { ...range, limit: 1, cursor: first.page.nextCursor }).expect(200)).body);
+      expect(second.data.map((x) => x.id)).toEqual([tomorrow.sessionId]);
+
+      // Who may see it.
+      const [viewer, booker] = [await signUp('club'), await signUp('club')];
+      await addManager(owner, club.clubId, viewer, ['club.profile']);
+      await addManager(owner, club.clubId, booker, ['bookings.manage']);
+      await list(booker.auth).expect(200);
+      await list(viewer.auth).expect(403);
+      await list(a.auth).expect(403);
+      await request(http).get(`/v1/clubs/${club.clubId}/sessions`).query(range).expect(401);
+
+      // The range is required, ordered and at most 31 days.
+      await list(owner.auth, { from: range.to, to: range.from }).expect(400);
+      await list(owner.auth, { from: range.from, to: new Date(Date.now() + 40 * DAY).toISOString() }).expect(400);
+      await request(http).get(`/v1/clubs/${club.clubId}/sessions`).set(owner.auth).expect(400);
+    });
+  });
 
   describe('attendance (BR-ATT-1..2)', () => {
     it('participants, manual records, ticket check-in and the window', async () => {

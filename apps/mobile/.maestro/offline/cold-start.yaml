@@ -1,0 +1,43 @@
+# P2.1 step 2: the API is gone. A fresh start (keychain kept) can't load the account, offers the saved
+# tickets, and the ticket opens from the phone with the same code.
+appId: ${APP_ID}
+---
+- stopApp
+- openLink: ${APP_URL}
+- tapOn:
+    text: Continue
+    optional: true
+- tapOn:
+    text: Close
+    optional: true
+# Android: Expo Go can close a link that Maestro opens right after stopApp (its old activity is still
+# exiting) and leave the home screen. If the app didn't come up, open the link once more.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: offline-start
+          timeout: 30000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: offline-start
+          commands:
+            - openLink: ${APP_URL}
+- extendedWaitUntil:
+    visible:
+      id: offline-start
+    timeout: 90000
+- assertVisible: "Can’t reach Hobbi"
+- tapOn:
+    id: offline-ticket
+- extendedWaitUntil:
+    visible:
+      id: ticket-code
+    timeout: 20000
+- assertVisible: "${CODE}"
+- assertVisible: "Can’t reach Hobbi. This is the ticket saved on this phone.*"
+- takeScreenshot: screenshots/offline-ticket-cold-start

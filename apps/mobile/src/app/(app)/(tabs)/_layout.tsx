@@ -6,7 +6,7 @@ import { useTheme } from '@/lib/theme';
 
 /**
  * Role tabs with the platform tab bar (Liquid Glass on iOS 26, Material 3 on Android). Explorers:
- * Discover, Community, Bookings, Messages, Profile (last, UX law 12; Settings opens from it). Clubs:
+ * Discover, Bookings, Community, Messages, Profile (last, UX law 12; Settings opens from it; UI-UX plan D2). Clubs:
  * Dashboard, Activities, Requests, Inbox, Settings. Five each, so iOS adds no "More" tab. Hidden tabs
  * can't be navigated to.
  */
@@ -24,13 +24,13 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>{m.tabs.discover}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="safari" md="explore" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="community" hidden={club}>
-        <NativeTabs.Trigger.Label>{m.tabs.community}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="person.3" md="groups" />
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="bookings" hidden={club}>
         <NativeTabs.Trigger.Label>{m.tabs.bookings}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="calendar" md="event" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="community" hidden={club}>
+        <NativeTabs.Trigger.Label>{m.tabs.community}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="person.3" md="groups" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="messages" hidden={club}>
         <NativeTabs.Trigger.Label>{m.tabs.messages}</NativeTabs.Trigger.Label>

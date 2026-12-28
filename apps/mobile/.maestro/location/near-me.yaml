@@ -18,7 +18,6 @@ appId: ${APP_ID}
     id: discover-search
 - hideKeyboard:
     optional: true
-- tapOn: More filters
 - tapOn:
     id: discover-near
 - runFlow:

@@ -57,7 +57,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 export function PageSkeleton() {
   const { m } = useI18n();
   return (
-    <div aria-busy="true" aria-label={m.common.loading} className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-8">
+    <div role="status" aria-busy="true" aria-label={m.common.loading} className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-8">
       <Skeleton className="h-8 w-1/3" />
       <Skeleton className="h-28 w-full rounded-[var(--hb-radius-l)]" />
       <Skeleton className="h-28 w-full rounded-[var(--hb-radius-l)]" />

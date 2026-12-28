@@ -13,9 +13,11 @@ import {
   ClubBookingsQuery,
   CreateBookingRequest,
   MyBookingsQuery,
+  MyParticipationQuery,
   MyWaitlistQuery,
   PageQuery,
   ParticipantPage,
+  ParticipationList,
   RecordAttendanceRequest,
   RejectBookingRequest,
   SessionWaitlistQuery,
@@ -421,6 +423,22 @@ export class MyBookingsController {
   })
   listBookings(@CurrentUser() user: Principal, @Query({ schema: MyBookingsQuery }) query: MyBookingsQuery) {
     return this.bookings.listMine(user, query);
+  }
+
+  @Get('participation')
+  @Can(BookingPolicy, 'explorer')
+  @ApiEndpoint({
+    tag: 'Bookings',
+    operationId: 'bookings.participation',
+    summary: 'Where I stand on these sessions',
+    description:
+      'For each listed session, the caller’s latest booking (with attendance) and latest waitlist entry, so every screen shows the same server state. Sessions the caller never booked or queued for are left out. Public activity and session lists stay the same for everyone.',
+    auth: 'required',
+    access: 'Explorer accounts; their own bookings and entries.',
+    success: { status: 200, description: 'One item per session the caller has touched', schema: ParticipationList },
+  })
+  participation(@CurrentUser() user: Principal, @Query({ schema: MyParticipationQuery }) query: MyParticipationQuery) {
+    return this.bookings.participation(user, query.sessionId);
   }
 
   @Get('waitlist-entries')

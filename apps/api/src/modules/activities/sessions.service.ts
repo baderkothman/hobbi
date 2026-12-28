@@ -4,15 +4,17 @@ import type {
   ActivitySessionPage,
   ActivitySessionsQuery,
   ActivitySessionView,
+  ClubSessionPage,
+  ClubSessionsQuery,
   CreateSessionRequest,
   UpdateSessionRequest,
 } from '@hobbi/validation';
 import { ProblemException } from '../../common/http/problem.exception.js';
 import { Cursors } from '../../common/pagination/cursor.js';
 import { DRIZZLE, type Database } from '../../database/database.module.js';
-import { activitySessions, clubLocations } from '../../database/schema/index.js';
+import { activities, activitySessions, clubLocations } from '../../database/schema/index.js';
 import type { Principal } from '../auth/principal.js';
-import { hasPermission } from '../clubs/club-access.service.js';
+import { ClubAccess, hasPermission } from '../clubs/club-access.service.js';
 import { toLocationView } from '../clubs/clubs.service.js';
 import { ActivitiesService, type ActivityRow } from './activities.service.js';
 import { isValidTimeZone } from './zoned-time.js';
@@ -58,6 +60,7 @@ export class SessionsService {
     private readonly ledger: SeatLedger,
     private readonly notifications: NotificationsService,
     private readonly cursors: Cursors,
+    private readonly clubAccess: ClubAccess,
   ) {}
 
   /** BR-ACT-5/6: a single future occurrence in the venue's time zone. */
@@ -207,6 +210,71 @@ export class SessionsService {
     const last = page.at(-1);
     return {
       data: await this.views(page.map((r) => r.session), activity),
+      page: { hasMore, nextCursor: hasMore && last ? this.cursors.encode({ at: last.at, id: last.session.id }, scope) : null },
+    };
+  }
+
+  /**
+   * Every session of the club's activities in a date range, soonest first, with live booking,
+   * attendance and waitlist counts (UI-UX plan P3.1). For staff who run the day: `bookings.manage`
+   * or `activities.manage`.
+   */
+  async listForClub(user: Principal, clubId: string, query: ClubSessionsQuery): Promise<ClubSessionPage> {
+    const { staff } = await this.clubAccess.require(user, clubId, 'any');
+    if (!hasPermission(staff, 'bookings.manage') && !hasPermission(staff, 'activities.manage')) {
+      throw ProblemException.forbidden('This needs the "bookings.manage" or "activities.manage" permission.');
+    }
+    const scope = { clubId, from: query.from, to: query.to, status: query.status ?? null };
+    const conditions: SQL[] = [
+      eq(activities.clubId, clubId),
+      gte(activitySessions.startsAt, new Date(query.from)),
+      lt(activitySessions.startsAt, new Date(query.to)),
+    ];
+    if (query.status) conditions.push(eq(activitySessions.status, query.status));
+    if (query.cursor) {
+      const after = this.cursors.decode<{ at: string; id: string }>(query.cursor, scope);
+      conditions.push(sql`(${activitySessions.startsAt}, ${activitySessions.id}) > (${after.at}::timestamptz, ${after.id}::uuid)`);
+    }
+    const count = (where: SQL) => sql<number>`(SELECT count(*)::int FROM bookings b WHERE b.session_id = ${activitySessions.id} AND ${where})`;
+    const rows = await this.db
+      .select({
+        session: activitySessions,
+        activity: { id: activities.id, title: activities.title, status: activities.status, locationId: activities.locationId },
+        at: sql<string>`${activitySessions.startsAt}::text`,
+        pending: count(sql`b.status = 'pending'`),
+        approved: count(sql`b.status = 'approved'`),
+        checkedIn: count(sql`b.status = 'approved' AND EXISTS (SELECT 1 FROM attendance_records a WHERE a.booking_id = b.id AND a.status = 'present')`),
+        waitlist: sql<number>`(SELECT count(*)::int FROM waitlist_entries w WHERE w.session_id = ${activitySessions.id} AND w.status IN ('waiting', 'offered'))`,
+      })
+      .from(activitySessions)
+      .innerJoin(activities, eq(activities.id, activitySessions.activityId))
+      .where(and(...conditions))
+      .orderBy(asc(activitySessions.startsAt), asc(activitySessions.id))
+      .limit(query.limit + 1);
+    const hasMore = rows.length > query.limit;
+    const page = rows.slice(0, query.limit);
+    const last = page.at(-1);
+    const locationIds = [...new Set(page.map((r) => r.session.locationId ?? r.activity.locationId).filter((id): id is string => Boolean(id)))];
+    const locations = locationIds.length ? await this.db.select().from(clubLocations).where(inArray(clubLocations.id, locationIds)) : [];
+    return {
+      data: page.map((r) => {
+        const location = locations.find((l) => l.id === (r.session.locationId ?? r.activity.locationId));
+        return {
+          id: r.session.id,
+          activityId: r.session.activityId,
+          seriesId: r.session.seriesId,
+          startsAt: r.session.startsAt.toISOString(),
+          endsAt: r.session.endsAt.toISOString(),
+          timezone: r.session.timezone,
+          location: location ? toLocationView(location) : null,
+          capacity: r.session.capacity,
+          availableSeats: Math.max(0, r.session.capacity - r.session.reservedCount),
+          status: r.session.status,
+          cancelledReason: r.session.cancelledReason,
+          activity: { id: r.activity.id, title: r.activity.title, status: r.activity.status },
+          counts: { pending: r.pending, approved: r.approved, checkedIn: r.checkedIn, waitlist: r.waitlist },
+        };
+      }),
       page: { hasMore, nextCursor: hasMore && last ? this.cursors.encode({ at: last.at, id: last.session.id }, scope) : null },
     };
   }

@@ -4,6 +4,7 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { I18nManager, Pressable, Switch, View } from 'react-native';
 import { ArchArt, Button, Card, Notice, Screen, Segmented, Text } from '@/components/ui';
+import { useSelectedClubId } from '@/features/club-picker';
 import { useI18n } from '@/lib/i18n';
 import { useRealtime } from '@/lib/realtime';
 import { api, useMe, useSession } from '@/lib/session';
@@ -23,13 +24,15 @@ export function SettingsScreen() {
   const [restart, setRestart] = useState(false);
   const isClub = me.data?.accountType === 'club';
   const clubs = useQuery({ queryKey: apiKey('/v1/me/clubs'), queryFn: () => unwrap(api.GET('/v1/me/clubs')), enabled: isClub });
+  const selectedId = useSelectedClubId().data;
+  const club = clubs.data?.data.find((c) => c.id === selectedId) ?? clubs.data?.data[0];
 
   return (
     <Screen>
       {isClub ? (
         clubs.data && clubs.data.data.length > 0 ? (
           <Card>
-            <Text weight="semibold">{clubs.data.data[0]?.name}</Text>
+            <Text weight="semibold">{club?.name}</Text>
           </Card>
         ) : clubs.isSuccess ? (
           <Card style={{ alignItems: 'center' }}>
