@@ -12,8 +12,6 @@ import { fileURLToPath } from 'node:url';
 import { VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { apiVersion } from '../app.setup.js';
-import { buildOpenApiDocument } from '../common/swagger/openapi.js';
 
 // Placeholders that satisfy the env schema. Nothing connects: the pg pool is lazy and the storage
 // disk is in-memory. Real values in the environment are ignored on purpose, so the output is the
@@ -38,8 +36,14 @@ export const OPENAPI_FILE = fileURLToPath(new URL('../../openapi.json', import.m
 
 async function main(): Promise<void> {
   Object.assign(process.env, EXPORT_ENV);
+  // Imported only now: app.setup loads the config module, whose ConfigModule.forRoot validates the
+  // environment (and reads .env) as soon as it is evaluated, before EXPORT_ENV would otherwise apply.
+  const { apiVersion } = await import('../app.setup.js');
+  const { buildOpenApiDocument } = await import('../common/swagger/openapi.js');
   const { AppModule } = await import('../app.module.js');
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false, bodyParser: false });
+  // abortOnError: false, so a failed start throws into main().catch and is printed; with the logger off, Nest's default
+  // (exit 1) would hide the reason.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false, bodyParser: false, abortOnError: false });
   try {
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
     const document = buildOpenApiDocument(app, apiVersion());
