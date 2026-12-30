@@ -136,6 +136,7 @@ export const featuresEn = {
     code: 'Ticket code',
     show: 'Show this at the check-in desk.',
     holder: 'Holder',
+    directions: 'Directions',
   },
   requests: {
     title: 'Booking requests',
@@ -174,6 +175,7 @@ export const featuresEn = {
     present: 'Present',
     absent: 'Absent',
     excused: 'Excused',
+    notMarked: 'Not marked',
     announce: 'Send an announcement',
     announceLead: 'Every approved participant gets it as a notification. It is not a chat.',
     announceMessage: 'Message',
@@ -424,6 +426,7 @@ export const featuresEn = {
     emptyBody: 'Create an activity, add sessions, then publish it.',
     lockedByAdmin: 'Unpublished by Hobbi',
     schedule: 'Schedule',
+    capacity: '{n} seats per session',
   },
   editor: {
     newTitle: 'New activity',
@@ -445,6 +448,10 @@ export const featuresEn = {
     deleteBody: 'The draft and its sessions are removed. This cannot be undone.',
     deleted: 'Draft deleted',
     toSchedule: 'Continue to schedule',
+    groups: { basics: 'Basics', where: 'Where', who: 'Who' },
+    amount: 'Amount',
+    fewerSeats: 'Fewer seats',
+    moreSeats: 'More seats',
   },
   schedule: {
     seriesUpdated: 'Schedule updated',
@@ -1042,6 +1049,7 @@ export const featuresAr: typeof featuresEn = {
     code: 'رمز التذكرة',
     show: 'اعرض هذا عند مكتب تسجيل الحضور.',
     holder: 'صاحب التذكرة',
+    directions: 'الاتجاهات',
   },
   requests: {
     title: 'طلبات الحجز',
@@ -1080,6 +1088,7 @@ export const featuresAr: typeof featuresEn = {
     present: 'حاضر',
     absent: 'غائب',
     excused: 'معذور',
+    notMarked: 'غير مسجّل',
     announce: 'أرسل إعلانًا',
     announceLead: 'يصل إلى كل مشارك مقبول كإشعار. ليس محادثة.',
     announceMessage: 'الرسالة',
@@ -1330,6 +1339,7 @@ export const featuresAr: typeof featuresEn = {
     emptyBody: 'أنشئ نشاطًا وأضف الجلسات ثم انشره.',
     lockedByAdmin: 'ألغت هوبي نشره',
     schedule: 'الجدول',
+    capacity: '{n} مقاعد لكل جلسة',
   },
   editor: {
     newTitle: 'نشاط جديد',
@@ -1351,6 +1361,10 @@ export const featuresAr: typeof featuresEn = {
     deleteBody: 'تُحذف المسودة وجلساتها. لا يمكن التراجع عن ذلك.',
     deleted: 'تم حذف المسودة',
     toSchedule: 'المتابعة إلى الجدول',
+    groups: { basics: 'الأساسيات', where: 'المكان', who: 'المشاركون' },
+    amount: 'المبلغ',
+    fewerSeats: 'مقاعد أقل',
+    moreSeats: 'مقاعد أكثر',
   },
   schedule: {
     seriesUpdated: 'تم تحديث الجدول',

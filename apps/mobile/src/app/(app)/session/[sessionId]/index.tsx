@@ -4,9 +4,10 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Alert, AppState, Linking, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Alert, AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Empty, LoadMore, OfflineBanner } from '@/components/kit';
 import { Button, Card, Notice, Screen, Segmented, Text, TextField } from '@/components/ui';
+import { Avatar } from '@/features/social';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { api } from '@/lib/session';
@@ -23,9 +24,13 @@ const CODE = /^[A-Z2-7]{26}$/;
  * person by name and check them in without a code, or type the ticket code. Scan: the camera reads
  * the ticket's QR code (FD-11's "later", now approved). Every result is spoken and shown in words, not
  * colour alone. "Mark absent" is the undo (the API records attendance; it has no delete).
+ * Stitch layout: the session in the header block (from C10's link; the API has no session read), the
+ * code field beside its button, a present/absent/not-marked summary and one grouped list where each
+ * person is marked Present, Absent or Excused. The stack title stays "Session roster": it is the iOS
+ * back button's name on the waitlist, and the native J4 journey taps it.
  */
 export default function Roster() {
-  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
+  const { sessionId, title, startsAt, timezone } = useLocalSearchParams<{ sessionId: string; title?: string; startsAt?: string; timezone?: string }>();
   const { m, f, errorMessage } = useI18n();
   const fmt = useFormat();
   const { colors } = useTheme();
@@ -46,7 +51,10 @@ export default function Roster() {
     getNextPageParam: nextCursor,
   });
   const list = flattenPages(participants.data?.pages);
-  const present = list.filter((p) => p.attendance?.status === 'present').length;
+  const tally = { present: 0, absent: 0, excused: 0, unmarked: 0 };
+  for (const p of list) tally[p.attendance?.status ?? 'unmarked'] += 1;
+  const present = tally.present;
+  const when = startsAt && timezone && !Number.isNaN(Date.parse(startsAt)) ? fmt.sessionTime(startsAt, timezone) : null;
 
   const show = (next: Result) => {
     setResult(next);
@@ -99,22 +107,25 @@ export default function Roster() {
   return (
     <Screen>
       <OfflineBanner />
+      {when || title ? (
+        <View style={{ gap: 2 }}>
+          {when ? (
+            <Text size="xl" weight="bold" accessibilityRole="header">
+              {when}
+            </Text>
+          ) : null}
+          {title ? <Text tone="muted">{title}</Text> : null}
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button
           variant="secondary"
           title={r.requests}
-          style={{ flex: 1 }}
+          style={{ flex: 1, paddingHorizontal: 12 }}
           onPress={() => router.navigate({ pathname: '/requests', params: { session: sessionId } })}
           testID="roster-requests"
         />
-        <Button variant="secondary" title={r.waitlist} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/session/[sessionId]/waitlist', params: { sessionId } })} testID="roster-waitlist" />
-      </View>
-
-      <View style={{ gap: 6 }} accessible accessibilityRole="progressbar" accessibilityLabel={f(r.count, { n: String(present), total: String(list.length) })} testID="checkin-count">
-        <Text weight="semibold">{f(r.count, { n: fmt.number(present), total: `${fmt.number(list.length)}${participants.hasNextPage ? '+' : ''}` })}</Text>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.greySoft, overflow: 'hidden' }}>
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.primary, width: `${list.length ? (present / list.length) * 100 : 0}%` }} />
-        </View>
+        <Button variant="secondary" title={r.waitlist} style={{ flex: 1, paddingHorizontal: 12 }} onPress={() => router.push({ pathname: '/session/[sessionId]/waitlist', params: { sessionId } })} testID="roster-waitlist" />
       </View>
 
       <Segmented<'list' | 'scan'>
@@ -136,27 +147,29 @@ export default function Roster() {
         <Scanner onScan={onScan} />
       ) : (
         <>
-          <Card>
-            <TextField
-              label={r.checkin}
-              value={code}
-              onChangeText={(v) => {
-                setCode(v);
-                setResult(null);
-              }}
-              ltr
-              autoCapitalize="characters"
-              autoCorrect={false}
-              returnKeyType="done"
-              onSubmitEditing={() => code.trim() && checkIn.mutate(code.trim())}
-              testID="ticket-code-input"
-            />
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+            <View style={{ flex: 1 }}>
+              <TextField
+                label={r.checkin}
+                hideLabel
+                placeholder={r.checkin}
+                value={code}
+                onChangeText={(v) => {
+                  setCode(v);
+                  setResult(null);
+                }}
+                ltr
+                autoCapitalize="characters"
+                autoCorrect={false}
+                returnKeyType="done"
+                onSubmitEditing={() => code.trim() && checkIn.mutate(code.trim())}
+                testID="ticket-code-input"
+              />
+            </View>
             <Button title={r.checkinButton} disabled={!code.trim()} loading={checkIn.isPending} onPress={() => checkIn.mutate(code.trim())} testID="checkin-submit" />
-          </Card>
-          <TextField label={r.findName} value={search} onChangeText={setSearch} autoCorrect={false} returnKeyType="search" testID="roster-search" />
-          <Text size="l" weight="semibold" accessibilityRole="header">
-            {r.participants}
-          </Text>
+          </View>
+          <Summary tally={tally} more={!!participants.hasNextPage} label={f(r.count, { n: String(present), total: String(list.length) })} />
+          {list.length > 8 ? <TextField label={r.findName} hideLabel placeholder={r.findName} value={search} onChangeText={setSearch} autoCorrect={false} returnKeyType="search" testID="roster-search" /> : null}
           {participants.isPending ? (
             <ActivityIndicator accessibilityLabel={m.common.loading} />
           ) : participants.isError ? (
@@ -166,7 +179,17 @@ export default function Roster() {
           ) : shown.length === 0 ? (
             <Text tone="muted">{r.noMatch}</Text>
           ) : (
-            shown.map((p) => <Row key={p.bookingId} p={p} pending={record.isPending && record.variables?.bookingId === p.bookingId ? record.variables.status : null} onRecord={(status) => record.mutate({ bookingId: p.bookingId, status })} />)
+            <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+              {shown.map((p, i) => (
+                <Row
+                  key={p.bookingId}
+                  p={p}
+                  first={i === 0}
+                  pending={record.isPending && record.variables?.bookingId === p.bookingId ? record.variables.status : null}
+                  onRecord={(status) => record.mutate({ bookingId: p.bookingId, status })}
+                />
+              ))}
+            </View>
           )}
           <LoadMore query={participants} />
         </>
@@ -184,27 +207,76 @@ export default function Roster() {
   );
 }
 
-/** One participant: status in words, one-tap check-in, and attendance after the session. */
-function Row({ p, pending, onRecord }: { p: Participant; pending: Attendance | null; onRecord: (s: Attendance) => void }) {
+/** Present, absent and not marked, in words and numbers (excused only when someone is). */
+function Summary({ tally, more, label }: { tally: Record<'present' | 'absent' | 'excused' | 'unmarked', number>; more: boolean; label: string }) {
+  const { m } = useI18n();
+  const fmt = useFormat();
+  const { colors } = useTheme();
+  const r = m.roster;
+  const cells = [
+    { key: 'present', text: r.present, n: tally.present, color: colors.accentText },
+    { key: 'absent', text: r.absent, n: tally.absent, color: colors.ink },
+    ...(tally.excused ? [{ key: 'excused', text: r.excused, n: tally.excused, color: colors.ink }] : []),
+    { key: 'unmarked', text: r.notMarked, n: tally.unmarked, color: colors.muted },
+  ];
+  return (
+    <View accessible accessibilityRole="summary" accessibilityLabel={`${label}${more ? '+' : ''}`} testID="checkin-count" style={[styles.summary, { borderColor: colors.line, backgroundColor: colors.surface }]}>
+      {cells.map((c, i) => (
+        <View key={c.key} style={[styles.cell, i > 0 && { borderStartWidth: 1, borderColor: colors.line }]}>
+          <Text size="s" weight="semibold" style={{ color: c.color, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit>
+            {`${c.text} ${fmt.number(c.n)}`}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** One participant: their name, when they were checked in, and Present / Absent / Excused in one tap. */
+function Row({ p, first, pending, onRecord }: { p: Participant; first: boolean; pending: Attendance | null; onRecord: (s: Attendance) => void }) {
   const { m, f } = useI18n();
   const fmt = useFormat();
+  const { colors } = useTheme();
   const r = m.roster;
   const status = pending ?? p.attendance?.status ?? null;
-  const here = status === 'present';
+  const options: { value: Attendance; label: string; testID: string }[] = [
+    { value: 'present', label: r.present, testID: 'participant-checkin' },
+    { value: 'absent', label: r.absent, testID: 'participant-absent' },
+    { value: 'excused', label: r.excused, testID: 'participant-excused' },
+  ];
   return (
-    <View style={{ gap: 6 }} testID="participant">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View style={[styles.row, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line }]} testID="participant">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Avatar name={p.explorer.displayName || '?'} size={40} />
+        </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text weight="semibold">{p.explorer.displayName}</Text>
           <Text size="s" tone="muted">
-            {here && p.attendance ? f(r.checkedAt, { time: fmt.date(p.attendance.recordedAt, { timeStyle: 'short' }) }) : status ? r[status] : r.notYet}
+            {status === 'present' && p.attendance?.status === 'present' ? f(r.checkedAt, { time: fmt.date(p.attendance.recordedAt, { timeStyle: 'short' }) }) : status ? r[status] : r.notYet}
           </Text>
         </View>
-        {here ? (
-          <Button variant="secondary" title={r.markAbsent} onPress={() => onRecord('absent')} testID="participant-absent" />
-        ) : (
-          <Button title={r.checkInRow} onPress={() => onRecord('present')} testID="participant-checkin" />
-        )}
+      </View>
+      <View accessibilityRole="radiogroup" accessibilityLabel={p.explorer.displayName} style={[styles.toggle, { backgroundColor: colors.greySoft, borderColor: colors.line }]}>
+        {options.map((o) => {
+          const on = status === o.value;
+          const bg = on ? (o.value === 'present' ? colors.primary : o.value === 'absent' ? colors.coralSoft : colors.surface) : 'transparent';
+          const fg = on ? (o.value === 'present' ? colors.onPrimary : o.value === 'absent' ? colors.coralInk : colors.ink) : colors.muted;
+          return (
+            <Pressable
+              key={o.value}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              onPress={() => (on ? undefined : onRecord(o.value))}
+              testID={o.testID}
+              style={({ pressed }) => [styles.option, { backgroundColor: bg, opacity: pressed ? 0.8 : 1 }]}
+            >
+              <Text size="s" weight={on ? 'semibold' : 'medium'} style={{ color: fg }}>
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
@@ -266,6 +338,12 @@ function Scanner({ onScan }: { onScan: (r: { data: string }) => void }) {
 }
 
 const styles = StyleSheet.create({
+  group: { borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
+  row: { padding: 16, gap: 12 },
+  toggle: { flexDirection: 'row', alignSelf: 'flex-start', borderRadius: 10, borderWidth: 1, padding: 3, gap: 2 },
+  option: { minHeight: 40, minWidth: 76, paddingHorizontal: 12, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  summary: { flexDirection: 'row', borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
+  cell: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   result: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 14 },
   camera: { height: 320, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#121c19' },
   target: { width: 200, height: 200, borderRadius: 24, borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)' },
