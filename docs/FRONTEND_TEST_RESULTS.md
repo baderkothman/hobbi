@@ -2,9 +2,30 @@
 
 Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend-foundation`. Every result below was run against the **real local API** (`node --env-file=.env dist/main.js`, PostgreSQL 17 and MinIO in Docker). There are no mocks; the only fixtures are the isolated component galleries. Untested areas are listed at the end and are **not** claimed as working.
 
-## Stitch redesign and Liquid Glass removal (FD-15), 2026-12-28 — latest
+## Stitch screens one by one (web and mobile), 2026-12-29 to 2026-12-30 — latest
 
-Branch `feat/stitch-redesign`. Designs: Stitch projects *Hobbi — Mobile Explorer Enhancements* (10 new mobile screens: A01–A03, E09, C03, C07, C08, C10, C11, C26) and *Hobbi — Web (Stitch redesign)* (12 desktop page types: P01, E01, E03, A02, E07, C03, C10, C08, AD09, AD10, E24, E18/E19). They were applied through the shared tokens and kits (every page). Page-level layout changes so far: web shell (top bar, phone tab bar, sidebar), Discover (E01), activity card grids (P01, E01, E06), tabs; mobile tab bar, auth (A01–A03 headers, A02), club dashboard and both settings screens (grouped lists). The other generated screens (web E03, C03 tiles, C10 table, C08, AD09/AD10, E24, E18/E19; mobile E09, C07, C08, C10, C11) are not yet compared one by one; they inherit the kit.
+Branch `feat/stitch-screens`. Every screen named below the next heading as "not yet compared one by one" has now been compared with its Stitch design and rebuilt: web on 2026-12-29 (E03, C10, C03, C08, AD09, AD10, E24, E18/E19, C18), and mobile on 2026-12-30 (E09, C10, C11, C07, C08), using before and after captures in the iOS simulator (iPhone 17 Pro, iOS 26.5, Expo Go, dark appearance). Details are in `UI-UX-Changelog.md`. Everything ran against the isolated e2e API (`scripts/e2e-api.mjs`, port 3012, database `hobbi_e2e`).
+
+| Check | Result |
+|---|---|
+| `pnpm typecheck` (13 tasks) | ✅ pass |
+| `pnpm lint` (8 tasks) | ✅ 0 errors (the 4 known API warnings) |
+| `node scripts/check-screen-matrix.mjs` | ✅ 195 of 195 mapped (E09 now lists `bookings.exportCalendarEvent`) |
+| Web production build against the e2e API (`NEXT_PUBLIC_API_URL=http://localhost:3012 NEXT_PUBLIC_DEV_GALLERY=true pnpm build`) | ✅ pass |
+| Web Playwright, all three projects (`chromium-desktop`, `chromium-mobile`, `webkit-desktop`) on the production build | ✅ **160 passed, 8 skipped, 0 failed** (5.2 min). The skips are the known ones: 4 WebKit Secure-cookie tests (G-21) and 4 login tests kept to `chromium-desktop` (rate limit). J7 (`journey-safety.spec.ts`) now looks for the message inside the thread (`getByTestId('thread')`), because on desktop the inbox pane beside it shows the same text as its preview. J4 passed with the duplicate status badge on C10 removed. |
+| Maestro `club` (iOS) | ✅ pass (baseline before the mobile changes: ✅) |
+| Maestro `j4` (iOS) | ✅ pass (baseline: ✅) |
+| Maestro `j1` (iOS) | ✅ pass (baseline: ✅); rerun after the last ticket-card change: ✅ |
+| Maestro `offline` (iOS), run last | ✅ pass. The first run failed: at offline start, the taller E09 card pushed the ticket code below the fold (`ticket-code` not visible). The card's spacing was tightened, the QR is capped at 200 pt, and the intro sentence hides once a ticket is open. The rerun passed, after `j1` passed again. |
+| Maestro `explorer-extra` (iOS), run after `offline` with the API started again | ✅ pass. E08's calendar file moved into the shared `features/calendar.ts`; the share sheet still opens with `hobbi-booking.ics` |
+| E09 Add to calendar (temporary Maestro flow, not in the repo) | ✅ the share sheet opens with `hobbi-booking.ics`. Directions was not tapped by any test: it hands off to Apple Maps |
+| Mobile screens, before and after | ✅ E09, C10 (Pending, Approved), C11, C07 and C08 captured with a temporary seeding script and Maestro deep links (not in the repo); the C11 header was checked in J1's check-in screenshot (opened from C10) |
+
+Not run: Maestro on Android, and every other native flow: `j2`, `j3`, `j5`–`j8`, `profile`, `club-extra`, `club-shell`, `explorer-session`, `admin-web-only`, `gallery`, `rtl-language`, `arabic-dates`, `location` and `reviews`. `j3` also uses C07 and C08 (`act-*`, `activity-save`, `club-activity`). Those IDs and the Drafts default are unchanged, and no flow matches a text this pass removed (checked by grep over `.maestro`), but `j3` was not run. Arabic was checked only by typecheck (each new string has an Arabic entry); the new mobile screens were not looked at in Arabic or in light appearance.
+
+## Stitch redesign and Liquid Glass removal (FD-15), 2026-12-28
+
+Branch `feat/stitch-redesign`. Designs: Stitch projects *Hobbi — Mobile Explorer Enhancements* (10 new mobile screens: A01–A03, E09, C03, C07, C08, C10, C11, C26) and *Hobbi — Web (Stitch redesign)* (12 desktop page types: P01, E01, E03, A02, E07, C03, C10, C08, AD09, AD10, E24, E18/E19). They were applied through the shared tokens and kits (every page). Page-level layout changes so far: web shell (top bar, phone tab bar, sidebar), Discover (E01), activity card grids (P01, E01, E06), tabs; mobile tab bar, auth (A01–A03 headers, A02), club dashboard and both settings screens (grouped lists). The other generated screens (web E03, C03 tiles, C10 table, C08, AD09/AD10, E24, E18/E19; mobile E09, C07, C08, C10, C11) were compared one by one afterwards; see the section above.
 
 | Check | Result |
 |---|---|
