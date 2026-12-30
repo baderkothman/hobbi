@@ -9,6 +9,7 @@ import type { Principal } from '../auth/principal.js';
 import { ClubAccess } from '../clubs/club-access.service.js';
 import { BookingViews } from './booking-views.js';
 import { BookingsService } from './bookings.service.js';
+import { normalizeTicketCode } from './ticket-code.js';
 
 const HOUR = 3_600_000;
 /** BR-ATT-2: from 1 hour before the start until 7 days after the end. */
@@ -75,7 +76,7 @@ export class AttendanceService {
     const [booking] = await this.db
       .select({ id: bookings.id })
       .from(bookings)
-      .where(and(eq(bookings.ticketCode, ticketCode), eq(bookings.sessionId, sessionId), eq(bookings.status, 'approved')));
+      .where(and(eq(bookings.ticketCode, normalizeTicketCode(ticketCode)), eq(bookings.sessionId, sessionId), eq(bookings.status, 'approved')));
     if (!booking) {
       throw ProblemException.businessRule('TICKET_NOT_VALID', 'Ticket not valid', 'No approved booking of this session has this ticket.');
     }

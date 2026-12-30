@@ -113,6 +113,13 @@
       "when": 1798112803376,
       "tag": "0015_campaigns",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798649998043,
+      "tag": "0016_ticket_code_per_session",
+      "breakpoints": true
     }
   ]
 }

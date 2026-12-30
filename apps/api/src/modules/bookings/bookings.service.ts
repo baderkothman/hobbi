@@ -167,9 +167,15 @@ export class BookingsService {
   async approve(user: Principal, bookingId: string): Promise<BookingView> {
     const { booking } = await this.require(user, bookingId, ['manager']);
     await this.db.transaction(async (tx) => {
+      // Codes are unique per session (FD-17): skip any already issued for it. The unique index backs this up.
+      const issued = new Set(
+        (await tx.select({ code: bookings.ticketCode }).from(bookings).where(eq(bookings.sessionId, booking.sessionId))).map((r) => r.code),
+      );
+      let ticketCode = newTicketCode();
+      while (issued.has(ticketCode)) ticketCode = newTicketCode();
       const [row] = await tx
         .update(bookings)
-        .set({ status: 'approved', ticketCode: newTicketCode(), decidedBy: user.id, decidedAt: sql`now()`, updatedAt: sql`now()` })
+        .set({ status: 'approved', ticketCode, decidedBy: user.id, decidedAt: sql`now()`, updatedAt: sql`now()` })
         .where(
           and(
             eq(bookings.id, bookingId),

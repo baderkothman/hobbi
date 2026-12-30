@@ -70,7 +70,7 @@ The service layer enforces every rule here, and tests cover it. Rules that prote
 | BR-BKG-3 | Overbooking is impossible, even under concurrent requests. See the capacity design in DATABASE_DESIGN §8. |
 | BR-BKG-4 | An explorer can have at most one active (`pending` or `approved`) booking per session. A booking is for a single seat. |
 | BR-BKG-5 | Blocks are between users (BR-SAF-1) and do not affect booking with a club. Explorers cannot block a club. They can unfollow it, mute it, mute the conversation, or report it [Q-13]. |
-| BR-BKG-6 | Approving or rejecting needs `bookings.manage` and the booking must be `pending`. Approval issues a random `ticket_code` of 128 bits, base32-encoded. |
+| BR-BKG-6 | Approving or rejecting needs `bookings.manage` and the booking must be `pending`. Approval issues a random 8-character `ticket_code` from an alphabet without look-alikes (about 40 bits), unique within the session (FD-17). Codes issued before FD-17 are 128 bits, base32-encoded, and stay valid. |
 | BR-BKG-7 | The explorer can cancel while the booking is `pending` or `approved` and the session has not started [Q-04]. Club staff can cancel either status until the session ends, with a reason. Any cancellation frees the seat and offers it to the waitlist. |
 | BR-BKG-8 | Pending bookings expire automatically when the session starts. An SLA may expire them earlier [Q-02]. |
 | BR-BKG-9 | **The explorer's phone number is shown to the club only on approved bookings**, only to staff with `bookings.manage`, and only until the disclosure window closes [Q-17]. *As built in M12:* exports follow the same rule; the phone column needs `bookings.manage` as well as `exports.download` [Q-59]. |

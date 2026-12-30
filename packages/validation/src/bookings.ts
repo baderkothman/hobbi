@@ -240,8 +240,15 @@ export const RecordAttendanceRequest = z
 export type RecordAttendanceRequest = z.infer<typeof RecordAttendanceRequest>;
 
 export const CheckInRequest = z
-  .strictObject({ ticketCode: z.string().trim().toUpperCase().regex(/^[A-Z2-7]{26}$/, 'A 26-character ticket code') })
-  .meta({ id: 'CheckInRequest', examples: [{ ticketCode: 'K7Q2M4XZ3P3R5T6VW6YB2C4DFG' }] });
+  .strictObject({
+    // 8 characters (FD-17), optionally split by a hyphen or space, or a 26-character code issued before FD-17.
+    ticketCode: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^(?:[A-HJKMNP-Z2-9]{4}[- ]?[A-HJKMNP-Z2-9]{4}|[A-Z2-7]{26})$/, 'An 8-character ticket code'),
+  })
+  .meta({ id: 'CheckInRequest', examples: [{ ticketCode: 'K7QX2M9D' }] });
 export type CheckInRequest = z.infer<typeof CheckInRequest>;
 
 export const CheckInResult = z

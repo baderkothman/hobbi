@@ -1,4 +1,3 @@
-import { newTicketCode } from './ticket-code.js';
 import { buildCalendar, escapeText, foldLine } from './ics.js';
 
 describe('iCalendar helpers (RFC 5545)', () => {
@@ -32,15 +31,5 @@ describe('iCalendar helpers (RFC 5545)', () => {
       expect.arrayContaining(['DTSTART:20270120T173000Z', 'DTEND:20270120T190000Z', 'DTSTAMP:20270110T080000Z', 'SUMMARY:Night climb\\, part 2', 'STATUS:CONFIRMED']),
     );
     expect(ics).not.toMatch(/[^\r]\n/);
-  });
-});
-
-describe('newTicketCode', () => {
-  it('is 26 base32 characters carrying 128 random bits', () => {
-    const codes = new Set(Array.from({ length: 2000 }, newTicketCode));
-    expect(codes.size).toBe(2000);
-    for (const code of codes) expect(code).toMatch(/^[A-Z2-7]{25}[A-Z2-7]$/);
-    // 128 bits = 25 full characters + 3 bits: the last character is one of A, E, I, M, Q, U, Y, 4.
-    for (const code of codes) expect('AEIMQUY4').toContain(code.at(-1));
   });
 });

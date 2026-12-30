@@ -7232,7 +7232,7 @@ export interface components {
         CheckinMethod: "manual" | "ticket";
         /**
          * @example {
-         *       "ticketCode": "K7Q2M4XZ3P3R5T6VW6YB2C4DFG"
+         *       "ticketCode": "K7QX2M9D"
          *     }
          */
         CheckInRequest: {

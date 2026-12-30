@@ -1,21 +1,22 @@
-import { randomBytes } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 
-const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+/**
+ * Ticket codes (BR-BKG-6, FD-17): 8 characters from a 31-character alphabet without look-alikes
+ * (no I, L, O, 0 or 1), about 40 random bits, so a person can read one aloud at the door. Codes are
+ * unique per session; check-in only matches a code within one session, and only club staff can
+ * check in. Tickets issued before FD-17 keep their 26-character base32 codes, which stay valid.
+ */
+export const TICKET_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const TICKET_LENGTH = 8;
 
-/** 128 random bits as 26 RFC 4648 base32 characters, no padding (BR-BKG-6). */
 export function newTicketCode(): string {
-  const bytes = randomBytes(16);
-  let bits = 0;
-  let value = 0;
   let out = '';
-  for (const byte of bytes) {
-    value = (value << 8) | byte;
-    bits += 8;
-    while (bits >= 5) {
-      out += BASE32[(value >>> (bits - 5)) & 31];
-      bits -= 5;
-    }
-  }
-  if (bits > 0) out += BASE32[(value << (5 - bits)) & 31];
+  // randomInt is uniform over the range, so no character is favoured.
+  for (let i = 0; i < TICKET_LENGTH; i++) out += TICKET_ALPHABET[randomInt(TICKET_ALPHABET.length)];
   return out;
+}
+
+/** What a person types or a scanner reads: case, spaces and hyphens do not matter. */
+export function normalizeTicketCode(input: string): string {
+  return input.replace(/[\s-]/g, '').toUpperCase();
 }
