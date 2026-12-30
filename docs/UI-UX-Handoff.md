@@ -196,7 +196,6 @@ Still on `feat/stitch-screens`, nothing committed, all services stopped.
 - Android Maestro, `j3` (it also uses C07/C08) and the other native journeys were not run.
 - The new mobile screens were not looked at in Arabic or in light appearance.
 - C08 on native still has no cover image (it never had one; see the matrix).
-- `docs/prototypes/stitch-shots.spec.ts.txt` is still untracked.
 
 ## Session 4 (2026-12-29): Stitch screens one by one — stopped at the user's request
 
@@ -216,7 +215,7 @@ Branch `feat/stitch-screens` (from `main`), nothing committed, all services stop
    - **Baseline:** j1 on iOS was interrupted before finishing, so take the "before" screenshots again.
 3. **Docs:** update the "not yet compared" sentence in `FRONTEND_TEST_RESULTS.md` (line 7) and add this session's results once the suite has run.
 
-**Screenshot helper:** `docs/prototypes/stitch-shots.spec.ts.txt` is a temporary Playwright spec that seeds data and screenshots each screen. To use it, copy it to `apps/web/e2e/zz-stitch-shots.spec.ts` and change `OUT`; delete it before running the full suite or committing.
+**Screenshot helper:** a temporary Playwright spec (`docs/prototypes/stitch-shots.spec.ts.txt`) seeded data and screenshotted each web screen. It was never committed and was deleted on 2026-12-30.
 
 ### Resume prompt
 
