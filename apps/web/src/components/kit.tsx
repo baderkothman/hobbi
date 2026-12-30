@@ -3,7 +3,7 @@
 import { ApiError, uploadMedia, UPLOAD_LIMITS, type MediaView, type UploadPurpose, type components } from '@hobbi/api-client';
 import { categoryName } from '@hobbi/i18n';
 import type { UseQueryResult, UseInfiniteQueryResult } from '@tanstack/react-query';
-import { ChevronLeftIcon, ImageUpIcon, LockIcon, ShieldCheckIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, ImageUpIcon, LockIcon, ShieldCheckIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
@@ -451,6 +451,112 @@ export function ActivityCard({ activity, href, status }: { activity: S['Activity
           ) : null}
         </div>
       </div>
+    </Link>
+  );
+}
+
+// ------------------------------------------------------------------ agenda (FD-16)
+
+const dayKey = (iso: string, timeZone: string) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+
+/**
+ * E01's agenda (FD-16): activities grouped by the day of their next session, counted in the venue's
+ * own time zone. Each activity appears once, at its next session; its page lists the others.
+ * `byDay={false}` keeps the API's order as one list, for results sorted by distance.
+ */
+export function Agenda({ activities, href, status, byDay = true }: { activities: readonly S['ActivitySummary'][]; href: (a: S['ActivitySummary']) => string; status: (a: S['ActivitySummary']) => ReactNode; byDay?: boolean }) {
+  const { m, locale } = useI18n();
+  // Read once per mount: "Today" and "Tomorrow" are about when the person opened the page.
+  const [now] = useState(() => Date.now());
+  const groups: { key: string; label: string; items: S['ActivitySummary'][] }[] = [];
+  const byKey = new Map<string, (typeof groups)[number]>();
+  if (!byDay)
+    return (
+      <ul className="overflow-hidden rounded-[var(--hb-radius-l)] border border-border bg-surface">
+        {activities.map((a) => (
+          <li key={a.id} className="border-t border-border first:border-t-0">
+            <AgendaRow activity={a} href={href(a)} status={status(a)} />
+          </li>
+        ))}
+      </ul>
+    );
+  const sorted = [...activities].sort((a, b) => (a.nextSession?.startsAt ?? '9999').localeCompare(b.nextSession?.startsAt ?? '9999'));
+  for (const a of sorted) {
+    const s = a.nextSession;
+    const key = s ? dayKey(s.startsAt, s.timezone) : 'none';
+    let g = byKey.get(key);
+    if (!g) {
+      let label = m.ui.noDate;
+      if (s) {
+        const today = dayKey(new Date(now).toISOString(), s.timezone);
+        const tomorrow = dayKey(new Date(now + 86_400_000).toISOString(), s.timezone);
+        label = key === today ? m.ui.today : key === tomorrow ? m.ui.tomorrow : new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'long', day: 'numeric', month: 'long', timeZone: s.timezone }).format(new Date(s.startsAt));
+      }
+      g = { key, label, items: [] };
+      byKey.set(key, g);
+      groups.push(g);
+    }
+    g.items.push(a);
+  }
+  return (
+    <div className="flex flex-col gap-6">
+      {groups.map((g) => (
+        <section key={g.key} className="flex flex-col gap-2" aria-labelledby={`day-${g.key}`}>
+          <h3 id={`day-${g.key}`} className="text-base font-semibold" suppressHydrationWarning>
+            {g.label}
+          </h3>
+          <ul className="overflow-hidden rounded-[var(--hb-radius-l)] border border-border bg-surface">
+            {g.items.map((a) => (
+              <li key={a.id} className="border-t border-border first:border-t-0">
+                <AgendaRow activity={a} href={href(a)} status={status(a)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** One agenda row: the whole row opens the activity, and ends with a chevron (UX: row links). */
+export function AgendaRow({ activity, href, status }: { activity: S['ActivitySummary']; href: string; status?: ReactNode }) {
+  const f = useFormat();
+  const s = activity.nextSession;
+  const few = (s?.availableSeats ?? 99) <= 3;
+  return (
+    <Link href={href} className="flex min-h-19 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2" data-testid="activity-card">
+      <span className="min-w-12 shrink-0 font-semibold whitespace-nowrap tabular-nums" suppressHydrationWarning>
+        {s ? f.sessionTime(s.startsAt, s.timezone, { hour: '2-digit', minute: '2-digit' }) : null}
+      </span>
+      <span className="hidden size-14 shrink-0 overflow-hidden rounded-[var(--hb-radius-m)] bg-muted sm:block">
+        {activity.cover?.url && activity.cover.status === 'approved' ? (
+          // eslint-disable-next-line @next/next/no-img-element -- signed, expiring URLs
+          <img src={activity.cover.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+        ) : (
+          <CategoryArt slug={activity.category.slug} seed={hash(activity.id)} />
+        )}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <bdi className="truncate font-semibold">{activity.title}</bdi>
+        <span className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+          <bdi className="truncate">{activity.club.name}</bdi>
+          {activity.club.verified ? <VerifiedMark /> : null}
+        </span>
+        <span className="flex items-center gap-3 text-sm md:hidden" suppressHydrationWarning>
+          <span className="font-semibold">{f.money(activity.price)}</span>
+          {s ? <span className={cn('text-muted-foreground', few && 'font-semibold text-foreground')}>{f.seats(s.availableSeats)}</span> : null}
+        </span>
+      </span>
+      {activity.location ? <bdi className="hidden w-28 shrink-0 truncate text-sm text-muted-foreground md:block">{activity.location.city}</bdi> : null}
+      <span className="hidden w-16 shrink-0 font-semibold md:block" suppressHydrationWarning>
+        {f.money(activity.price)}
+      </span>
+      <span className={cn('hidden w-28 shrink-0 text-sm text-muted-foreground md:block', few && 'font-semibold text-foreground')} suppressHydrationWarning>
+        {s ? f.seats(s.availableSeats) : null}
+      </span>
+      {status ? <span className="shrink-0">{status}</span> : null}
+      <ChevronRightIcon className="size-5 shrink-0 text-muted-foreground rtl:-scale-x-100" aria-hidden />
     </Link>
   );
 }

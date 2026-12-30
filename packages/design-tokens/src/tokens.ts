@@ -5,26 +5,29 @@
  * easing, gutter, tab bar) come from the approved design system (`hobbi-handoff/design/tokens.json`).
  * Extensions approved in FD-05 (DECISIONS.md Part C): dark theme, spacing, weights and line
  * heights, motion durations, status styles, 4 category pairs, z-index.
- * FD-15 (2026-12-28): the neutrals, primary, radii and shadows follow the Google Stitch design
- * system ("Hobbi" / "Hobbi Web": zinc neutrals, teal #006B62, 12 px radius, hairlines instead of
- * shadows), and the glass materials are gone.
+ * FD-15 (2026-12-28): solid surfaces, no glass materials. FD-16 (2026-12-30): the look follows the
+ * Hobbi prototype (claude.ai artifact "Hobbi prototype"): cool green-grey neutrals, teal #00695F as
+ * the one accent, yellow only for waiting states, blue for waitlist and scheduled states, Schibsted
+ * Grotesk headings over Inter, 10 px controls and 14 px cards, hairlines instead of shadows.
  *
  * This module is the single source: web consumes the generated `tokens.css`, native consumes the
  * typed `themes` object. No component may hardcode a colour.
  */
 
-/** Brand palette. Teal follows the Stitch design system (FD-15). */
+/** Brand palette (FD-16). The logo keeps its own supplied colours. */
 export const brand = {
-  teal: '#006B62',
-  tealDark: '#00534D',
-  teal100: '#D3EDE5',
-  teal50: '#E7F5F0',
+  teal: '#00695F',
+  tealDark: '#00524A',
+  teal100: '#CFE6DF',
+  teal50: '#E1EFEB',
   coral: '#FF8066',
-  coralInk: '#AD3B24',
-  coral100: '#FFE4DD',
-  yellow: '#FFC857',
-  yellowInk: '#6E4C00',
-  yellow100: '#FFF2D1',
+  coralInk: '#9E321C',
+  coral100: '#F9E2DC',
+  yellow: '#F2B33D',
+  yellowInk: '#6A4700',
+  yellow100: '#FBEED2',
+  blueInk: '#224D9C',
+  blue100: '#E3EAF7',
   mint: '#F4FAF7',
   forest: '#203832',
   forest2: '#2D4A43',
@@ -97,19 +100,22 @@ export interface ThemeColors {
   yellowSoft: string;
   greySoft: string;
   greyInk: string;
+  /** Waitlist and scheduled states: text on `blueSoft`. */
+  blueInk: string;
+  blueSoft: string;
   focus: string;
   scrim: string;
 }
 
 export const themes: Record<ThemeName, ThemeColors> = {
   light: {
-    bg: '#F9FAFB',
+    bg: '#F4F5F3',
     surface: '#FFFFFF',
-    surface2: '#F4F4F5',
-    ink: '#18181B',
-    muted: '#52525B',
-    line: '#E4E4E7',
-    lineStrong: '#A1A1AA',
+    surface2: '#ECEFEC',
+    ink: '#121816',
+    muted: '#56625E',
+    line: '#DFE3E0',
+    lineStrong: '#7D8985',
     primary: brand.teal,
     primaryHover: brand.tealDark,
     onPrimary: '#FFFFFF',
@@ -124,26 +130,28 @@ export const themes: Record<ThemeName, ThemeColors> = {
     onYellow: '#3D2A00',
     yellowInk: brand.yellowInk,
     yellowSoft: brand.yellow100,
-    greySoft: '#F0F0F2',
-    greyInk: '#52525B',
-    focus: brand.teal,
-    scrim: 'rgba(24, 24, 27, 0.32)',
+    greySoft: '#ECEFEC',
+    greyInk: '#333D3A',
+    blueInk: brand.blueInk,
+    blueSoft: brand.blue100,
+    focus: '#1F6FEB',
+    scrim: 'rgba(18, 24, 22, 0.32)',
   },
   dark: {
-    bg: '#18181B',
-    surface: '#222225',
-    surface2: '#27272A',
-    ink: '#FAFAFA',
-    muted: '#D4D4D8',
-    line: '#3F3F46',
-    lineStrong: '#71717A',
+    bg: '#121615',
+    surface: '#1B201E',
+    surface2: '#232927',
+    ink: '#F1F4F2',
+    muted: '#B9C3BF',
+    line: '#2E3532',
+    lineStrong: '#6E7A76',
     primary: brand.teal,
     primaryHover: brand.tealDark,
     onPrimary: '#FFFFFF',
     accentText: '#5FD3C3',
     accentTextStrong: '#5FD3C3',
-    tealSoft: '#17302A',
-    teal100: '#1D3B34',
+    tealSoft: '#15302A',
+    teal100: '#1B3A33',
     coral: brand.coral,
     coralInk: '#FF9C86',
     coralSoft: '#3A2420',
@@ -151,9 +159,11 @@ export const themes: Record<ThemeName, ThemeColors> = {
     onYellow: '#3D2A00',
     yellowInk: '#FFD782',
     yellowSoft: '#3A3118',
-    greySoft: '#303036',
-    greyInk: '#D4D4D8',
-    focus: '#5FD3C3',
+    greySoft: '#2A302E',
+    greyInk: '#D2DAD6',
+    blueInk: '#9DBBF5',
+    blueSoft: '#1D2A44',
+    focus: '#6FA8FF',
     scrim: 'rgba(0, 0, 0, 0.5)',
   },
 };
@@ -178,11 +188,11 @@ export function categoryColors(slug: string, theme: ThemeName): { bg: string; in
 }
 
 export const shadows: Record<ThemeName, { s1: string; s2: string; s3: string }> = {
-  // Stitch: cards and panels rely on hairlines; only overlays carry a soft shadow.
+  // Cards and panels rely on hairlines; only overlays carry a soft shadow.
   light: {
-    s1: '0 1px 2px rgba(24, 24, 27, 0.04)',
-    s2: '0 4px 12px rgba(24, 24, 27, 0.06)',
-    s3: '0 8px 24px rgba(24, 24, 27, 0.08)',
+    s1: '0 1px 2px rgba(18, 24, 22, 0.04)',
+    s2: '0 4px 12px rgba(18, 24, 22, 0.06)',
+    s3: '0 8px 24px rgba(18, 24, 22, 0.08)',
   },
   dark: {
     s1: '0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25)',
@@ -195,6 +205,8 @@ export const font = {
   /** Web stack; native loads Inter and Noto Sans Arabic by family name. */
   family: '"Inter", "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif',
   familyArabic: '"Noto Sans Arabic", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
+  /** Titles (FD-16). Latin only, so Arabic headings fall back to Noto Sans Arabic. */
+  familyHeading: '"Schibsted Grotesk", "Inter", "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif',
   weights: { regular: 400, medium: 500, semibold: 600, bold: 700 },
   lineHeight: { heading: 1.2, body: 1.5, bodyArabic: 1.6 },
 } as const;
@@ -202,8 +214,8 @@ export const font = {
 /** Supplied type scale, in px (the source is rem at 16 px). */
 export const fontSize = { xs: 12, s: 13, m: 15, l: 17, xl: 20, '2xl': 26, '3xl': 34, '4xl': 48 } as const;
 
-/** Radii in px; `full` is a pill. Stitch uses 12 for controls and cards (FD-15). */
-export const radius = { s: 8, m: 12, l: 12, xl: 16, full: 999 } as const;
+/** Radii in px; `full` is a pill. Controls use `m`, cards `l` (FD-16). */
+export const radius = { s: 8, m: 10, l: 14, xl: 16, full: 999 } as const;
 
 /** 4 px spacing scale (FD-05). */
 export const space = { 0: 0, 0.5: 2, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64 } as const;
@@ -219,8 +231,8 @@ export const layout = { gutter: 16, tabBarHeight: 66, minTarget: 44 } as const;
 
 export const zIndex = { base: 0, sticky: 10, nav: 20, overlay: 40, sheet: 50, toast: 60 } as const;
 
-/** Status → badge style (UX law 11). Yellow means "waiting on a decision" (FD-12). */
-export type StatusTone = 'waiting' | 'positive' | 'negative' | 'neutral' | 'outline';
+/** Status → badge style (UX law 11). Yellow means "waiting on a decision" (FD-12); blue marks waitlist and scheduled states (FD-16). */
+export type StatusTone = 'waiting' | 'positive' | 'negative' | 'neutral' | 'outline' | 'info';
 export const statusTone = {
   // bookings
   pending: 'waiting',
@@ -230,8 +242,8 @@ export const statusTone = {
   expired: 'neutral',
   attended: 'outline',
   // waitlist
-  waiting: 'neutral',
-  offered: 'waiting',
+  waiting: 'info',
+  offered: 'info',
   accepted: 'positive',
   declined: 'neutral',
   left: 'neutral',
@@ -256,7 +268,7 @@ export const statusTone = {
   published: 'positive',
   unpublished: 'neutral',
   archived: 'neutral',
-  scheduled: 'waiting',
+  scheduled: 'info',
   sending: 'waiting',
   sent: 'positive',
   open: 'waiting',
@@ -267,9 +279,10 @@ export const statusTone = {
 
 /** Foreground/background colour roles for each tone. */
 export const toneColors: Record<StatusTone, { bg: keyof ThemeColors | 'transparent'; fg: keyof ThemeColors }> = {
-  waiting: { bg: 'yellow', fg: 'onYellow' },
+  waiting: { bg: 'yellowSoft', fg: 'yellowInk' },
   positive: { bg: 'teal100', fg: 'accentTextStrong' },
   negative: { bg: 'coralSoft', fg: 'coralInk' },
   neutral: { bg: 'greySoft', fg: 'greyInk' },
   outline: { bg: 'transparent', fg: 'accentText' },
+  info: { bg: 'blueSoft', fg: 'blueInk' },
 };

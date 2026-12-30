@@ -190,7 +190,8 @@ describe('Bookings, waitlists and attendance (M5)', () => {
       expect((await seats(sessionId)).reserved_count).toBe(1);
 
       const ticket = TicketView.parse((await request(http).get(`/v1/bookings/${created.id}/ticket`).set(explorer.auth).expect(200)).body);
-      expect(ticket.ticketCode).toMatch(/^[A-Z2-7]{26}$/);
+      // 8 characters without look-alikes (FD-17).
+      expect(ticket.ticketCode).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
       expect(ticket.holderName).toBe('Bea');
 
       // The explorer's view never carries the explorer block (or phones).
@@ -661,7 +662,15 @@ describe('Bookings, waitlists and attendance (M5)', () => {
       const first = CheckInResult.parse((await checkIn(ticket.ticketCode.toLowerCase()).expect(200)).body);
       expect(first).toMatchObject({ bookingId: ba.id, alreadyCheckedIn: false, attendance: { status: 'present', method: 'ticket' } });
       expect(CheckInResult.parse((await checkIn(ticket.ticketCode).expect(200)).body).alreadyCheckedIn).toBe(true);
+      // Typed with a hyphen or a space in the middle, the code still matches.
+      expect(CheckInResult.parse((await checkIn(`${ticket.ticketCode.slice(0, 4)}-${ticket.ticketCode.slice(4)}`).expect(200)).body).alreadyCheckedIn).toBe(true);
+      expect(CheckInResult.parse((await checkIn(`${ticket.ticketCode.slice(0, 4)} ${ticket.ticketCode.slice(4)}`).expect(200)).body).alreadyCheckedIn).toBe(true);
       expect(problem(await checkIn('A'.repeat(26)).expect(422)).code).toBe('TICKET_NOT_VALID');
+      // A ticket issued before FD-17 keeps its 26-character code, and it still checks in.
+      const legacy = 'K7Q2M4XZ3P3R5T6VW6YB2C4DFG';
+      await pool.query(`UPDATE bookings SET ticket_code = $1 WHERE id = $2`, [legacy, ba.id]);
+      expect(CheckInResult.parse((await checkIn(legacy.toLowerCase()).expect(200)).body).bookingId).toBe(ba.id);
+      await pool.query(`UPDATE bookings SET ticket_code = $1 WHERE id = $2`, [ticket.ticketCode, ba.id]);
       await checkIn('short').expect(400);
 
       // Another session's ticket does not work here.

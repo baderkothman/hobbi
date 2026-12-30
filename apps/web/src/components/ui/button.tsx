@@ -4,7 +4,7 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 /**
- * Hobbi buttons (Stitch, FD-15): 12 px radius, flat (no shadow), 44 px minimum touch target (UX law 1),
+ * Hobbi buttons (FD-16): 10 px radius, flat (no shadow), 44 px minimum touch target (UX law 1),
  * one teal primary per screen or card (UX law 7). `secondary` and `outline` are white with a hairline;
  * destructive actions use the coral tint and never take the primary position.
  */

@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { apiKey, flattenPages, nextCursor, participationAction, unwrap } from '@hobbi/api-client';
 import { areaName, categoryName, searchArea, searchAreas } from '@hobbi/i18n';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ChevronRightIcon, MapPinIcon, NavigationIcon, SearchIcon, SlidersHorizontalIcon, UsersIcon, XIcon } from 'lucide-react';
+import { ChevronRightIcon, MapPinIcon, NavigationIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { cn } from 'cn';
-import { ActivityCard, EmptyBlock, ListSkeleton, LoadMore, Page } from '@/components/kit';
+import { ActivityCard, Agenda, EmptyBlock, ListSkeleton, LoadMore, Page } from '@/components/kit';
 import { ErrorState } from '@/components/states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -47,7 +47,7 @@ function range(when: When): { from?: string; to?: string } {
 }
 
 /**
- * E01 + E02. Search first; filters in a rail on wide screens and a sheet on narrow ones, with every
+ * E01 + E02. Search first, then the results as an agenda by day (FD-16); filters in a sheet, with every
  * applied filter shown as a removable chip (UI-UX plan P1.3). Filters live in the URL so back,
  * forward and sharing restore them. "Near me" asks for the position only when tapped; if it isn't
  * available, the person picks their profile area or a city instead (P1.2, no geocoder: G-17).
@@ -174,7 +174,7 @@ export default function DiscoverPage() {
       data-testid={testId}
       className={cn(
         'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors',
-        active ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted',
+        active ? 'border-foreground bg-foreground text-background' : 'border-line-strong bg-card hover:bg-muted',
       )}
     >
       {label}
@@ -266,7 +266,7 @@ export default function DiscoverPage() {
         </Button>
       </form>
 
-      {/* Stitch W02: categories as one row of quick chips; the full set of filters opens in a sheet. */}
+      {/* Categories as one row of quick chips; the full set of filters opens in a sheet. */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0" role="group" aria-label={d.category}>
         {chip(!categoryId, d.all, () => setParam({ category: null }))}
         {(categories.data?.data ?? []).map((c) => (
@@ -278,12 +278,9 @@ export default function DiscoverPage() {
 
       <Link
         href={`/${locale}/clubs`}
-        className="flex items-center gap-4 rounded-[var(--hb-radius-l)] border border-border bg-surface p-4 transition-colors hover:bg-muted"
+        className="flex min-h-14 items-center gap-4 rounded-[var(--hb-radius-l)] border border-border bg-surface px-4 py-3 transition-colors hover:bg-muted"
         data-testid="discover-clubs"
       >
-        <span className="grid size-11 shrink-0 place-items-center rounded-[var(--hb-radius-m)] bg-teal-soft text-accent-strong">
-          <UsersIcon className="size-5" aria-hidden />
-        </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-semibold">{m.explore.findClubs}</span>
           <span className="text-sm text-muted-foreground">{m.explore.clubsLead}</span>
@@ -369,7 +366,8 @@ export default function DiscoverPage() {
                 {d.forYou}
               </h2>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {picks.map((a) => (
+                {/* One row of picks, so the agenda starts on the first screen (FD-16). */}
+                {picks.slice(0, 3).map((a) => (
                   <ActivityCard key={a.id} activity={a} href={`/${locale}/activities/${a.id}`} status={status(a)} />
                 ))}
               </div>
@@ -397,11 +395,7 @@ export default function DiscoverPage() {
                 }
               />
             ) : (
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {list.map((a) => (
-                  <ActivityCard key={a.id} activity={a} href={`/${locale}/activities/${a.id}`} status={status(a)} />
-                ))}
-              </div>
+              <Agenda activities={list} href={(a) => `/${locale}/activities/${a.id}`} status={status} byDay={sort !== 'distance'} />
             )}
             <LoadMore query={results} />
           </section>

@@ -52,7 +52,7 @@ function NavLink({ item, clubId, variant = 'side' }: { item: NavItem; clubId?: s
       aria-current={active ? 'page' : undefined}
       className={cn(
         variant === 'side' && [
-          'flex min-h-11 items-center gap-3 rounded-[var(--hb-radius-m)] px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted',
+          'flex min-h-10 items-center gap-3 rounded-[var(--hb-radius-m)] px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted',
           active && 'bg-teal-soft font-semibold text-accent-strong',
         ],
         variant === 'top' && [
@@ -65,7 +65,8 @@ function NavLink({ item, clubId, variant = 'side' }: { item: NavItem; clubId?: s
         ],
       )}
     >
-      {variant === 'top' ? null : <Icon className="size-5 shrink-0" aria-hidden />}
+      {/* Icons only on the phone tab bar; sidebar and top-bar rows are text (FD-16). */}
+      {variant === 'bottom' ? <Icon className="size-5 shrink-0" aria-hidden /> : null}
       <span>{m.nav[item.label]}</span>
     </Link>
   );

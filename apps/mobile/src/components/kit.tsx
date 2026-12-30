@@ -3,9 +3,9 @@ import { categoryColors } from '@hobbi/design-tokens';
 import { categoryName } from '@hobbi/i18n';
 import type { UseInfiniteQueryResult, UseQueryResult } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useNetworkState } from 'expo-network';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import createQr from 'qrcode-generator';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -53,7 +53,7 @@ export function LoadMore({ query }: { query: Pick<UseInfiniteQueryResult, 'hasNe
   return <Button variant="ghost" title={m.ui.loadMore} loading={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} />;
 }
 
-/** Filter chip with its selection exposed to assistive technology. */
+/** Filter chip with its selection exposed to assistive technology. A chosen chip is ink, so teal stays for actions (FD-16). */
 export function Chip({ label, active, onPress, testID }: { label: string; active: boolean; onPress: () => void; testID?: string }) {
   const { colors } = useTheme();
   return (
@@ -63,9 +63,9 @@ export function Chip({ label, active, onPress, testID }: { label: string; active
       hitSlop={{ top: 2, bottom: 2 }}
       onPress={onPress}
       testID={testID}
-      style={[styles.chip, { minHeight: 44, borderWidth: 1 }, { backgroundColor: active ? colors.primary : colors.surface, borderColor: active ? colors.primary : colors.lineStrong }]}
+      style={[styles.chip, { minHeight: 44, borderWidth: 1 }, { backgroundColor: active ? colors.ink : colors.surface, borderColor: active ? colors.ink : colors.lineStrong }]}
     >
-      <Text size="s" weight="medium" tone={active ? 'onPrimary' : 'ink'}>
+      <Text size="s" weight="medium" style={active ? { color: colors.bg } : undefined}>
         {label}
       </Text>
     </Pressable>
@@ -244,5 +244,106 @@ export function OfflineBanner({ text }: { text?: string }) {
         {text ?? m.offline.banner}
       </Text>
     </View>
+  );
+}
+
+/**
+ * E01's agenda (FD-16): activities grouped by the day of their next session, in the venue's own time
+ * zone. Each activity appears once, at its next session; its page lists the others. `byDay={false}`
+ * keeps the API's order as one list, for results sorted by distance.
+ */
+export function Agenda({ activities, status, statusLabel, byDay = true }: { activities: readonly S['ActivitySummary'][]; status: (a: S['ActivitySummary']) => ReactNode; statusLabel: (a: S['ActivitySummary']) => string | undefined; byDay?: boolean }) {
+  const { m } = useI18n();
+  const fmt = useFormat();
+  const { colors } = useTheme();
+  // Read once per mount: "Today" and "Tomorrow" are about when the screen opened.
+  const [now] = useState(() => Date.now());
+  const keyOpts: Intl.DateTimeFormatOptions = { year: 'numeric', month: '2-digit', day: '2-digit' };
+  const groups: { key: string; label: string; items: S['ActivitySummary'][] }[] = [];
+  const box = { borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, overflow: 'hidden' as const };
+  if (!byDay)
+    return (
+      <View style={box}>
+        {activities.map((a, i) => (
+          <AgendaRow key={a.id} activity={a} first={i === 0} status={status(a)} statusLabel={statusLabel(a)} />
+        ))}
+      </View>
+    );
+  const sorted = [...activities].sort((a, b) => (a.nextSession?.startsAt ?? '9999').localeCompare(b.nextSession?.startsAt ?? '9999'));
+  for (const a of sorted) {
+    const s = a.nextSession;
+    const key = s ? fmt.sessionTime(s.startsAt, s.timezone, keyOpts) : 'none';
+    let g = groups.find((x) => x.key === key);
+    if (!g) {
+      let label = m.ui.noDate;
+      if (s) {
+        const today = fmt.sessionTime(new Date(now).toISOString(), s.timezone, keyOpts);
+        const tomorrow = fmt.sessionTime(new Date(now + 86_400_000).toISOString(), s.timezone, keyOpts);
+        label = key === today ? m.ui.today : key === tomorrow ? m.ui.tomorrow : fmt.sessionTime(s.startsAt, s.timezone, { weekday: 'long', day: 'numeric', month: 'long' });
+      }
+      g = { key, label, items: [] };
+      groups.push(g);
+    }
+    g.items.push(a);
+  }
+  return (
+    <View style={{ gap: 20 }}>
+      {groups.map((g) => (
+        <View key={g.key} style={{ gap: 8 }}>
+          <Text weight="semibold" accessibilityRole="header">
+            {g.label}
+          </Text>
+          <View style={box}>
+            {g.items.map((a, i) => (
+              <AgendaRow key={a.id} activity={a} first={i === 0} status={status(a)} statusLabel={statusLabel(a)} />
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** One agenda row; its accessible name starts with "<title>, <club>", as the card's did. */
+function AgendaRow({ activity, first, status, statusLabel }: { activity: S['ActivitySummary']; first: boolean; status?: ReactNode; statusLabel?: string }) {
+  const { colors } = useTheme();
+  const { m, rtl } = useI18n();
+  const fmt = useFormat();
+  const s = activity.nextSession;
+  const few = (s?.availableSeats ?? 99) <= 3;
+  const time = s ? fmt.sessionTime(s.startsAt, s.timezone, { hour: '2-digit', minute: '2-digit' }) : '';
+  const label = [
+    activity.title,
+    activity.club.verified ? `${activity.club.name}, ${m.ui.verified}` : activity.club.name,
+    s ? fmt.sessionTime(s.startsAt, s.timezone) : null,
+    activity.location?.city,
+    fmt.money(activity.price),
+    s ? fmt.seats(s.availableSeats) : null,
+    statusLabel,
+  ].filter(Boolean).join(', ');
+  return (
+    // router.push, not <Link asChild>: Link drops a Pressable's function style, so the row would lose its layout.
+    <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={label}
+        testID="activity-card"
+        onPress={() => router.push({ pathname: '/activity/[activityId]', params: { activityId: activity.id } })}
+        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, minHeight: 76, opacity: pressed ? 0.7 : 1 }, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line }]}
+      >
+        <Text weight="semibold" numberOfLines={1} style={{ minWidth: 52, fontVariant: ['tabular-nums'] }}>{time}</Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text weight="semibold" numberOfLines={1}>{activity.title}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text size="s" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>{activity.club.name}</Text>
+            {activity.club.verified ? <VerifiedMark /> : null}
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+            <Text size="s" weight="semibold">{fmt.money(activity.price)}</Text>
+            {s ? <Text size="s" weight={few ? 'semibold' : 'regular'} tone={few ? 'ink' : 'muted'}>{fmt.seats(s.availableSeats)}</Text> : null}
+          </View>
+          {status ? <View style={{ alignItems: 'flex-start', marginTop: 4 }}>{status}</View> : null}
+        </View>
+        <Text tone="muted" aria-hidden>{rtl ? '‹' : '›'}</Text>
+    </Pressable>
   );
 }

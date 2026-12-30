@@ -9,7 +9,7 @@
 
 @theme inline {
   --font-sans: var(--font-inter), var(--font-noto-arabic), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-schibsted), var(--font-inter), var(--font-noto-arabic), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* shadcn semantic colours → Hobbi tokens (no second palette). */
@@ -62,6 +62,8 @@
   --color-yellow-soft: var(--hb-yellow-soft);
   --color-grey-soft: var(--hb-grey-soft);
   --color-grey-ink: var(--hb-grey-ink);
+  --color-blue-ink: var(--hb-blue-ink);
+  --color-blue-soft: var(--hb-blue-soft);
 
   /* Supplied radii and type scale. */
   --radius-sm: var(--hb-radius-s);
@@ -161,6 +163,18 @@
   h3 {
     text-wrap: balance;
     line-height: 1.2;
+  }
+  /* Page and section titles use the heading face (FD-16); card titles (h3) stay in Inter. */
+  h1,
+  h2 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.012em;
+  }
+  html:lang(ar) h1,
+  html:lang(ar) h2,
+  html:lang(ar) .font-heading {
+    font-family: var(--font-noto-arabic), var(--font-inter), system-ui, sans-serif;
+    letter-spacing: 0;
   }
   @media (prefers-reduced-motion: reduce) {
     *,

@@ -74,8 +74,6 @@ export default function ClubDashboardPage() {
                   </>
                 ) : null}
               </div>
-              {/* Analytics need an active subscription (Q-07); the dashboard reports it to owners. */}
-              {can(club.data, 'analytics.view') && d.subscription?.status === 'active' ? <ClubOverview clubId={clubId} /> : null}
               {!steps.every((s) => s.done) ? (
                 <Card data-testid="club-setup">
                   <CardHeader>
@@ -96,12 +94,15 @@ export default function ClubDashboardPage() {
                   </CardContent>
                 </Card>
               ) : null}
+              {/* Today and the decisions first (FD-16): what the club acts on now, then the month. */}
               {can(club.data, 'bookings.manage') ? (
                 <div className="grid items-start gap-4 lg:grid-cols-2">
-                  <DecisionsCard base={base} rows={pendingRows.slice(0, 4)} loading={pending.isPending} count={pendingCount} />
                   <TodayCard clubId={clubId} base={base} />
+                  <DecisionsCard base={base} rows={pendingRows.slice(0, 4)} loading={pending.isPending} count={pendingCount} />
                 </div>
               ) : null}
+              {/* Analytics need an active subscription (Q-07); the dashboard reports it to owners. */}
+              {can(club.data, 'analytics.view') && d.subscription?.status === 'active' ? <ClubOverview clubId={clubId} /> : null}
             </>
           );
         }}

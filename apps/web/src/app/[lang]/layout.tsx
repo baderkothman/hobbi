@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Noto_Sans_Arabic } from 'next/font/google';
+import { Inter, Noto_Sans_Arabic, Schibsted_Grotesk } from 'next/font/google';
 import { lang } from 'next/root-params';
 import { notFound } from 'next/navigation';
 import { Providers } from '@/components/providers';
@@ -9,6 +9,8 @@ import '../globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 const notoArabic = Noto_Sans_Arabic({ subsets: ['arabic'], variable: '--font-noto-arabic', display: 'swap' });
+// Titles (FD-16). Latin only: Arabic titles fall back to Noto Sans Arabic in globals.css.
+const schibsted = Schibsted_Grotesk({ subsets: ['latin'], variable: '--font-schibsted', display: 'swap' });
 
 export async function generateStaticParams() {
   return locales.map((l) => ({ lang: l }));
@@ -26,8 +28,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F9FAFB' },
-    { media: '(prefers-color-scheme: dark)', color: '#18181B' },
+    { media: '(prefers-color-scheme: light)', color: '#F4F5F3' },
+    { media: '(prefers-color-scheme: dark)', color: '#121615' },
   ],
 };
 
@@ -40,7 +42,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
   const locale = await lang();
   if (!isLocale(locale)) notFound();
   return (
-    <html lang={locale} dir={dir(locale)} className={`${inter.variable} ${notoArabic.variable}`} suppressHydrationWarning>
+    <html lang={locale} dir={dir(locale)} className={`${inter.variable} ${notoArabic.variable} ${schibsted.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>

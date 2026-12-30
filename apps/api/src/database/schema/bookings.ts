@@ -26,8 +26,8 @@ export const bookings = pgTable(
       .references(() => users.id, { onDelete: 'restrict' }),
     status: bookingStatus().notNull().default('pending'),
     note: text(),
-    /** 128 random bits, base32; issued on approval and kept for the booking's life (BR-BKG-6). */
-    ticketCode: text().unique(),
+    /** Issued on approval and kept for the booking's life; unique within the session (BR-BKG-6, FD-17). */
+    ticketCode: text(),
     decidedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     decidedAt: timestamp({ withTimezone: true }),
     cancelledBy: bookingActor(),
@@ -38,6 +38,7 @@ export const bookings = pgTable(
   },
   (t) => [
     uniqueIndex('bookings_one_active_uq').on(t.sessionId, t.explorerId).where(sql`${t.status} IN ('pending', 'approved')`),
+    uniqueIndex('bookings_session_ticket_uq').on(t.sessionId, t.ticketCode),
     index('bookings_explorer_idx').on(t.explorerId, t.createdAt),
     index('bookings_session_idx').on(t.sessionId, t.status),
     check('bookings_ticket_ck', sql`${t.status} <> 'approved' OR ${t.ticketCode} IS NOT NULL`),

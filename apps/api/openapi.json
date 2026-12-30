@@ -28703,7 +28703,7 @@
         "properties": {
           "ticketCode": {
             "type": "string",
-            "pattern": "^[A-Z2-7]{26}$"
+            "pattern": "^(?:[A-HJKMNP-Z2-9]{4}[- ]?[A-HJKMNP-Z2-9]{4}|[A-Z2-7]{26})$"
           }
         },
         "required": [
@@ -28711,7 +28711,7 @@
         ],
         "additionalProperties": false,
         "example": {
-          "ticketCode": "K7Q2M4XZ3P3R5T6VW6YB2C4DFG"
+          "ticketCode": "K7QX2M9D"
         }
       },
       "CheckInResult": {

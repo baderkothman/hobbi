@@ -105,6 +105,8 @@ test.describe('UI-UX enhancements', () => {
     await page.getByTestId('batch-approve').click();
     await expect(page.getByText('2 approved')).toBeVisible();
     await expect(page.getByTestId('booking-request')).toHaveCount(1);
+    // Let the toast finish fading in: mid-animation, axe measures its text at partial opacity.
+    await expect(page.locator('[data-sonner-toast]').filter({ hasText: '2 approved' })).toHaveCSS('opacity', '1');
     await axe(page, 'club requests');
     const approved = await get<{ data: { explorer: { displayName: string } | null }[] }>(club.owner.api, `/v1/clubs/${club.clubId}/bookings?status=approved&sessionId=${session.id}`);
     expect(approved.data.map((x) => x.explorer?.displayName).sort()).toEqual(['Batch Ann', 'Batch Ben']);

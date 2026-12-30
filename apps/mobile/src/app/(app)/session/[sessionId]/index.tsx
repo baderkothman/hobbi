@@ -17,7 +17,8 @@ type Attendance = components['schemas']['AttendanceStatus'];
 type Participant = components['schemas']['ParticipantView'];
 type Result = { tone: 'ok' | 'dup' | 'bad'; title: string; body?: string; bookingId?: string };
 
-const CODE = /^[A-Z2-7]{26}$/;
+// 8 characters (FD-17), or a 26-character code issued before FD-17.
+const CODE = /^(?:[A-HJKMNP-Z2-9]{8}|[A-Z2-7]{26})$/;
 
 /**
  * C11 on native (UI-UX plan P2.3, P2.4): a live "checked in" count, then two ways in. List: find a
@@ -92,7 +93,7 @@ export default function Roster() {
   });
 
   const onScan = ({ data }: { data: string }) => {
-    const value = data.trim().toUpperCase();
+    const value = data.replace(/[\s-]/g, '').toUpperCase();
     const now = Date.now();
     // The camera reports the same code many times a second: act once per code every few seconds.
     if (checkIn.isPending || (lastScan.current?.code === value && now - lastScan.current.at < 4000)) return;
