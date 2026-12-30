@@ -4,6 +4,42 @@ The research-driven UI/UX pass, 2026-12-26. It implements [UI-UX-Improvement-Pla
 
 Brand, tokens, Hobbi glass, the opaque ticket (FD-05) and the Pro-only business model are unchanged. Nothing was committed.
 
+## The Hobbi prototype applied (FD-16, FD-17), 2026-12-30
+
+Branch `feat/prototype-ui` (from `feat/stitch-screens`). The design source is now the interactive prototype "Hobbi prototype" (a private claude.ai Design artifact), recorded as FD-16. The work went in three slices, each checked with the test suites before the next.
+
+**1. Tokens and shared parts (both apps).** `packages/design-tokens/src/tokens.ts`:
+
+| What | Before | Now |
+|---|---|---|
+| Light ground, surface 2, ink, muted | `#F9FAFB`, `#F4F4F5`, `#18181B`, `#52525B` | `#F4F5F3`, `#ECEFEC`, `#121816`, `#56625E` |
+| Lines (hairline, control border) | `#E4E4E7`, `#A1A1AA` | `#DFE3E0`, `#7D8985` (3.3:1 or more on the ground) |
+| Dark ground, surface, ink, muted | `#18181B`, `#222225`, `#FAFAFA`, `#D4D4D8` | `#121615`, `#1B201E`, `#F1F4F2`, `#B9C3BF` |
+| Teal, hover | `#006B62`, `#00534D` | `#00695F`, `#00524A` (the logo keeps `#006B62`) |
+| Waiting badge | filled yellow | yellow tint with dark yellow ink |
+| Waitlist, offer, scheduled | neutral or yellow | new blue `info` tone (`blueInk`, `blueSoft`) |
+| Focus ring | teal | blue (`#1F6FEB`, dark `#6FA8FF`) |
+| Radii | controls 12, cards 12 | controls 10, cards 14, badges 8 |
+| Titles | Inter | Schibsted Grotesk; Arabic keeps Noto Sans Arabic |
+
+All pairs are contrast-tested (`tokens.spec.ts`, with a new check for the blue pair). On the web, `next/font` loads Schibsted Grotesk for `h1` and `h2` (`:lang(ar)` falls back to Noto Sans Arabic), the `info` badge has its own variant and icon, and the `theme-color` meta follows the new grounds. On native, `@expo-google-fonts/schibsted-grotesk` (new dependency, two weights) sets text of size xl and above in English, cards are 14 pt and buttons and fields 10 pt, badges have 8 pt corners, and a chosen filter chip is ink, so teal stays for actions. The splash and story viewer grounds changed with the palette.
+
+**2. Short ticket codes (FD-17).** New tickets have 8 characters from an alphabet without I, L, O, 0 or 1 (`apps/api/src/modules/bookings/ticket-code.ts`), unique per session (migration `0016_ticket_code_per_session`). Check-in accepts any case, a hyphen or space in the middle, and the 26-character codes already issued. The validator, the OpenAPI contract and the mobile scanner accept both formats. Both apps show the code exactly as issued, larger now that it is short.
+
+**3. Screens.**
+
+| Screen | Change | Where |
+|---|---|---|
+| E01 Discover (web and native) | The results are an agenda by day: each activity appears once, under the day of its next session in the venue's time zone (Today, Tomorrow, then the date), as a full-row link with time, title, club, city, price and places left. Sorted by Nearest, the results stay in the API's distance order as one list without day headers. Recommendations shrink to one row (web) or one card (native), so the agenda starts on the first screen. Chosen chips are ink. The "Find clubs" link loses its icon tile. | `components/kit.tsx` (`Agenda`, `AgendaRow`, web and native), `discover/page.tsx`, `(tabs)/discover/index.tsx` |
+| E07 Bookings (web) | Each booking row starts with a day block (weekday and date). "Next up" is a plain heading instead of an uppercase label. | `bookings/page.tsx` |
+| E09 Ticket (web) | The prototype ticket: status, title and club, icon rows for time range, venue and holder, a dashed tear line with notches, the QR in a white frame and the code large in monospace. | `bookings/[bookingId]/ticket/page.tsx` |
+| C03 Club dashboard (web) | Today's sessions and the requests to decide come first; the 30-day figures follow. | `club/[clubId]/page.tsx` |
+| C10 Requests (web) | Filter chips instead of tabs (the choice stays in the URL); the explanatory sentence is gone, as on native. | `club/[clubId]/bookings/page.tsx` |
+| C11 Roster (web) | A Present, Absent, Excused and Not marked tally replaces the "n of m checked in" bar; the count is still announced to screen readers. | `club/[clubId]/sessions/[sessionId]/page.tsx` |
+| Club and admin sidebar (web) | Text-only rows; icons stay on the phone tab bar. | `components/shell/shells.tsx` |
+
+Kept their layouts and changed only through the tokens: E03 (web and native; it already shows the explorer's own state as a badge, one sentence and one action), C12 waitlist (both), and the native screens rebuilt in the previous pass (E09, C07, C08, C10, C11). Explorers see places left but not capacity, so the seat meter appears only on club screens. New strings (`ui.today`, `ui.tomorrow`, `ui.noDate`, and `roster.notMarked` on web) are in English and Arabic in both apps.
+
 ## Stitch screens, one by one (mobile), 2026-12-30
 
 Branch `feat/stitch-screens`. The five remaining native screens from the Stitch project *Hobbi — Mobile Explorer Enhancements* were compared against the running app in the iOS simulator (iPhone 17 Pro, Expo Go, dark appearance), before and after, and rebuilt to their layouts. Every testID and every text a Maestro flow matches is unchanged. Elements with no API field behind them were left out rather than faked: C07's booked counts and session dates (those are per session, on C09), C08's cover image, minimum age, level and Free switch, and C11's per-person ticket codes (a ticket code is a bearer secret).

@@ -2,7 +2,28 @@
 
 Phase 3 (foundation) and the start of Phase 4, 2026-12-24, branch `feat/frontend-foundation`. Every result below was run against the **real local API** (`node --env-file=.env dist/main.js`, PostgreSQL 17 and MinIO in Docker). There are no mocks; the only fixtures are the isolated component galleries. Untested areas are listed at the end and are **not** claimed as working.
 
-## Stitch screens one by one (web and mobile), 2026-12-29 to 2026-12-30 — latest
+## The Hobbi prototype applied (FD-16, FD-17), 2026-12-30 — latest
+
+Branch `feat/prototype-ui`. Changes are in `UI-UX-Changelog.md`. Everything ran against the isolated e2e API (port 3012, `hobbi_e2e`), which applied migration `0016_ticket_code_per_session`. Each slice was checked before the next one started.
+
+| Check | Result |
+|---|---|
+| `pnpm typecheck` (13 tasks) | ✅ pass |
+| `pnpm lint` (8 tasks) | ✅ 0 errors (the 4 known API warnings) |
+| `pnpm test` (10 tasks) | ✅ pass. Design tokens 13 tests, now with the blue pair; API unit tests 66, including the new `ticket-code.spec.ts` (alphabet, length, every character drawn, normalising) |
+| `pnpm --filter api test:e2e` | ✅ 278 passed. Check-in accepts a hyphen or space in the code, any case, and a 26-character code issued before FD-17 |
+| `pnpm openapi:generate` | ✅ the only contract change is the `CheckInRequest` pattern and example. `pnpm openapi:check` reports drift until the regenerated files are committed, which is expected |
+| `node scripts/check-screen-matrix.mjs` | ✅ 195 of 195 mapped |
+| Web Playwright, all three projects, production build | ✅ after slice 1 (tokens): 160 passed, 8 known skips, 0 failed. After slices 2 and 3: 160 passed. After the final fixes (C03, C10, C11, Nearest order): 159 passed and 1 failed, `ux-enhancements` batch approval on WebKit, which failed 5 of 5 times when repeated. Axe measured the success toast mid-fade (`#cfd1cf` on `#f6f7f5`, ratio 1.42); at full opacity it is ink on white. The test now waits for the toast's opacity to reach 1 before the same full axe check; after that, 5 of 5 passed on WebKit, and `ux-enhancements` and `location` passed on all three projects (15 of 15). `foundation.spec.ts` now expects the new dark ground and both inks |
+| Maestro iOS after slice 2 | ✅ `j1` (a new 8-character code shown, then typed at check-in) and `offline` |
+| Maestro iOS on the final code | ✅ `club`, `j4`, `j1` (searches Discover and opens the activity from the agenda row), `profile` (Discover's Find clubs link) and `offline`. After the last fix to the phone agenda row (`Link asChild` dropped its row style, so the time, details and chevron stacked), `j1` and `profile` passed again |
+| Maestro `location` | ❌ fails at E23, the step after Near me: "Set to your approximate location" is not visible after "Use my location". It fails the same way with this branch's mobile changes stashed (PR #2 code), so it predates this work; it last passed on 2026-12-26. The Near me half on Discover passes. Not investigated. |
+| Screens, after | ✅ Web E01, E03, E07, E08, E09, C03, C07, C10, C11 and C27 at 1280 and 390 px (after the token change, so no web "before" set), with a temporary seeding spec deleted before the suite ran. Phone E01 (agenda), E09, C07, C08, C10 and C11 in the simulator (dark appearance) |
+| `npx expo-doctor` | ✅ 20 of 20 with the new font package |
+
+Not run: Android, the other native flows (`j2`, `j3`, `j5`–`j8`, `club-extra`, `explorer-extra`, `club-shell`, `explorer-session`, `admin-web-only`, `gallery`, `rtl-language`, `arabic-dates`, `reviews`), and the new screens in Arabic or, on the phone, in light appearance. The Nearest sort order was checked by reading the code and by `location.spec.ts`, which checks that rows are visible but not their order. No independent security review of the shorter ticket codes was done (see FD-17).
+
+## Stitch screens one by one (web and mobile), 2026-12-29 to 2026-12-30
 
 Branch `feat/stitch-screens`. Every screen named below the next heading as "not yet compared one by one" has now been compared with its Stitch design and rebuilt: web on 2026-12-29 (E03, C10, C03, C08, AD09, AD10, E24, E18/E19, C18), and mobile on 2026-12-30 (E09, C10, C11, C07, C08), using before and after captures in the iOS simulator (iPhone 17 Pro, iOS 26.5, Expo Go, dark appearance). Details are in `UI-UX-Changelog.md`. Everything ran against the isolated e2e API (`scripts/e2e-api.mjs`, port 3012, database `hobbi_e2e`).
 

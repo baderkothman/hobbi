@@ -184,6 +184,19 @@ E2E_PASSWORD="$(cat ~/.config/hobbi/e2e-password)" node .maestro/<journey>/run.m
 - On iOS the simulator is the iPhone 17 Pro, UDID `B33112D7-9E8A-4AC3-A699-BD09C9CB5A10`.
 - Single Maestro yaml flows read `PASSWORD`. Export it first; don't expand it inline in the same command.
 
+## Session 6 (2026-12-30): the Hobbi prototype applied
+
+Branch `feat/prototype-ui` (from `feat/stitch-screens`, PR #2), nothing committed, all services stopped. The design source is now the "Hobbi prototype" Design artifact (FD-16, replacing Stitch). Details: `UI-UX-Changelog.md`, "The Hobbi prototype applied". Results: `FRONTEND_TEST_RESULTS.md`, top section.
+- **Tokens and shared parts** for both apps, including the new Schibsted Grotesk headings (`@expo-google-fonts/schibsted-grotesk` on native) and a blue `info` tone.
+- **8-character ticket codes** (FD-17): migration `0016_ticket_code_per_session`, applied so far to `hobbi_e2e` only. Run `pnpm --filter api db:migrate` for the dev database. Old 26-character codes still check in. No independent security review was done.
+- **Screens:** the Discover agenda (both apps; one row per activity at its next session; Nearest keeps distance order), web E07 day blocks, the E09 ticket, C03 today-first, C10 chips, the C11 tally, and a text-only sidebar.
+
+**Left open:**
+- Arabic and light-appearance checks on the phone.
+- Android.
+- The native flows not run (see the test results).
+- Commit the regenerated OpenAPI files: `pnpm openapi:check` reports drift until then.
+
 ## Session 5 (2026-12-30): Session 4 finished
 
 Still on `feat/stitch-screens`, nothing committed, all services stopped.
