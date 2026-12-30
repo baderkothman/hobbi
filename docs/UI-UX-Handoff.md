@@ -183,3 +183,52 @@ E2E_PASSWORD="$(cat ~/.config/hobbi/e2e-password)" node .maestro/<journey>/run.m
 - Never print the e2e password or process arguments.
 - On iOS the simulator is the iPhone 17 Pro, UDID `B33112D7-9E8A-4AC3-A699-BD09C9CB5A10`.
 - Single Maestro yaml flows read `PASSWORD`. Export it first; don't expand it inline in the same command.
+
+## Session 5 (2026-12-30): Session 4 finished
+
+Still on `feat/stitch-screens`, nothing committed, all services stopped.
+- **Web:** J7's locator is scoped to the thread. The production build was run against the e2e API, and the full Playwright suite passed on all three projects (160 passed, 8 known skips, 0 failed).
+- **Mobile:** E09, C10, C11, C07 and C08 were rebuilt to the Stitch layouts, with every Maestro text and ID kept. See `UI-UX-Changelog.md`, "Stitch screens, one by one (mobile)".
+- **Maestro:** `club`, `j4`, `j1` and `offline` (last) pass on iOS. `offline` first failed on the taller ticket card, which was then fixed. `explorer-extra` also passes (E08's calendar code moved into `features/calendar.ts`).
+- **Results:** `FRONTEND_TEST_RESULTS.md`, top section.
+
+**Left open:**
+- Android Maestro, `j3` (it also uses C07/C08) and the other native journeys were not run.
+- The new mobile screens were not looked at in Arabic or in light appearance.
+- C08 on native still has no cover image (it never had one; see the matrix).
+
+## Session 4 (2026-12-29): Stitch screens one by one — stopped at the user's request
+
+Branch `feat/stitch-screens` (from `main`), nothing committed, all services stopped. What changed is in `UI-UX-Changelog.md` ("Stitch screens, one by one (web)").
+
+**Done (web):** E03, C10, C03, C08, AD09, AD10, E24, E18/E19 and C18 rebuilt to the Stitch layouts and checked by screenshot at desktop and phone width. Also a fix across the app: `buttonVariants()` merges classes with `cn`. `pnpm typecheck` and `pnpm lint` pass, and `check-screen-matrix` passes.
+
+**Not finished:**
+1. **Web e2e on the production build** was stopped at 59/168 with one failure. J7 (`journey-safety.spec.ts:150`) fails because, on desktop, the inbox pane shows the same text as the thread. Scope the assertion to the thread: `page.getByTestId('thread').getByText('Answer me right now.')`. Then rerun the full suite (all 3 projects).
+   - Fixed after the dev-server run, not yet rerun: J4's duplicate status badge on C10.
+   - The dev-server failures ("Could not validate … instant navigation") are dev-only console errors; ignore them unless they appear on the production build.
+2. **Mobile (not started; no mobile file was edited):** E09, C10, C11, C07, C08 in the Stitch project *Hobbi — Mobile Explorer Enhancements*.
+   - **Constraints:**
+     - Keep Maestro's texts and IDs. j4 asserts `Note: …` and `Phone: …` and uses the phone line to find the alert. Don't add a "Rejected" chip on C10, because it would make j4's `.*Rejected` check always pass. j1 taps the "Approved" filter by text.
+     - C11 may show "Excused" (the API has `excused`).
+     - E09: no new dependencies without approval (no clipboard or calendar module). Directions can use core `Linking`.
+   - **Baseline:** j1 on iOS was interrupted before finishing, so take the "before" screenshots again.
+3. **Docs:** update the "not yet compared" sentence in `FRONTEND_TEST_RESULTS.md` (line 7) and add this session's results once the suite has run.
+
+**Screenshot helper:** a temporary Playwright spec (`docs/prototypes/stitch-shots.spec.ts.txt`) seeded data and screenshotted each web screen. It was never committed and was deleted on 2026-12-30.
+
+### Resume prompt
+
+> Continue the Stitch screen pass on branch `feat/stitch-screens` from `docs/UI-UX-Handoff.md`, "Session 4". Use Stitch (MCP `stitch`) as the design source.
+>
+> First finish the web slice:
+> 1. Fix the J7 locator.
+> 2. Build the web app for production against the e2e API.
+> 3. Run the full Playwright suite on all three projects and fix what fails.
+>
+> Then do the mobile screens E09, C10, C11, C07, C08:
+> - Compare each against the running app in the iOS simulator before and after.
+> - Keep Maestro's texts and IDs.
+> - Verify with Maestro `club`, `j4`, `j1`, and `offline` last.
+>
+> Update `FRONTEND_TEST_RESULTS.md` and the changelog. Don't commit unless I ask.

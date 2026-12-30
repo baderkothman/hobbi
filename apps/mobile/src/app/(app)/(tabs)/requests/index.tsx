@@ -2,10 +2,11 @@ import { apiKey, flattenPages, nextCursor, unwrap, type components } from '@hobb
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
-import { Empty, LoadMore } from '@/components/kit';
-import { Button, Card, Notice, Screen, Segmented, StatusBadge, Text, TextField } from '@/components/ui';
+import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
+import { Chip, Empty, LoadMore } from '@/components/kit';
+import { Button, Card, Notice, Screen, StatusBadge, Text, TextField } from '@/components/ui';
 import { useMyClub } from '@/features/club';
+import { Avatar } from '@/features/social';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { api } from '@/lib/session';
@@ -14,13 +15,14 @@ type Booking = components['schemas']['BookingView'];
 type Filter = 'pending' | 'approved' | 'all';
 
 /**
- * C10 on native, oldest first. Approve and Reject sit inside each request (UX law 10), with no
- * optimistic update. A pending request already holds its seat (BR-BKG-2). Phone numbers appear only
- * when the API returns them, on approved bookings (BR-BKG-9). Each row links to its session roster
- * (C11). Acts on the club chosen in the dashboard's switcher (C02).
+ * C10 on native (Stitch), oldest first. Approve and Reject sit inside each request (UX law 10), with
+ * no optimistic update. A pending request already holds its seat (BR-BKG-2). Phone numbers appear
+ * only when the API returns them, on approved bookings (BR-BKG-9). Each row links to its session
+ * roster (C11). Acts on the club chosen in the dashboard's switcher (C02). The status badge shows
+ * only where statuses mix: in Pending every row is pending.
  */
 export default function Requests() {
-  const { m, f, errorMessage } = useI18n();
+  const { m, f, errorMessage, formatRelative } = useI18n();
   const fmt = useFormat();
   const queryClient = useQueryClient();
   const params = useLocalSearchParams<{ session?: string }>();
@@ -83,9 +85,6 @@ export default function Requests() {
   const list = flattenPages(bookings.data?.pages);
   return (
     <Screen edges={[]}>
-      <Text tone="muted" size="s">
-        {m.requests.lead}
-      </Text>
       {sessionId ? (
         <Card testID="session-filter" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 }}>
           <Text weight="semibold" style={{ flex: 1 }}>
@@ -94,7 +93,11 @@ export default function Requests() {
           <Button variant="ghost" title={m.requests.allSessions} onPress={() => router.setParams({ session: undefined })} />
         </Card>
       ) : null}
-      <Segmented label={m.requests.title} value={filter} onChange={setFilter} options={(['pending', 'approved', 'all'] as const).map((x) => ({ value: x, label: m.requests.filter[x] }))} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={m.requests.title}>
+        {(['pending', 'approved', 'all'] as const).map((x) => (
+          <Chip key={x} label={m.requests.filter[x]} active={filter === x} onPress={() => setFilter(x)} />
+        ))}
+      </ScrollView>
       {bookings.isPending ? (
         <ActivityIndicator />
       ) : bookings.isError ? (
@@ -102,63 +105,74 @@ export default function Requests() {
       ) : list.length === 0 ? (
         <Empty title={m.requests.empty} body={m.requests.emptyBody} />
       ) : (
-        list.map((b) => (
-          <Card key={b.id} testID="booking-request">
-            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text weight="semibold" testID="request-name">
-                  {b.explorer?.displayName ?? ''}
-                </Text>
-                <Text size="s">{b.activity.title}</Text>
-                <Text size="s">{fmt.sessionTime(b.session.startsAt, b.session.timezone)}</Text>
-                <Text size="xs" tone="muted">
-                  {f(m.requests.requestedAt, { time: fmt.date(b.createdAt) })}
-                </Text>
+        list.map((b) => {
+          const name = b.explorer?.displayName ?? '';
+          return (
+            <Card key={b.id} testID="booking-request" style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Avatar name={name || '?'} size={44} />
               </View>
-              <StatusBadge domain="booking" status={b.status} />
-            </View>
-            {b.note ? <Text size="s">{`${m.requests.note}: ${b.note}`}</Text> : null}
-            <Text size="s">{`${m.requests.phone}: ${b.explorer?.phone ?? m.requests.phoneHidden}`}</Text>
-            {b.status === 'pending' ? (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button title={m.requests.approve} style={{ flex: 1 }} loading={approve.isPending && approve.variables?.id === b.id} onPress={() => approve.mutate(b)} testID="booking-approve" />
-                <Button
-                  variant="secondary"
-                  title={m.requests.reject}
-                  style={{ flex: 1 }}
-                  onPress={() =>
-                    Alert.alert(m.requests.rejectTitle, m.requests.rejectBody, [
-                      { text: m.common.cancel, style: 'cancel' },
-                      { text: m.requests.reject, style: 'destructive', onPress: () => reject.mutate(b) },
-                    ])
-                  }
-                />
+              <View style={{ flex: 1, gap: 10 }}>
+                <View style={{ gap: 2 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                    <Text size="l" weight="semibold" testID="request-name" style={{ flex: 1 }}>
+                      {name}
+                    </Text>
+                    <Text size="s" tone="muted" accessibilityLabel={f(m.requests.requestedAt, { time: fmt.date(b.createdAt) })}>
+                      {formatRelative(b.createdAt)}
+                    </Text>
+                  </View>
+                  <Text size="s" tone="muted">{`${b.activity.title} · ${fmt.sessionTime(b.session.startsAt, b.session.timezone)}`}</Text>
+                </View>
+                {filter !== 'pending' ? (
+                  <View style={{ alignSelf: 'flex-start' }}>
+                    <StatusBadge domain="booking" status={b.status} />
+                  </View>
+                ) : null}
+                {/* One element with its literal "Note:" prefix: the native J4 journey finds the request by it. */}
+                {b.note ? <Text size="s" style={{ fontStyle: 'italic' }}>{`${m.requests.note}: ${b.note}`}</Text> : null}
+                {/* Above the buttons: J4 tells the alert's Reject from the row's by this line. */}
+                <Text size="s" tone="muted">{`${m.requests.phone}: ${b.explorer?.phone ?? m.requests.phoneHidden}`}</Text>
+                {b.status === 'pending' ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    <Button title={m.requests.approve} style={{ paddingHorizontal: 24 }} loading={approve.isPending && approve.variables?.id === b.id} onPress={() => approve.mutate(b)} testID="booking-approve" />
+                    <Button
+                      variant="secondary"
+                      title={m.requests.reject}
+                      style={{ paddingHorizontal: 24 }}
+                      onPress={() =>
+                        Alert.alert(m.requests.rejectTitle, m.requests.rejectBody, [
+                          { text: m.common.cancel, style: 'cancel' },
+                          { text: m.requests.reject, style: 'destructive', onPress: () => reject.mutate(b) },
+                        ])
+                      }
+                    />
+                  </View>
+                ) : null}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginStart: -20 }}>
+                  <Link href={{ pathname: '/session/[sessionId]', params: { sessionId: b.session.id, title: b.activity.title, startsAt: b.session.startsAt, timezone: b.session.timezone } }} asChild>
+                    <Button variant="ghost" title={m.native.openRoster} testID="open-roster" />
+                  </Link>
+                  {b.status === 'approved' ? <Button variant="ghost" title={m.requests.cancel} onPress={() => setCancelling(cancelling === b.id ? null : b.id)} testID="booking-cancel" /> : null}
+                </View>
+                {cancelling === b.id ? (
+                  <View style={{ gap: 8 }}>
+                    <Text size="s">{m.requests.cancelBody}</Text>
+                    <TextField label={m.requests.cancelReason} value={reason} onChangeText={setReason} maxLength={500} testID="booking-cancel-reason" />
+                    <Button
+                      variant="destructive"
+                      title={m.requests.cancel}
+                      disabled={reason.trim().length < 3}
+                      loading={cancel.isPending}
+                      onPress={() => cancel.mutate(b)}
+                      testID="booking-cancel-confirm"
+                    />
+                  </View>
+                ) : null}
               </View>
-            ) : null}
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Link href={{ pathname: '/session/[sessionId]', params: { sessionId: b.session.id } }} asChild>
-                <Button variant="ghost" title={m.native.openRoster} testID="open-roster" style={{ flex: 1 }} />
-              </Link>
-              {b.status === 'approved' ? (
-                <Button variant="ghost" title={m.requests.cancel} onPress={() => setCancelling(cancelling === b.id ? null : b.id)} testID="booking-cancel" style={{ flex: 1 }} />
-              ) : null}
-            </View>
-            {cancelling === b.id ? (
-              <View style={{ gap: 8 }}>
-                <Text size="s">{m.requests.cancelBody}</Text>
-                <TextField label={m.requests.cancelReason} value={reason} onChangeText={setReason} maxLength={500} testID="booking-cancel-reason" />
-                <Button
-                  variant="destructive"
-                  title={m.requests.cancel}
-                  disabled={reason.trim().length < 3}
-                  loading={cancel.isPending}
-                  onPress={() => cancel.mutate(b)}
-                  testID="booking-cancel-confirm"
-                />
-              </View>
-            ) : null}
-          </Card>
-        ))
+            </Card>
+          );
+        })
       )}
       <LoadMore query={bookings} />
     </Screen>

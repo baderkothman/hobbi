@@ -147,7 +147,8 @@ test.describe('J7: safety', () => {
 
     // The thread stays readable but read-only, and its messages can still be reported.
     await page.goto(`/en/messages/${conversationId}`);
-    await expect(page.getByText('Answer me right now.')).toBeVisible();
+    // Scoped to the thread: on desktop the inbox pane beside it shows the same text as the preview.
+    await expect(page.getByTestId('thread').getByText('Answer me right now.')).toBeVisible();
     await expect(page.getByText('You can’t reply in this conversation.')).toBeVisible();
     await report(page, 'message-report', 'harassment', 'Demanding replies.');
 

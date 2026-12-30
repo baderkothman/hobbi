@@ -8,9 +8,9 @@ type S = components['schemas'];
 export type ClubPermission = S['ClubPermission'];
 
 /** The club as its staff see it (`viewer` carries the role and permissions). */
-export function useClub(clubId: string) {
+export function useClub(clubId: string, { enabled = true }: { enabled?: boolean } = {}) {
   const params = { path: { clubId } };
-  return useQuery({ queryKey: apiKey('/v1/clubs/{clubId}', params), queryFn: () => unwrap(api().GET('/v1/clubs/{clubId}', { params })) });
+  return useQuery({ queryKey: apiKey('/v1/clubs/{clubId}', params), queryFn: () => unwrap(api().GET('/v1/clubs/{clubId}', { params })), enabled });
 }
 
 /** UI gating only; the API enforces every permission. */

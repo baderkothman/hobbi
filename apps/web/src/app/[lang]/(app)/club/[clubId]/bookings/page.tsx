@@ -1,7 +1,7 @@
 'use client';
 
-import { apiKey, flattenPages, unwrap, type components } from '@hobbi/api-client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { flattenPages, unwrap, type components } from '@hobbi/api-client';
+import { useMutation } from '@tanstack/react-query';
 import { CheckIcon, PhoneIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -11,15 +11,19 @@ import { ConfirmButton, EmptyBlock, ListSkeleton, LoadMore, Page, PageHeader, us
 import { ErrorState } from '@/components/states';
 import { StatusBadge } from '@/components/status-badge';
 import { AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useClubBookings, useSessions } from '@/features/club/hooks';
+import { useBookingDecisions } from '@/features/club/use-booking-decisions';
+import { PersonAvatar } from '@/features/social/person-row';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n-context';
 
 type Booking = components['schemas']['BookingView'];
-const FILTERS = ['pending', 'approved', 'all'] as const;
+const FILTERS = ['pending', 'approved', 'rejected', 'all'] as const;
+/** Stitch C10: one grid template for the header and every row, so the list reads as a table on wide screens. */
+const COLS = 'lg:grid lg:grid-cols-[1.25rem_minmax(0,1.3fr)_minmax(0,1.5fr)_5.5rem_minmax(0,1.2fr)_6.5rem_13.5rem] lg:items-center lg:gap-4';
 
 /**
  * C10: oldest first. Approve and Reject sit inside each request (UX law 10); several pending requests
@@ -39,30 +43,7 @@ export default function BookingRequestsPage() {
   const sessionId = sessionParam && /^[0-9a-f-]{36}$/i.test(sessionParam) ? sessionParam : undefined;
   const filter = FILTERS.find((x) => x === requested) ?? 'pending';
   const bookings = useClubBookings(clubId, { ...(filter === 'all' ? {} : { status: filter }), ...(sessionId ? { sessionId } : {}) });
-  const queryClient = useQueryClient();
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: apiKey('/v1/clubs/{clubId}/bookings') }),
-      queryClient.invalidateQueries({ queryKey: apiKey('/v1/activities/{activityId}/sessions') }),
-    ]);
-
-  const approve = useMutation({
-    mutationFn: (b: Booking) => unwrap(api().POST('/v1/bookings/{bookingId}/approve', { params: { path: { bookingId: b.id } } })),
-    onSuccess: async (_, b) => {
-      toast.success(f(m.requests.approved, { name: b.explorer?.displayName ?? '' }));
-      await refresh();
-    },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
-  const reject = useMutation({
-    mutationFn: ({ b, reason }: { b: Booking; reason: string }) =>
-      unwrap(api().POST('/v1/bookings/{bookingId}/reject', { params: { path: { bookingId: b.id } }, body: reason ? { reason } : {} })),
-    onSuccess: async (_, { b }) => {
-      toast.success(f(m.requests.rejected, { name: b.explorer?.displayName ?? '' }));
-      await refresh();
-    },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
+  const { approve, reject, refresh } = useBookingDecisions();
 
   const cancel = useMutation({
     mutationFn: ({ b, reason }: { b: Booking; reason: string }) => unwrap(api().POST('/v1/bookings/{bookingId}/cancel', { params: { path: { bookingId: b.id } }, body: { reason } })),
@@ -185,91 +166,121 @@ export default function BookingRequestsPage() {
             </div>
           </div>
         ) : null}
-        <ul className="flex flex-col gap-3">
-          {list.map((b) => (
-            <li key={b.id} className="flex flex-col gap-3 rounded-[var(--hb-radius-l)] border border-border bg-card p-4" data-testid="booking-request">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex min-w-0 items-start gap-3">
-                {b.status === 'pending' && pendingShown.length > 1 ? (
-                  <Checkbox
-                    className="mt-1"
-                    checked={selected.has(b.id)}
-                    onCheckedChange={(v) => toggle(b.id, v === true)}
-                    aria-label={f(m.requests.select, { name: b.explorer?.displayName ?? '' })}
-                    data-testid="booking-select"
-                  />
-                ) : null}
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <bdi className="font-semibold">{b.explorer?.displayName}</bdi>
-                  <bdi className="text-sm">{b.activity.title}</bdi>
-                  <span className="text-sm text-muted-foreground">{fmt.sessionTime(b.session.startsAt, b.session.timezone)}</span>
-                  <span className="text-xs text-muted-foreground">{f(m.requests.requestedAt, { time: fmt.date(b.createdAt) })}</span>
-                </div>
-                </div>
-                <StatusBadge domain="booking" status={b.status} />
-              </div>
-              {b.note ? (
-                <p className="rounded-[var(--hb-radius-m)] bg-muted px-3 py-2 text-sm" dir="auto">
-                  <span className="font-semibold">{m.requests.note}: </span>
-                  {b.note}
-                </p>
-              ) : null}
-              <p className="flex items-center gap-2 text-sm">
-                <PhoneIcon className="size-4 text-muted-foreground" aria-hidden />
-                <span className="text-muted-foreground">{m.requests.phone}:</span>
-                {b.explorer?.phone ? (
-                  <span dir="ltr" className="tabular-nums">
-                    {b.explorer.phone}
+        <div className="overflow-hidden rounded-[var(--hb-radius-l)] border border-border bg-card">
+          <div className={`hidden border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold text-muted-foreground ${COLS}`} aria-hidden>
+            <span />
+            <span>{m.requests.columns.person}</span>
+            <span>{m.requests.columns.session}</span>
+            <span>{m.requests.columns.requested}</span>
+            <span>{m.requests.columns.note}</span>
+            <span>{m.requests.columns.status}</span>
+            <span className="text-end">{m.requests.columns.actions}</span>
+          </div>
+          <ul className="divide-y divide-border">
+            {list.map((b) => {
+              const selectable = b.status === 'pending' && pendingShown.length > 1;
+              return (
+                <li key={b.id} className={`relative flex flex-col gap-3 p-4 lg:py-3 ${COLS} ${selectable ? 'max-lg:ps-12' : ''} ${selected.has(b.id) ? 'bg-primary/5' : ''}`} data-testid="booking-request">
+                  <div className="max-lg:absolute max-lg:start-4 max-lg:top-6">
+                    {selectable ? (
+                      <Checkbox
+                        checked={selected.has(b.id)}
+                        onCheckedChange={(v) => toggle(b.id, v === true)}
+                        aria-label={f(m.requests.select, { name: b.explorer?.displayName ?? '' })}
+                        data-testid="booking-select"
+                      />
+                    ) : null}
+                  </div>
+                  <div className="flex min-w-0 items-center gap-3 max-lg:pe-24">
+                    <PersonAvatar person={{ displayName: b.explorer?.displayName ?? '?' }} className="size-9 lg:size-8" />
+                    <div className="flex min-w-0 flex-col">
+                      <bdi className="truncate font-semibold lg:text-sm">{b.explorer?.displayName}</bdi>
+                      {b.explorer?.phone ? (
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <PhoneIcon className="size-3" aria-hidden />
+                          <span className="sr-only">{m.requests.phone}: </span>
+                          <span dir="ltr" className="tabular-nums">
+                            {b.explorer.phone}
+                          </span>
+                        </span>
+                      ) : b.status === 'pending' ? (
+                        <span className="text-xs text-muted-foreground lg:hidden">
+                          {m.requests.phone}: {m.requests.phoneHidden}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="flex min-w-0 flex-col">
+                    <bdi className="truncate text-sm font-medium">{b.activity.title}</bdi>
+                    <span className="text-sm text-muted-foreground">{fmt.sessionRange(b.session.startsAt, b.session.endsAt, b.session.timezone)}</span>
+                  </div>
+                  <span className="text-xs text-muted-foreground lg:text-sm">
+                    <span className="lg:hidden">{f(m.requests.requestedAt, { time: fmt.date(b.createdAt) })}</span>
+                    <span className="whitespace-nowrap max-lg:hidden">{fmt.date(b.createdAt, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
                   </span>
-                ) : (
-                  <span className="text-muted-foreground">{m.requests.phoneHidden}</span>
-                )}
-              </p>
-              {b.status === 'pending' ? (
-                <div className="flex flex-wrap gap-3">
-                  <Button onClick={() => approve.mutate(b)} disabled={approve.isPending && approve.variables?.id === b.id} data-testid="booking-approve">
-                    <CheckIcon data-icon="inline-start" aria-hidden />
-                    {m.requests.approve}
-                  </Button>
-                  <ConfirmButton
-                    trigger={
-                      <AlertDialogTrigger asChild>
-                        <Button variant="secondary">{m.requests.reject}</Button>
-                      </AlertDialogTrigger>
-                    }
-                    title={m.requests.rejectTitle}
-                    body={m.requests.rejectBody}
-                    confirmLabel={m.requests.reject}
-                    reasonLabel={m.requests.reason}
-                    onConfirm={(reason) => reject.mutate({ b, reason })}
-                  />
-                </div>
-              ) : null}
-              <div className="flex flex-wrap items-center gap-3">
-                <Link href={`/${locale}/club/${clubId}/sessions/${b.session.id}`} className="inline-flex min-h-11 items-center font-semibold text-accent-text underline-offset-4 hover:underline">
-                  {m.schedule.roster}
-                </Link>
-                {b.status === 'approved' ? (
-                  <ConfirmButton
-                    trigger={
-                      <AlertDialogTrigger asChild>
-                        <Button variant="ghost" className="text-destructive" data-testid="booking-cancel">
-                          {m.requests.cancel}
+                  {b.note ? (
+                    <p className="text-sm max-lg:rounded-[var(--hb-radius-m)] max-lg:bg-muted max-lg:px-3 max-lg:py-2 lg:truncate lg:text-muted-foreground" dir="auto" title={b.note}>
+                      <span className="font-semibold lg:sr-only">{m.requests.note}: </span>
+                      {b.note}
+                    </p>
+                  ) : (
+                    <span className="text-muted-foreground max-lg:hidden" aria-hidden>
+                      –
+                    </span>
+                  )}
+                  <span className="max-lg:absolute max-lg:end-4 max-lg:top-4">
+                    <StatusBadge domain="booking" status={b.status} />
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                    {b.status === 'pending' ? (
+                      <>
+                        <Button size="sm" onClick={() => approve.mutate(b)} disabled={approve.isPending && approve.variables?.id === b.id} data-testid="booking-approve">
+                          <CheckIcon data-icon="inline-start" aria-hidden />
+                          {m.requests.approve}
                         </Button>
-                      </AlertDialogTrigger>
-                    }
-                    title={m.requests.cancelTitle}
-                    body={m.requests.cancelBody}
-                    confirmLabel={m.requests.cancel}
-                    reasonLabel={m.requests.cancelReason}
-                    reasonRequired
-                    onConfirm={(reason) => cancel.mutate({ b, reason })}
-                  />
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
+                        <ConfirmButton
+                          trigger={
+                            <AlertDialogTrigger asChild>
+                              <Button size="sm" variant="outline">
+                                {m.requests.reject}
+                              </Button>
+                            </AlertDialogTrigger>
+                          }
+                          title={m.requests.rejectTitle}
+                          body={m.requests.rejectBody}
+                          confirmLabel={m.requests.reject}
+                          reasonLabel={m.requests.reason}
+                          onConfirm={(reason) => reject.mutate({ b, reason })}
+                        />
+                      </>
+                    ) : (
+                      <Link href={`/${locale}/club/${clubId}/sessions/${b.session.id}`} className={buttonVariants({ size: 'sm', variant: 'ghost' })}>
+                        {m.schedule.roster}
+                      </Link>
+                    )}
+                    {b.status === 'approved' ? (
+                      <ConfirmButton
+                        trigger={
+                          <AlertDialogTrigger asChild>
+                            <Button size="sm" variant="ghost" className="text-destructive" data-testid="booking-cancel">
+                              {m.requests.cancel}
+                            </Button>
+                          </AlertDialogTrigger>
+                        }
+                        title={m.requests.cancelTitle}
+                        body={m.requests.cancelBody}
+                        confirmLabel={m.requests.cancel}
+                        reasonLabel={m.requests.cancelReason}
+                        reasonRequired
+                        onConfirm={(reason) => cancel.mutate({ b, reason })}
+                      />
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
         </>
       )}
       <LoadMore query={bookings} />

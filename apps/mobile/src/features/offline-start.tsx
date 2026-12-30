@@ -27,7 +27,8 @@ export function OfflineStart({ onRetry, retrying }: { onRetry: () => void; retry
         <Text size="xl" weight="semibold" accessibilityRole="header">
           {m.offline.startTitle}
         </Text>
-        <Text>{m.offline.startBody}</Text>
+        {/* Once a ticket is open, its notice says the same: the code and QR stay on screen without scrolling. */}
+        {chosen ? null : <Text>{m.offline.startBody}</Text>}
       </View>
       {chosen ? (
         <>

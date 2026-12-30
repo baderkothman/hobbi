@@ -3,14 +3,17 @@
 import { ApiError, apiKey, unwrap, type components } from '@hobbi/api-client';
 import { categoryName } from '@hobbi/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowRightIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { ConfirmButton, MediaUpload, Page, PageHeader } from '@/components/kit';
+import { StatusBadge } from '@/components/status-badge';
 import { AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -97,35 +100,25 @@ export function ActivityEditor({ clubId, activity }: { clubId: string; activity?
   const generic = save.error && !(save.error instanceof ApiError && save.error.failure.kind === 'validation');
   const activeLocations = locations.data?.data ?? [];
 
+  const field = (k: string) => (errors[k] ? true : undefined);
+
   return (
-    <Page>
+    <Page wide>
       <PageHeader title={activity ? m.editor.editTitle : m.editor.newTitle} backHref={base} />
-      <form noValidate onSubmit={submit} className="flex flex-col gap-5">
-        {generic ? (
-          <Alert variant="destructive" role="alert">
-            <AlertDescription>{errorMessage(save.error)}</AlertDescription>
-          </Alert>
-        ) : null}
-        <MediaUpload
-          purpose="activity_cover"
-          clubId={clubId}
-          label={m.editor.cover}
-          current={activity?.cover}
-          testId="activity-cover"
-          onUploaded={(media) => setForm((f) => ({ ...f, coverMediaId: media.id }))}
-        />
-        <FieldGroup>
-          <Field data-invalid={errors.title ? true : undefined}>
-            <FieldLabel htmlFor="act-title">{m.editor.title}</FieldLabel>
-            <Input id="act-title" className="h-11" value={form.title} maxLength={120} onChange={(e) => set('title')(e.target.value)} aria-invalid={errors.title ? true : undefined} />
-            {errors.title ? <FieldError>{errors.title}</FieldError> : null}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="act-desc">{m.editor.description}</FieldLabel>
-            <Textarea id="act-desc" rows={5} value={form.description} maxLength={5000} onChange={(e) => set('description')(e.target.value)} />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field data-invalid={errors.categoryId ? true : undefined}>
+      <form noValidate onSubmit={submit} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          {generic ? (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription>{errorMessage(save.error)}</AlertDescription>
+            </Alert>
+          ) : null}
+          <Section title={m.editor.basics}>
+            <Field data-invalid={field('title')}>
+              <FieldLabel htmlFor="act-title">{m.editor.title}</FieldLabel>
+              <Input id="act-title" className="h-11" value={form.title} maxLength={120} onChange={(e) => set('title')(e.target.value)} aria-invalid={field('title')} />
+              {errors.title ? <FieldError>{errors.title}</FieldError> : null}
+            </Field>
+            <Field data-invalid={field('categoryId')}>
               <FieldLabel htmlFor="act-cat">{m.editor.category}</FieldLabel>
               <Select value={form.categoryId} onValueChange={set('categoryId')}>
                 <SelectTrigger id="act-cat" className="h-11 w-full" data-testid="activity-category">
@@ -144,6 +137,22 @@ export function ActivityEditor({ clubId, activity }: { clubId: string; activity?
               {errors.categoryId ? <FieldError>{errors.categoryId}</FieldError> : null}
             </Field>
             <Field>
+              <FieldLabel htmlFor="act-desc">{m.editor.description}</FieldLabel>
+              <Textarea id="act-desc" rows={5} value={form.description} maxLength={5000} onChange={(e) => set('description')(e.target.value)} />
+            </Field>
+          </Section>
+          <Section>
+            <MediaUpload
+              purpose="activity_cover"
+              clubId={clubId}
+              label={m.editor.cover}
+              current={activity?.cover}
+              testId="activity-cover"
+              onUploaded={(media) => setForm((f) => ({ ...f, coverMediaId: media.id }))}
+            />
+          </Section>
+          <Section title={m.activity.where}>
+            <Field>
               <FieldLabel htmlFor="act-loc">{m.editor.location}</FieldLabel>
               <Select value={form.locationId} onValueChange={set('locationId')} disabled={activeLocations.length === 0}>
                 <SelectTrigger id="act-loc" className="h-11 w-full" data-testid="activity-location">
@@ -160,44 +169,77 @@ export function ActivityEditor({ clubId, activity }: { clubId: string; activity?
                 </SelectContent>
               </Select>
             </Field>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field data-invalid={errors['price.amountMinor'] ? true : undefined}>
-              <FieldLabel htmlFor="act-price">{m.editor.price}</FieldLabel>
-              <Input id="act-price" className="h-11" inputMode="decimal" dir="ltr" value={form.price} onChange={(e) => set('price')(e.target.value)} />
-            </Field>
-            <Field data-invalid={errors['price.currency'] ? true : undefined}>
-              <FieldLabel htmlFor="act-cur">{m.editor.currency}</FieldLabel>
-              <Input id="act-cur" className="h-11" dir="ltr" maxLength={3} value={form.currency} onChange={(e) => set('currency')(e.target.value)} />
-            </Field>
-            <Field data-invalid={errors.defaultCapacity ? true : undefined}>
+          </Section>
+          <Section title={m.editor.booking}>
+            <Field data-invalid={field('defaultCapacity')} className="sm:max-w-[12rem]">
               <FieldLabel htmlFor="act-cap">{m.editor.capacity}</FieldLabel>
               <Input id="act-cap" className="h-11" inputMode="numeric" dir="ltr" value={form.capacity} onChange={(e) => set('capacity')(e.target.value)} />
             </Field>
-          </div>
-          <FieldDescription>{m.editor.priceHint}</FieldDescription>
-        </FieldGroup>
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" size="lg" disabled={save.isPending} data-testid="activity-save">
-            {activity ? m.editor.save : m.editor.toSchedule}
-          </Button>
-          {activity?.status === 'draft' ? (
-            <ConfirmButton
-              trigger={
-                <AlertDialogTrigger asChild>
-                  <Button type="button" variant="destructive" size="lg">
-                    {m.editor.deleteDraft}
-                  </Button>
-                </AlertDialogTrigger>
-              }
-              title={m.editor.deleteTitle}
-              body={m.editor.deleteBody}
-              confirmLabel={m.editor.deleteDraft}
-              onConfirm={() => remove.mutate()}
-            />
-          ) : null}
+          </Section>
+          <Section title={m.editor.price}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field data-invalid={field('price.amountMinor')}>
+                <FieldLabel htmlFor="act-price">{m.editor.amount}</FieldLabel>
+                <Input id="act-price" className="h-11" inputMode="decimal" dir="ltr" value={form.price} onChange={(e) => set('price')(e.target.value)} />
+              </Field>
+              <Field data-invalid={field('price.currency')}>
+                <FieldLabel htmlFor="act-cur">{m.editor.currency}</FieldLabel>
+                <Input id="act-cur" className="h-11" dir="ltr" maxLength={3} value={form.currency} onChange={(e) => set('currency')(e.target.value)} />
+              </Field>
+            </div>
+            <FieldDescription>{m.editor.priceHint}</FieldDescription>
+          </Section>
         </div>
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-20">
+          {activity ? (
+            <Section
+              title={m.editor.status}
+              aside={<StatusBadge domain="activity" status={activity.status} />}
+            >
+              <p className="text-sm text-muted-foreground">{m.editor.statusBody[activity.status]}</p>
+              <Link href={`${base}/${activity.id}/schedule`} className={buttonVariants({ variant: 'outline', className: 'w-full' })}>
+                {m.editor.sessions}
+                <ArrowRightIcon data-icon="inline-end" className="rtl:-scale-x-100" aria-hidden />
+              </Link>
+            </Section>
+          ) : null}
+          <div className="flex flex-col gap-2 rounded-[var(--hb-radius-l)] border border-border bg-card p-4">
+            <Button type="submit" size="lg" disabled={save.isPending} data-testid="activity-save">
+              {!activity ? m.editor.toSchedule : activity.status === 'draft' ? m.editor.save : m.common.save}
+            </Button>
+            {activity?.status === 'draft' ? (
+              <ConfirmButton
+                trigger={
+                  <AlertDialogTrigger asChild>
+                    <Button type="button" variant="ghost" className="text-destructive">
+                      {m.editor.deleteDraft}
+                    </Button>
+                  </AlertDialogTrigger>
+                }
+                title={m.editor.deleteTitle}
+                body={m.editor.deleteBody}
+                confirmLabel={m.editor.deleteDraft}
+                onConfirm={() => remove.mutate()}
+              />
+            ) : null}
+          </div>
+        </aside>
       </form>
     </Page>
+  );
+}
+
+/** One Stitch C08 card: a titled group of fields. */
+function Section({ title, aside, children }: { title?: string; aside?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4 rounded-[var(--hb-radius-l)] border border-border bg-card p-5">
+      {title ? (
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold">{title}</h2>
+          {aside}
+        </div>
+      ) : null}
+      {children}
+    </section>
   );
 }

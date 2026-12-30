@@ -1,13 +1,14 @@
 'use client';
 
 import { ApiError, apiKey, flattenPages, nextCursor, unwrap } from '@hobbi/api-client';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { BellOffIcon, CheckIcon, GlobeIcon, MailIcon, MessageCircleIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { ActivityCard, ConfirmButton, EmptyBlock, ListSkeleton, LoadMore, Page, VerifiedMark } from '@/components/kit';
 import { ErrorState } from '@/components/states';
+import { useClubFollow } from '@/features/club/use-club-follow';
 import { ClubReviews } from '@/features/reviews/club-reviews';
 import { AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -35,18 +36,14 @@ export function ClubView() {
   const requested = useSearchParams().get('tab');
   const tab: Tab = TABS.find((t) => t === requested) ?? 'about';
   const me = useMe();
-  const queryClient = useQueryClient();
   const params = { path: { clubId } };
   const club = useQuery({ queryKey: apiKey('/v1/clubs/{clubId}', params), queryFn: () => unwrap(api().GET('/v1/clubs/{clubId}', { params })) });
   const explorer = club.data?.explorer ?? null;
   const isExplorer = me.data?.accountType === 'explorer';
   const signedOut = me.isError || (!me.isPending && !me.data);
 
-  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: apiKey('/v1/clubs/{clubId}', params) }), queryClient.invalidateQueries({ queryKey: apiKey('/v1/feed') })]);
+  const { follow, unfollow, mute, refresh } = useClubFollow(clubId);
   const onError = (e: unknown) => toast.error(errorMessage(e));
-  const follow = useMutation({ mutationFn: () => unwrap(api().PUT('/v1/clubs/{clubId}/follow', { params })), onSuccess: refresh, onError });
-  const unfollow = useMutation({ mutationFn: () => unwrap(api().DELETE('/v1/clubs/{clubId}/follow', { params })), onSuccess: refresh, onError });
-  const mute = useMutation({ mutationFn: (muted: boolean) => unwrap(api().PATCH('/v1/clubs/{clubId}/follow', { params, body: { muted } })), onSuccess: refresh, onError });
   const join = useMutation({
     mutationFn: () => unwrap(api().POST('/v1/clubs/{clubId}/membership-requests', { params })),
     onSuccess: async (r) => {

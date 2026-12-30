@@ -22,9 +22,10 @@ export function Stars({ rating }: { rating: number }) {
 
 /**
  * The club's public reviews (E03, E06): the rating summary and the reviews with the club's reply,
- * newest first. `limit` shows a preview with a link to the club's Reviews tab.
+ * newest first. `limit` shows a preview with a link to the club's Reviews tab. `grid` (Stitch E03) puts
+ * the summary beside the title and the reviews in up to three columns.
  */
-export function ClubReviews({ clubId, limit, title }: { clubId: string; limit?: number; title?: string }) {
+export function ClubReviews({ clubId, limit, title, layout = 'list' }: { clubId: string; limit?: number; title?: string; layout?: 'list' | 'grid' }) {
   const { m, f, locale } = useI18n();
   const fmt = useFormat();
   const params = { path: { clubId } };
@@ -38,14 +39,16 @@ export function ClubReviews({ clubId, limit, title }: { clubId: string; limit?: 
   const list = flattenPages(reviews.data?.pages).filter((r) => r.status === 'active');
   return (
     <section className="flex flex-col gap-3" aria-label={title ?? m.publicReviews.title} data-testid="public-reviews">
-      {title ? <h2 className="text-lg font-semibold">{title}</h2> : null}
-      {summary && summary.count > 0 ? (
-        <p className="flex items-center gap-2" data-testid="public-reviews-summary">
-          <Stars rating={Math.round(summary.average ?? 0)} />
-          <span className="font-semibold tabular-nums">{summary.average != null ? fmt.number(summary.average) : '–'}</span>
-          <span className="text-sm text-muted-foreground">{f(m.clubManage.reviewCount, { n: fmt.number(summary.count) })}</span>
-        </p>
-      ) : null}
+      <div className={layout === 'grid' ? 'flex flex-wrap items-baseline justify-between gap-2' : 'contents'}>
+        {title ? <h2 className="text-lg font-semibold">{title}</h2> : null}
+        {summary && summary.count > 0 ? (
+          <p className="flex items-center gap-2" data-testid="public-reviews-summary">
+            {layout === 'grid' ? <StarIcon className="size-4 fill-current text-amber-500" aria-hidden /> : <Stars rating={Math.round(summary.average ?? 0)} />}
+            <span className="font-semibold tabular-nums">{summary.average != null ? fmt.number(summary.average) : '–'}</span>
+            <span className="text-sm text-muted-foreground">{f(m.clubManage.reviewCount, { n: fmt.number(summary.count) })}</span>
+          </p>
+        ) : null}
+      </div>
       {reviews.isPending ? (
         <ListSkeleton rows={2} />
       ) : reviews.isError ? (
@@ -53,7 +56,7 @@ export function ClubReviews({ clubId, limit, title }: { clubId: string; limit?: 
       ) : list.length === 0 ? (
         <EmptyBlock title={m.publicReviews.empty} />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className={layout === 'grid' ? 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3' : 'flex flex-col gap-3'}>
           {list.map((r) => (
             <li key={r.id} className="flex flex-col gap-1.5 rounded-[var(--hb-radius-l)] border border-border bg-card p-4" data-testid="public-review">
               <div className="flex flex-wrap items-center gap-2">

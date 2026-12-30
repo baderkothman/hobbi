@@ -2,16 +2,15 @@ import { ApiError, apiKey, flattenPages, unwrap } from '@hobbi/api-client';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { QueryState } from '@/components/kit';
 import { Button, Card, Notice, Screen, StatusBadge, Text, TextField } from '@/components/ui';
 import { useFormat } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { SessionAnnouncements } from '@/features/announcements';
-import { apiBaseUrl } from '@/lib/env';
-import { saveTextFile } from '@/lib/save-file';
-import { api, getAccessToken } from '@/lib/session';
+import { useCalendarFile } from '@/features/calendar';
+import { api } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
 
 /**
@@ -40,17 +39,7 @@ export default function BookingScreen() {
     },
     onError: (e) => Alert.alert(errorMessage(e)),
   });
-  const calendar = useMutation({
-    mutationFn: async () => {
-      // A cheap call first so an expired access token is refreshed before the raw fetch.
-      await api.GET('/v1/me');
-      const res = await fetch(`${apiBaseUrl()}/v1/bookings/${bookingId}/calendar.ics`, { headers: { authorization: `Bearer ${getAccessToken() ?? ''}` } });
-      if (!res.ok) throw new Error(String(res.status));
-      const saved = await saveTextFile('hobbi-booking.ics', 'text/calendar', await res.text());
-      if (saved && Platform.OS === 'android') Alert.alert(m.booking.calendarSaved);
-    },
-    onError: (e) => Alert.alert(errorMessage(e)),
-  });
+  const calendar = useCalendarFile(bookingId);
 
   return (
     <Screen>
