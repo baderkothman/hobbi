@@ -39,7 +39,9 @@ export const OPENAPI_FILE = fileURLToPath(new URL('../../openapi.json', import.m
 async function main(): Promise<void> {
   Object.assign(process.env, EXPORT_ENV);
   const { AppModule } = await import('../app.module.js');
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false, bodyParser: false });
+  // abortOnError: false, so a failed start throws into main().catch and is printed; with the logger off, Nest's default
+  // (exit 1) would hide the reason.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false, bodyParser: false, abortOnError: false });
   try {
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
     const document = buildOpenApiDocument(app, apiVersion());
