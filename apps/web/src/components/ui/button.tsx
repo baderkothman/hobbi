@@ -8,7 +8,7 @@ import { Slot } from "radix-ui"
  * one teal primary per screen or card (UX law 7). `secondary` and `outline` are white with a hairline;
  * destructive actions use the coral tint and never take the primary position.
  */
-const buttonVariants = cva(
+const buttonVariantClasses = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--hb-radius-m)] border border-transparent bg-clip-padding font-semibold whitespace-nowrap transition-[background-color,transform,box-shadow] duration-[var(--hb-duration-fast)] ease-hobbi outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/40 active:not-aria-[haspopup]:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[1.1em]",
   {
     variants: {
@@ -45,6 +45,12 @@ const buttonVariants = cva(
   }
 )
 
+/**
+ * Merged with `cn`, so a link styled as a button resolves conflicts the same way `Button` does
+ * (`outline` and `secondary` replace the base's transparent border with the hairline).
+ */
+const buttonVariants = (props?: Parameters<typeof buttonVariantClasses>[0]) => cn(buttonVariantClasses(props))
+
 function Button({
   className,
   variant = "default",
@@ -52,7 +58,7 @@ function Button({
   asChild = false,
   ...props
 }: React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & {
+  VariantProps<typeof buttonVariantClasses> & {
     asChild?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
@@ -62,7 +68,7 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={buttonVariants({ variant, size, className })}
       {...props}
     />
   )

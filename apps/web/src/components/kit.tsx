@@ -75,6 +75,13 @@ export function useFormat() {
     /** A session time in the venue's own time zone. */
     sessionTime: (iso: string, timeZone: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) =>
       new Intl.DateTimeFormat(tag, { ...opts, timeZone }).format(new Date(iso)),
+    /** "Tue 29 Dec, 18:30–20:00" in the venue's time zone; the end keeps its date when it falls on another day. */
+    sessionRange: (startsAt: string, endsAt: string, timeZone: string) => {
+      const day = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+      const full = new Intl.DateTimeFormat(tag, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone });
+      const end = day(startsAt) === day(endsAt) ? new Intl.DateTimeFormat(tag, { hour: '2-digit', minute: '2-digit', timeZone }) : full;
+      return `${full.format(new Date(startsAt))} – ${end.format(new Date(endsAt))}`;
+    },
     date: (iso: string, opts: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }) => new Intl.DateTimeFormat(tag, opts).format(new Date(iso)),
     seats: (n: number | null | undefined) => (n == null ? '' : n === 0 ? m.ui.full : n === 1 ? m.ui.oneSeatLeft : m.ui.seatsLeft.replace('{n}', new Intl.NumberFormat(tag).format(n))),
     number: (n: number) => new Intl.NumberFormat(tag).format(n),

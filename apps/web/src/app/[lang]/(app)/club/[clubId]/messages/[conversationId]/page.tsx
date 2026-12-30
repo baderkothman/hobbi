@@ -1,12 +1,12 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { Thread } from '@/features/messaging/thread';
+import { MessagesSplit } from '@/features/messaging/messages-split';
 import { useI18n } from '@/lib/i18n-context';
 
-/** C18 thread (E19 as the club). */
+/** C18 thread (E19 as the club), beside the club's inbox on wide screens. */
 export default function ClubConversation() {
   const { clubId, conversationId } = useParams<{ clubId: string; conversationId: string }>();
   const { locale } = useI18n();
-  return <Thread conversationId={conversationId} backHref={`/${locale}/club/${clubId}/messages`} />;
+  return <MessagesSplit asClubId={clubId} base={`/${locale}/club/${clubId}/messages`} conversationId={conversationId} />;
 }
