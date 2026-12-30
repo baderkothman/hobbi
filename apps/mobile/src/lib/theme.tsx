@@ -70,7 +70,7 @@ export function useTheme(): ThemeValue {
 export function shadowStyle(scheme: 'light' | 'dark', level: 1 | 2 | 3) {
   const opacity = scheme === 'dark' ? [0.3, 0.35, 0.55][level - 1] : [0.06, 0.11, 0.26][level - 1];
   return {
-    shadowColor: scheme === 'dark' ? '#000' : '#18181B',
+    shadowColor: scheme === 'dark' ? '#000' : '#121816',
     shadowOpacity: opacity,
     shadowRadius: [7, 18, 35][level - 1],
     shadowOffset: { width: 0, height: [4, 14, 24][level - 1] ?? 4 },

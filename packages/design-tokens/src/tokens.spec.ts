@@ -44,6 +44,7 @@ describe.each(THEMES)('%s theme', (theme) => {
   it('keeps alert text readable on its tint', () => {
     expect(contrastRatio(c.coralInk, c.coralSoft)).toBeGreaterThanOrEqual(AA);
     expect(contrastRatio(c.yellowInk, c.yellowSoft)).toBeGreaterThanOrEqual(AA);
+    expect(contrastRatio(c.blueInk, c.blueSoft)).toBeGreaterThanOrEqual(AA);
     expect(contrastRatio(c.ink, c.tealSoft)).toBeGreaterThanOrEqual(AA);
   });
 

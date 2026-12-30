@@ -4,6 +4,7 @@ import { flattenPages, unwrap, type components } from '@hobbi/api-client';
 import { useMutation } from '@tanstack/react-query';
 import { CheckIcon, PhoneIcon } from 'lucide-react';
 import Link from 'next/link';
+import { cn } from 'cn';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -13,7 +14,6 @@ import { StatusBadge } from '@/components/status-badge';
 import { AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useClubBookings, useSessions } from '@/features/club/hooks';
 import { useBookingDecisions } from '@/features/club/use-booking-decisions';
 import { PersonAvatar } from '@/features/social/person-row';
@@ -97,7 +97,7 @@ export default function BookingRequestsPage() {
 
   return (
     <Page wide>
-      <PageHeader title={m.requests.title} lead={m.requests.lead} />
+      <PageHeader title={m.requests.title} />
       {sessionId ? (
         <div className="flex flex-wrap items-center gap-3 rounded-[var(--hb-radius-m)] bg-muted p-3 text-sm" data-testid="session-filter">
           <span className="font-semibold">{m.requests.forSession}</span>
@@ -114,15 +114,23 @@ export default function BookingRequestsPage() {
           </Link>
         </div>
       ) : null}
-      <Tabs value={filter} onValueChange={(v) => router.replace(withSession(`status=${v}`))}>
-        <TabsList>
-          {FILTERS.map((x) => (
-            <TabsTrigger key={x} value={x} className="min-h-10 px-4">
-              {m.requests.filter[x]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      {/* Filter chips (FD-16); the choice lives in the URL, so back and forward restore it. */}
+      <div className="flex flex-wrap gap-2" role="group" aria-label={m.requests.title}>
+        {FILTERS.map((x) => (
+          <button
+            key={x}
+            type="button"
+            aria-pressed={filter === x}
+            onClick={() => router.replace(withSession(`status=${x}`))}
+            className={cn(
+              'inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium transition-colors',
+              filter === x ? 'border-foreground bg-foreground text-background' : 'border-line-strong bg-card hover:bg-muted',
+            )}
+          >
+            {m.requests.filter[x]}
+          </button>
+        ))}
+      </div>
       {bookings.isPending ? (
         <ListSkeleton />
       ) : bookings.isError ? (

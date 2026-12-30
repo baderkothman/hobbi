@@ -32,6 +32,8 @@ const ARABIC: Record<Weight, string> = {
   bold: 'NotoSansArabic_700Bold',
 };
 const SIZE = { xs: 12, s: 13, m: 15, l: 17, xl: 20, '2xl': 26, '3xl': 34 } as const;
+/** Titles (FD-16): Schibsted Grotesk for Latin script at xl and above. Arabic keeps Noto Sans Arabic. */
+const HEADING: Partial<Record<Weight, string>> = { semibold: 'SchibstedGrotesk_600SemiBold', bold: 'SchibstedGrotesk_700Bold' };
 
 /**
  * Text with the brand fonts: Inter for English, Noto Sans Arabic for Arabic (Arabic line height is
@@ -47,8 +49,9 @@ export function Text({
   const { colors } = useTheme();
   const { locale } = useI18n();
   const color = { ink: colors.ink, muted: colors.muted, accent: colors.accentText, danger: colors.coralInk, onPrimary: colors.onPrimary }[tone];
-  // Stitch type scale (FD-15): 16 body, 28 page titles.
+  // Type scale (FD-16): 16 body, 28 page titles.
   const fontSize = size === '2xl' ? 28 : size === 'm' ? 16 : SIZE[size];
+  const heading = locale !== 'ar' && (size === 'xl' || size === '2xl' || size === '3xl') ? HEADING[weight] : undefined;
   return (
     <RNText
       {...props}
@@ -57,7 +60,8 @@ export function Text({
         {
           color,
           fontSize,
-          fontFamily: (locale === 'ar' ? ARABIC : LATIN)[weight],
+          fontFamily: heading ?? (locale === 'ar' ? ARABIC : LATIN)[weight],
+          letterSpacing: heading ? -0.2 : undefined,
           lineHeight: Math.round(fontSize * (locale === 'ar' ? 1.6 : size === '2xl' || size === '3xl' ? 1.2 : 1.45)),
           writingDirection: locale === 'ar' ? 'rtl' : 'ltr',
           textAlign: 'auto',
@@ -111,7 +115,7 @@ export function Button({
         styles.button,
         { backgroundColor: bg, opacity: isDisabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
         variant === 'secondary' && { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.lineStrong },
-        { borderRadius: 12 },
+        { borderRadius: 10 },
         style,
       ]}
     >
@@ -191,11 +195,11 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextInputPro
   );
 });
 
-/** A section card: solid surface, hairline border, 12 pt radius, no shadow (Stitch). */
+/** A section card: solid surface, hairline border, 14 pt radius, no shadow (FD-16). */
 export function Card({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
   const { colors } = useTheme();
   return (
-    <View testID={testID} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line, borderRadius: 12, borderWidth: 1 }, style]}>
+    <View testID={testID} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line, borderRadius: 14, borderWidth: 1 }, style]}>
       {children}
     </View>
   );
@@ -243,7 +247,7 @@ export function StatusBadge<D extends Domain>({ domain, status }: { domain: D; s
   const tone: StatusTone = (statusTone as Record<string, StatusTone>)[status] ?? 'neutral';
   const { bg, fg } = toneColors[tone];
   const label = (catalog.status[domain] as Record<string, string>)[status] ?? status;
-  const icon = { waiting: '◷', positive: '✓', negative: '✕', neutral: '–', outline: '⚑' }[tone];
+  const icon = { waiting: '◷', positive: '✓', negative: '✕', neutral: '–', outline: '⚑', info: '◔' }[tone];
   return (
     <View
       accessibilityRole="text"
@@ -316,11 +320,11 @@ export function Notice({ text, tone = 'info' }: { text: string; tone?: 'info' | 
 
 const styles = StyleSheet.create({
   button: { minHeight: 48, borderRadius: 999, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  input: { minHeight: 48, borderRadius: 12, paddingHorizontal: 14, fontSize: 16 },
+  input: { minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16 },
   card: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 12 },
   segmented: { flexDirection: 'row', borderRadius: 999, padding: 3, gap: 2, alignSelf: 'flex-start' },
   segment: { minHeight: 40, paddingHorizontal: 14, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  badge: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 },
+  badge: { alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   notice: { borderRadius: 12, borderWidth: 1, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   reveal: { position: 'absolute', top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
 });

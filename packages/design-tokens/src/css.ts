@@ -40,6 +40,7 @@ export function tokensCss(): string {
   const constant = [
     `--hb-font-sans: ${font.family};`,
     `--hb-font-arabic: ${font.familyArabic};`,
+    `--hb-font-heading: ${font.familyHeading};`,
     ...Object.entries(fontSize).map(([k, v]) => `--hb-text-${k}: ${v / 16}rem;`),
     ...Object.entries(radius).map(([k, v]) => `--hb-radius-${k}: ${v}px;`),
     `--hb-ease: ${motion.ease};`,

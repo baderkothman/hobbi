@@ -2,18 +2,19 @@
 
 import { statusTone, type StatusTone } from '@hobbi/design-tokens';
 import type { Catalog } from '@hobbi/i18n';
-import { CheckIcon, CircleDotIcon, ClockIcon, FlagIcon, MinusIcon, XIcon, type LucideIcon } from 'lucide-react';
+import { CalendarClockIcon, CheckIcon, CircleDotIcon, ClockIcon, FlagIcon, MinusIcon, XIcon, type LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useI18n } from '@/lib/i18n-context';
 
 type Domain = keyof Omit<Catalog['status'], 'attended'>;
 
-const TONE_VARIANT: Record<StatusTone, 'waiting' | 'positive' | 'negative' | 'neutral' | 'tone_outline'> = {
+const TONE_VARIANT: Record<StatusTone, 'waiting' | 'positive' | 'negative' | 'neutral' | 'tone_outline' | 'info'> = {
   waiting: 'waiting',
   positive: 'positive',
   negative: 'negative',
   neutral: 'neutral',
   outline: 'tone_outline',
+  info: 'info',
 };
 /** Status is never shown by colour alone: each tone also has its own icon shape. */
 const TONE_ICON: Record<StatusTone, LucideIcon> = {
@@ -22,6 +23,7 @@ const TONE_ICON: Record<StatusTone, LucideIcon> = {
   negative: XIcon,
   neutral: MinusIcon,
   outline: FlagIcon,
+  info: CalendarClockIcon,
 };
 
 /**

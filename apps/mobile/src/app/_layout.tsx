@@ -2,6 +2,7 @@
 import '@/lib/intl-polyfills';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { NotoSansArabic_400Regular, NotoSansArabic_500Medium, NotoSansArabic_600SemiBold, NotoSansArabic_700Bold } from '@expo-google-fonts/noto-sans-arabic';
+import { SchibstedGrotesk_600SemiBold, SchibstedGrotesk_700Bold } from '@expo-google-fonts/schibsted-grotesk';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
@@ -30,6 +31,8 @@ export default function RootLayout() {
     NotoSansArabic_500Medium,
     NotoSansArabic_600SemiBold,
     NotoSansArabic_700Bold,
+    SchibstedGrotesk_600SemiBold,
+    SchibstedGrotesk_700Bold,
   });
   const [queryClient] = useState(() => createQueryClient(() => endSession?.()));
   if (!fontsLoaded) return null;

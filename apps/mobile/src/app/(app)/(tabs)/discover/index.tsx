@@ -7,7 +7,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { NotificationsButton } from '@/components/notifications-button';
-import { ActivityCard, Chip, Empty, LoadMore } from '@/components/kit';
+import { ActivityCard, Agenda, Chip, Empty, LoadMore } from '@/components/kit';
 import { Button, Card, Notice, Screen, Text, TextField } from '@/components/ui';
 import { ParticipationBadge, participationAction, useParticipation, useParticipationLabel } from '@/features/participation';
 import { useI18n } from '@/lib/i18n';
@@ -254,7 +254,8 @@ export default function Discover() {
           <Text size="xl" weight="bold" accessibilityRole="header">
             {d.forYou}
           </Text>
-          {picks.map((a) => card(a))}
+          {/* One pick, so the agenda starts near the top (FD-16). */}
+          {picks.slice(0, 1).map((a) => card(a))}
         </View>
       ) : null}
 
@@ -272,7 +273,18 @@ export default function Discover() {
         ) : list.length === 0 ? (
           <Empty title={d.empty} body={d.emptyBody} action={filtered ? <Button variant="secondary" title={d.clear} onPress={clear} /> : undefined} />
         ) : (
-          list.map((a) => card(a))
+          <Agenda
+            activities={list}
+            byDay={!(point && sortNearest)}
+            status={(a) => {
+              const st = stateOf(a);
+              return st?.badge ? <ParticipationBadge state={st} /> : undefined;
+            }}
+            statusLabel={(a) => {
+              const st = stateOf(a);
+              return st ? labelOf(st) : undefined;
+            }}
+          />
         )}
         <LoadMore query={results} />
       </View>

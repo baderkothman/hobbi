@@ -56,7 +56,7 @@ export function TicketCard({ ticket: t, savedAt, fromDevice, stored }: { ticket:
             <QrCode value={t.ticketCode} label={m.ticket.code} size={Math.min(200, width - 150)} />
           </View>
           {/* One unbroken line: check-in types exactly this code. */}
-          <Text size="s" weight="semibold" selectable testID="ticket-code" style={{ fontFamily: MONO, letterSpacing: 0.5, writingDirection: 'ltr', textAlign: 'center' }}>
+          <Text size="xl" weight="semibold" selectable testID="ticket-code" style={{ fontFamily: MONO, letterSpacing: 2, writingDirection: 'ltr', textAlign: 'center' }}>
             {t.ticketCode}
           </Text>
           <Text size="s" tone="muted" style={{ textAlign: 'center' }}>

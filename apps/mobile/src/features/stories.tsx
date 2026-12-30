@@ -134,7 +134,7 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
   const nextZone = <Pressable key="next" accessibilityRole="button" accessibilityLabel={m.explore.next} style={{ flex: 2 }} onPress={() => step(1)} testID="story-next" />;
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} presentationStyle="fullScreen">
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#18181B' }} testID="story-viewer">
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#121615' }} testID="story-viewer">
         <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: 12, paddingTop: 8 }}>
           {group.stories.map((s, i) => (
             <View key={s.id} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i <= pos.s ? '#fff' : 'rgba(255,255,255,0.3)' }} />

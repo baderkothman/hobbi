@@ -12,7 +12,7 @@ import { ErrorState } from '@/components/states';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { Progress } from '@/components/ui/progress';
+import { cn } from 'cn';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useParticipants } from '@/features/club/hooks';
 import { api } from '@/lib/api';
@@ -63,6 +63,8 @@ export default function RosterPage() {
 
   const list = flattenPages(participants.data?.pages);
   const present = list.filter((p) => p.attendance?.status === 'present').length;
+  const tally = { present, absent: 0, excused: 0, none: 0 };
+  for (const p of list) if (p.attendance?.status !== 'present') tally[p.attendance?.status ?? 'none'] += 1;
   const [search, setSearch] = useState('');
   const needle = search.trim().toLocaleLowerCase();
   const shown = needle ? list.filter((p) => p.explorer.displayName.toLocaleLowerCase().includes(needle)) : list;
@@ -93,11 +95,26 @@ export default function RosterPage() {
           {m.roster.checkinButton}
         </Button>
       </form>
-      <div className="flex flex-col gap-1.5" data-testid="checkin-count">
-        <span className="font-semibold" aria-live="polite">
+      {/* The attendance tally (FD-16): four counts in words, not colour alone. */}
+      <div data-testid="checkin-count">
+        <span className="sr-only" aria-live="polite">
           {f(m.roster.count, { n: fmt.number(present), total: `${fmt.number(list.length)}${participants.hasNextPage ? '+' : ''}` })}
         </span>
-        <Progress value={list.length ? (present / list.length) * 100 : 0} aria-label={f(m.roster.count, { n: fmt.number(present), total: fmt.number(list.length) })} />
+        <dl className="grid grid-cols-2 overflow-hidden rounded-[var(--hb-radius-l)] border border-border bg-surface sm:grid-cols-4">
+          {(
+            [
+              [m.roster.present, tally.present, 'text-accent-text'],
+              [m.roster.absent, tally.absent, ''],
+              [m.roster.excused, tally.excused, ''],
+              [m.roster.notMarked, tally.none, 'text-muted-foreground'],
+            ] as const
+          ).map(([label, n, tone], i) => (
+            <div key={label} className={cn('flex flex-col gap-0.5 p-4', i > 0 && 'border-s border-border', i === 2 && 'max-sm:border-s-0 max-sm:border-t', i === 3 && 'max-sm:border-t')}>
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className={cn('font-heading text-2xl font-bold tabular-nums', tone)}>{fmt.number(n)}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">{m.roster.participants}</h2>

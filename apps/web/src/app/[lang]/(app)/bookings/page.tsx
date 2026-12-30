@@ -86,7 +86,7 @@ function NextUp() {
       {next ? (
         <div className="flex flex-col gap-3 rounded-[var(--hb-radius-l)] border border-teal-100 bg-card p-4" data-testid="next-up-booking">
           <div className="flex items-start justify-between gap-2">
-            <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase rtl:tracking-normal">{m.nextUp.label}</span>
+            <h2 className="text-base font-semibold">{m.nextUp.label}</h2>
             <StatusBadge domain="booking" status="approved" />
           </div>
           <div className="flex flex-col gap-0.5">
@@ -156,6 +156,11 @@ function BookingRow({ booking: b }: { booking: Booking }) {
         className="flex min-h-16 items-center gap-4 rounded-[var(--hb-radius-l)] border border-border bg-card p-4 transition-colors hover:bg-muted/50"
         data-testid="my-booking"
       >
+        {/* The day block (FD-16): weekday and date in the venue's time zone. */}
+        <span className="flex w-14 shrink-0 flex-col items-center rounded-[var(--hb-radius-m)] border border-border py-1.5" aria-hidden suppressHydrationWarning>
+          <span className="text-xs font-semibold text-muted-foreground">{fmt.sessionTime(b.session.startsAt, b.session.timezone, { weekday: 'short' })}</span>
+          <span className="font-heading text-xl leading-6 font-bold">{fmt.sessionTime(b.session.startsAt, b.session.timezone, { day: 'numeric' })}</span>
+        </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate font-semibold">
             <bdi>{b.activity.title}</bdi>
